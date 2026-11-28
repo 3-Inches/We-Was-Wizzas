@@ -150,7 +150,7 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
       const other = d.virtues.filter((v) => ['magical-master', 'magical-champion', 'magical-covenfolk'].includes(v.cv.defId)).map((v) => v.name);
       add({
         id: 'magic-friend', code: 'magic-friend', severity: 'warning', step: 'virtues', ref: 'RoP: Magic, Magic (Being) Companion',
-        message: `The companion of a Magic (Being) Companion Flaw: "Design this being as a magic character with the Magical Friend Social Status Flaw."${other.length ? ` ${other.join(' and ')} may be combined with it, so take both.` : ''}`,
+        message: `The companion of a Magic (Being) Companion Flaw: "Design this being as a magic character with the Magical Friend Social Status Flaw…"${other.length ? ` ${other.join(' and ')} may be combined with it, so take both.` : ''}`,
       });
     }
   }
@@ -348,6 +348,14 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
       const can = abilityAvailability(d, data, ab.abilityId);
       if (!can.ok && !ab.xp.free && !ab.xp.quality && !da?.granted) {
         add({ id: `ability-unavailable-${ab.uid}`, code: 'ability-unavailable', ability: ab.uid, severity: 'warning', step: 'abilities', message: `${da?.name ?? ab.abilityId}: this character cannot learn it (${can.reason}).` });
+      }
+      // a Gorgiastic magus, not of the Enigma: "Enigmatic Wisdom and House Criamon Lore scores after character
+      // creation. The character's Enigmatic Wisdom Score cannot exceed 4 without the assistance of Criamon
+      // magi, or a magical breakthrough" (DE line 4065)
+      if (ab.abilityId === 'enigmatic-wisdom' && can.ok && !d.abilityAccess.abilities.has('enigmatic-wisdom') && c.virtues.some((v) => v.defId === 'gorgiastic')) {
+        const atCreation = Object.entries(ab.xp).some(([src, xp]) => xp && !['play', 'adjust', 'free', 'quality'].includes(src));
+        if (atCreation) add({ id: `gorgiastic-creation-${ab.uid}`, code: 'ability-unavailable', ability: ab.uid, severity: 'warning', step: 'abilities', message: `${da?.name ?? 'Enigmatic Wisdom'}: a Gorgiastic magus may have it only after character creation, not from its experience.`, ref: 'DE, Gorgiastic' });
+        if ((da?.score ?? 0) > 4) add({ id: `gorgiastic-cap-${ab.uid}`, code: 'ability-unavailable', ability: ab.uid, severity: 'warning', step: 'abilities', message: `${da?.name ?? 'Enigmatic Wisdom'} ${da?.score}: a Gorgiastic magus's "cannot exceed 4 without the assistance of Criamon magi, or a magical breakthrough".`, ref: 'DE, Gorgiastic' });
       }
       for (const [src, xp] of Object.entries(ab.xp)) {
         if (!xp || src === 'play' || src === 'adjust' || src === 'free') continue;

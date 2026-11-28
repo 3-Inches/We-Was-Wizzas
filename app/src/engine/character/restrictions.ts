@@ -376,9 +376,11 @@ export function abilityAvailability(d: DerivedCharacter, data: GameData, ability
   if (only && (param === undefined || only.has(param.trim().toLowerCase()))) return { ok: true };
   // "Characters may not learn Enigmatic Wisdom without being initiated into the mystery of the
   // Enigma" (DE line 10014); The Enigma grants it (above). Gorgiastic magi "may have Enigmatic
-  // Wisdom and House Criamon Lore scores after character creation" (DE line 4063).
+  // Wisdom and House Criamon Lore scores after character creation" (DE line 4063), not at it; the cap of 4
+  // is checked in validate.ts.
   if (abilityId === 'enigmatic-wisdom') {
-    return d.char.virtues.some((v) => v.defId === 'gorgiastic') ? { ok: true } : { ok: false, reason: 'Only one initiated into the Enigma (a magus of House Criamon) can learn it' };
+    if (!d.char.virtues.some((v) => v.defId === 'gorgiastic')) return { ok: false, reason: 'Only one initiated into the Enigma (a magus of House Criamon) can learn it' };
+    return d.char.creation.finalized ? { ok: true } : { ok: false, reason: 'A Gorgiastic magus may have it only after character creation' };
   }
   const houses = HOUSE_ABILITIES[abilityId];
   if (houses && !(d.isMagus && houses.includes(d.char.house ?? ''))) {

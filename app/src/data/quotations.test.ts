@@ -57,9 +57,63 @@ const NOT_QUOTED: [file: string, text: string, why: string][] = [
   ['roleplay.ts', 'Primer for New Players', 'the title of a web page'],
   ['RecoveryCard.tsx', 'gives their season to it', 'the toolkit’s own checkbox'],
   ['divine.ts', 'work wonders through prayer', 'the guided build’s own question'],
+  ['BookReader.tsx', 'node scripts/copy-books.mjs', 'a command to run'],
 ];
 
-/** Each curly-quoted string of 20 or more characters on a line of code that is not a comment. */
+/** The string literals of a source, with the line each starts on; comments are skipped. In a template, what
+ * is inside `${…}` is code, not the string's text, so it is left out. */
+export function literals(src: string): { q: string; body: string; line: number }[] {
+  const out: { q: string; body: string; line: number }[] = [];
+  let i = 0;
+  let line = 1;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '\n') {
+      line++;
+      i++;
+    } else if (ch === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+    } else if (ch === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      line += (src.slice(i, e).match(/\n/g) ?? []).length;
+      i = e + 2;
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      const start = line;
+      let j = i + 1;
+      let body = '';
+      while (j < src.length && src[j] !== ch) {
+        if (src[j] === '\\') {
+          body += src.slice(j, j + 2);
+          j += 2;
+          continue;
+        }
+        if (ch === '`' && src[j] === '$' && src[j + 1] === '{') {
+          let depth = 0;
+          for (; j < src.length; j++) {
+            if (src[j] === '{') depth++;
+            else if (src[j] === '}' && --depth === 0) break;
+            else if (src[j] === '\n') line++;
+          }
+          body += '…';
+          j++;
+          continue;
+        }
+        if (src[j] === '\n') {
+          if (ch !== '`') break;
+          line++;
+        }
+        body += src[j];
+        j++;
+      }
+      out.push({ q: ch, body, line: start });
+      i = j + 1;
+    } else i++;
+  }
+  return out;
+}
+
+/** Each quotation of 20 or more characters in the code, not in a comment: in curly quotes, or in straight
+ * quotes inside a string ('…"…"…', `…"…"…`, "…\\"…\\"…"), as a message to the player quotes a book. */
 function codeQuotations(): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [];
   for (const [path, src] of Object.entries(sourceFiles)) {
@@ -68,6 +122,10 @@ function codeQuotations(): { where: string; text: string }[] {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
       for (const m of line.matchAll(/“([^”]{20,})”/g)) out.push({ where: `${path}:${i + 1}`, text: m[1].replace(/\$\{[^}]*\}/g, '…') });
     });
+    for (const l of literals(src)) {
+      // each pair in turn, then the long ones: a short quotation ("the Black") is not the text between two
+      for (const m of l.body.matchAll(l.q === '"' ? /\\"([^"\\]*)\\"/g : /"([^"\n]*)"/g)) if (m[1].length >= 20) out.push({ where: `${path}:${l.line}`, text: m[1] });
+    }
   }
   return out;
 }
@@ -134,6 +192,18 @@ describe('the book’s words, checked', () => {
     }
     expect(checked).toBeGreaterThan(20);
     expect(misses).toEqual([]);
+  });
+
+  it('reads a straight quotation inside a string, and not a string inside a template’s ${…}', () => {
+    const q = (src: string) => literals(src).flatMap((l) => [...l.body.matchAll(l.q === '"' ? /\\"([^"\\]*)\\"/g : /"([^"\n]*)"/g)].map((m) => m[1]));
+    // validate.ts as it was: the Magical Friend quotation ended where the book goes on
+    expect(q("message: `Flaw: \"Design this being as a magic character with the Magical Friend Social Status Flaw.\"`")).toEqual(['Design this being as a magic character with the Magical Friend Social Status Flaw.']);
+    expect(found('Design this being as a magic character with the Magical Friend Social Status Flaw.', all)).toBe(false);
+    expect(found('Design this being as a magic character with the Magical Friend Social Status Flaw…', all)).toBe(true);
+    expect(q("x = `${a ? \"the familiar's mind is overcome along with yours.\" : 'b'}`")).toEqual([]);
+    expect(q("'His cognomen (\"the Black\") might equally well refer to \"x\"'")).toEqual(['the Black', 'x']);
+    expect(q('note: "A Redcap\'s fee alone is 30 pennies; their stay costs more"')).toEqual([]);
+    expect(q('// "a comment that quotes the book at length"')).toEqual([]);
   });
 
   it('finds a cut with no “…”, a word changed, and a sentence ended where the book goes on', () => {

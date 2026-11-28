@@ -11,6 +11,7 @@ import { studyProblem } from './books';
 import { deriveCharacter } from './character/derive';
 import { addVirtue, ensureAbility, newCharacter } from './character/factory';
 import { abilityAvailability } from './character/restrictions';
+import { validateCharacter } from './character/validate';
 import { newCovenant } from './covenant';
 import { teachableSubjects } from './teaching';
 import { DEFAULT_ADVANCE, advanceSeason } from './time';
@@ -106,4 +107,33 @@ describe('one gate for gaining an Ability, on every road', () => {
       expect(state.characters[0].abilities.some((a) => a.abilityId === id), 'the clock’s Read').toBe(ok);
     });
   }
+});
+
+// "These magi may have Enigmatic Wisdom and House Criamon Lore scores after character creation. The
+// character's Enigmatic Wisdom Score cannot exceed 4 without the assistance of Criamon magi, or a magical
+// breakthrough" (DE line 4065)
+describe('a Gorgiastic magus and Enigmatic Wisdom (DE line 4065)', () => {
+  const issues = (c: Character) => validateCharacter(derive(c), data, DEFAULT_HOUSE_RULES).filter((i) => /Gorgiastic/.test(i.message)).map((i) => i.message);
+  it('may not have it at character creation, and may after', () => {
+    const c = make('gorgiastic');
+    c.creation.finalized = false;
+    expect(abilityAvailability(derive(c), data, 'enigmatic-wisdom').ok).toBe(false);
+    c.creation.finalized = true;
+    expect(abilityAvailability(derive(c), data, 'enigmatic-wisdom').ok).toBe(true);
+  });
+  it('is warned of experience spent on it at creation', () => {
+    const c = make('gorgiastic');
+    ensureAbility(c, 'enigmatic-wisdom', { laterLife: abilityXpForScore(2) });
+    expect(issues(c).some((m) => /only after character creation/.test(m))).toBe(true);
+  });
+  it('is warned above 4, and not at 4; one of the Enigma is not', () => {
+    const c = make('gorgiastic');
+    ensureAbility(c, 'enigmatic-wisdom', { play: abilityXpForScore(4) });
+    expect(issues(c)).toEqual([]);
+    c.abilities.find((a) => a.abilityId === 'enigmatic-wisdom')!.xp.play = abilityXpForScore(5);
+    expect(issues(c).some((m) => /cannot exceed 4/.test(m))).toBe(true);
+    const k = make('criamon');
+    ensureAbility(k, 'enigmatic-wisdom', { laterLife: abilityXpForScore(6) });
+    expect(validateCharacter(derive(k), data, DEFAULT_HOUSE_RULES).filter((i) => /exceed 4|Gorgiastic/.test(i.message))).toEqual([]);
+  });
 });
