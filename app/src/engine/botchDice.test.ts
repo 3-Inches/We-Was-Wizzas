@@ -13,6 +13,7 @@ import { godsAidTotal, miracleTotal } from './holy';
 import { charmBotchDice, entreatyBotchDice } from './learnedMagic';
 import { auraModifier, type AuraState } from './magic';
 import { botchDiceOf } from './dice';
+import { visForStudy, visStudyBotchDice } from './longterm';
 import { DEFAULT_HOUSE_RULES } from './types';
 
 const data = buildGameData();
@@ -81,5 +82,12 @@ describe('holy rolls (RoP: The Divine)', () => {
   it('a prayer for a miracle: one in the Dominion, and an Infernal aura of 3 adds three (the card rolled one)', () => {
     expect(botchDiceOf(miracleTotal(dc, { aura: aura('Divine', 3) }))).toBe(1);
     expect(botchDiceOf(miracleTotal(dc, { aura: aura('Infernal', 3) }))).toBe(4);
+  });
+});
+
+describe('studying from vis (DE line 16215)', () => {
+  it('a die for each pawn studied: Creo 12 takes three pawns, and three dice', () => {
+    expect(visStudyBotchDice(visForStudy(12))).toBe(3);
+    expect(visStudyBotchDice(visForStudy(0))).toBe(1);
   });
 });

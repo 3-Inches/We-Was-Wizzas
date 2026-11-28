@@ -191,19 +191,39 @@ describe('Warping', () => {
 });
 
 // Batch F, item 6: a card rolls the botch dice its engine counts (botchDice.test.ts holds the books' cases).
-// "stressDie(1 + …)" in a card is the count worked out there, where a rule for it is missed.
-const SUMS_BOTCH_DICE = /\bstressDie\(\s*[^,()]*[-+]/;
+// "stressDie(1 + …)" or "stressDie(Math.max(1, …))" in a card is the count worked out there, where a rule
+// for it is missed. Each call's first argument is read to its comma at its own depth, so a sum inside a
+// call of the card's own (Math.max) is found, and one passed to an engine function (riteBotchDice) is not.
+function sumsBotchDice(text: string): boolean {
+  for (const m of text.matchAll(/\bstressDie\(/g)) {
+    let depth = 0;
+    let arg = '';
+    let top = '';
+    for (let i = m.index! + m[0].length; i < text.length; i++) {
+      const ch = text[i];
+      if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) {
+        if (depth === 0) break;
+        depth--;
+      } else if (ch === ',' && depth === 0) break;
+      arg += ch;
+      if (depth === 0) top += ch;
+    }
+    if (/[-+]/.test(top) || (/^\s*(Math\.|\()/.test(arg) && /[-+]|Math\./.test(arg))) return true;
+  }
+  return false;
+}
 
 describe('Botch dice', () => {
   it('are counted in the engine, not added up in a card', () => {
-    const cards = sources.filter(([path, text]) => /^\.\/ui\//.test(path) && SUMS_BOTCH_DICE.test(text)).map(([path]) => path.replace(/^\.\//, 'src/'));
+    const cards = sources.filter(([path, text]) => /^\.\/ui\//.test(path) && sumsBotchDice(text)).map(([path]) => path.replace(/^\.\//, 'src/'));
     expect(cards, 'count the botch dice in the system’s engine module, as riteBotchDice does').toEqual([]);
   });
 
   it('catches a sum, and passes a count from the engine', () => {
-    for (const t of ['stressDie(1 + tot.auraBotch)', 'stressDie(1 + negBotch.dice + (canVis ? vis : 0))', 'stressDie(1 + called.length)', 'stressDie(n - 1)'])
-      expect(SUMS_BOTCH_DICE.test(t), t).toBe(true);
-    for (const t of ['stressDie(1)', 'stressDie(0, undefined, true)', 'stressDie(riteBotchDice(c, { auraBotch, vis }))', 'stressDie(magicBotchDice(extra + vis.pawns, 0))', 'stressDie(botchDice)'])
-      expect(SUMS_BOTCH_DICE.test(t), t).toBe(false);
+    for (const t of ['stressDie(1 + tot.auraBotch)', 'stressDie(1 + negBotch.dice + (canVis ? vis : 0))', 'stressDie(1 + called.length)', 'stressDie(n - 1)', 'stressDie(Math.max(1, visPawns))', 'stressDie((a + b))', 'stressDie(f(x) + 1)'])
+      expect(sumsBotchDice(t), t).toBe(true);
+    for (const t of ['stressDie(1)', 'stressDie(0, undefined, true)', 'stressDie(riteBotchDice(c, { auraBotch, vis }))', 'stressDie(magicBotchDice(extra + vis.pawns, 0))', 'stressDie(botchDice)', 'stressDie(canBotch ? botchDice : 0, undefined, !canBotch)', 'stressDie(visStudyBotchDice(visPawns))'])
+      expect(sumsBotchDice(t), t).toBe(false);
   });
 });

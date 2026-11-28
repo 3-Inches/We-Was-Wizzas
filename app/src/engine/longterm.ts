@@ -200,6 +200,9 @@ export function visForStudy(score: number): number {
   return Math.max(1, Math.ceil(score / 5));
 }
 
+/** "The number of botch dice equals the number of pawns of vis used in study" (DE line 16215): one at the least. */
+export const visStudyBotchDice = (pawns: number) => Math.max(1, pawns);
+
 /** Apply a season log entry's gains to the character ('play' xp). */
 /**
  * Secondary Insight (DE): a season studying a Technique from a book, a teacher or vis also gives a

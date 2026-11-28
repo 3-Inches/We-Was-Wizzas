@@ -10,7 +10,7 @@ import { bookAbility, notOfferedLine, studyProblem, unreadableBooks } from '../.
 import { abilityDisplayName, deriveCharacter } from '../../../engine/character/derive';
 import { specAbilities, specChar, specHighest } from '../../../engine/covenantRules';
 import { ARTS, ART_NAMES, FORMS, TECHNIQUES, type Art } from '../../../data';
-import { applySeason, computeStudy, magianLinkedGains, newSeasonEntry, visForStudy, type StudySource } from '../../../engine/longterm';
+import { applySeason, computeStudy, magianLinkedGains, newSeasonEntry, visForStudy, visStudyBotchDice, type StudySource } from '../../../engine/longterm';
 import { stressDie, describeStress } from '../../../engine/dice';
 import type { SeasonLogEntry } from '../../../engine/types';
 import { ensureAbility } from '../../../engine/character/factory';
@@ -571,8 +571,7 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
             </span>
             <button
               onClick={() => {
-                // a botch die for each pawn of vis studied (DE, Studying from Vis)
-                const r = stressDie(Math.max(1, visPawns));
+                const r = stressDie(visStudyBotchDice(visPawns));
                 setVisDie(r.botches ? 0 : r.value);
                 setVisBotch(r.botches ? r.botches : 0);
                 setVisFollows(undefined);

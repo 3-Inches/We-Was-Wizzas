@@ -40,6 +40,19 @@ describe('the gruagach Arts', () => {
     addVirtue(c, data, 'large', 'Minor');
     expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).map((i) => i.id)).not.toContain('gruagach-needs');
   });
+  it('an unGifted gruagach may not take Dwarf or Small Frame; a Gifted one may (HMRE line 2953)', () => {
+    const ids = (c: Character) => validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).map((i) => i.id);
+    for (const flaw of ['dwarf-flaw', 'small-frame-flaw']) {
+      const c = gruagach();
+      addVirtue(c, data, 'large', 'Minor');
+      expect(ids(c)).not.toContain('gruagach-small');
+      addVirtue(c, data, flaw, flaw === 'dwarf-flaw' ? 'Major' : 'Minor');
+      expect(ids(c)).toContain('gruagach-small');
+      const g = gruagach(true);
+      addVirtue(g, data, flaw, flaw === 'dwarf-flaw' ? 'Major' : 'Minor');
+      expect(ids(g)).not.toContain('gruagach-small');
+    }
+  });
   it('Pictish caps the Arts; known spells vary by 2 magnitudes, 3 Flexible, 1 Inflexible', () => {
     expect([1, 2, 3, 4].map(gruagachArtCap)).toEqual([5, 15, 30, Infinity]);
     const c = gruagach();
