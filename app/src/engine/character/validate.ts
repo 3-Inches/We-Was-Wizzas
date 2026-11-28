@@ -83,9 +83,6 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
     const body = ['giant-blood', 'large', 'shapeshifter'].some((id) => c.virtues.some((v) => v.defId === id));
     const pair = ['gruagach-give', 'gruagach-take'].some((id) => d.abilities.some((a) => a.abilityId === id)) && ['gruagach-blessing', 'gruagach-curse', 'gruagach-shape', 'gruagach-vision'].some((id) => d.abilities.some((a) => a.abilityId === id));
     if (!body || !pair) add({ id: 'gruagach-needs', severity: 'error', step: 'virtues', message: `An unGifted gruagach needs ${[!body ? 'Giant Blood, Large or Shapeshifter' : '', !pair ? 'a gruagach Technique and Form (their Virtues)' : ''].filter(Boolean).join(' and ')}.`, ref: 'Hedge Magic, Gruagachan' });
-    // "Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame" (HMRE line 2953)
-    const small = c.virtues.filter((v) => v.defId === 'dwarf-flaw' || v.defId === 'small-frame-flaw').map((v) => data.vfById.get(v.defId)?.name ?? v.defId);
-    if (small.length) add({ id: 'gruagach-small', severity: 'error', step: 'virtues', message: `An unGifted gruagach may not take ${small.join(' or ')}: “Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame, as these Flaws are regarded as antithetical to Gruagach and a sign of his disfavor.”`, fix: `Take ${small.length > 1 ? 'them' : 'it'} off.`, ref: 'Hedge Magic, Gruagachan' });
   }
   // --------------------------------------------------------------- vitkir (Hedge Magic)
   if (c.virtues.some((v) => v.defId === 'vitki')) {

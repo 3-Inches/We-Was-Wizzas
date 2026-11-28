@@ -248,6 +248,10 @@ export function vfProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawD
   if (def.categories.includes('Hermetic') && def.id !== 'the-gift' && !cv?.free && others.some((o) => o.defId === 'gruagach' || o.defId === 'gruagach-master') && !HEDGE_HERMETIC.gruagach.ids.includes(def.id)) {
     push('tradition', 'warning', 'Not on the gruagach’s list', `"Gruagach may only take Hermetic Virtues or Flaws on the above list, unless the troupe decides otherwise" (Hedge Magic, Gruagachan); ${def.name} is not on it.`);
   }
+  // "Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame" (HMRE line 2953)
+  if ((def.id === 'dwarf-flaw' || def.id === 'small-frame-flaw') && !d.hasGift && others.some((o) => o.defId === 'gruagach' || o.defId === 'gruagach-master')) {
+    push('gruagach-small', 'error', 'Not for an unGifted gruagach', `An unGifted gruagach may not take ${def.name}: “Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame, as these Flaws are regarded as antithetical to Gruagach and a sign of his disfavor.”`, { ref: 'Hedge Magic, Gruagachan' });
+  }
 
   // ---------------------------------------------------------------- special cases from the text
   if (def.id === 'academic-concentration-subject' && others.some((o) => o.defId === 'puissant-ability' && o.param === 'artes-liberales')) {

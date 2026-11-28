@@ -79,6 +79,9 @@ Out of scope:
 
 One line each, newest first. The pull request has the detail.
 
+**Batch F** (checks that hold the rules, #92):
+- One gate for gaining an Ability on every road; the hedge traditions' "suitable" lists are a preference and the gruagach's a limit, with the five dead ids fixed; every Virtue, Flaw and Ability points at its heading; every string shown as the book's is the book's words, and checked; every season logged is told as its own; botch dice counted in the engines; Blood of the Nephilim refuses Size and the named bloods; one reading of an Ability of a kind (F6, F7); "needs Artes Liberales 1" said once (F9); `tools/books/exceptions.py` for the review.
+
 **Batches D and E** (audit 3 and the Found list, #90):
 - A book is read only by one who can read its language, on every road; Read matches a book by its Ability and can begin one; Unlog takes back a lesson's or a lab helper's linked season; Quick build spends every Virtue's pool; the second divination Mystery is Minor; a Virtue on Craft names the kind; Plain keeps the holy pair; a dead link in a book says so; a long tutorial scroll jumps on a phone; one list of the hedge traditions' Virtues; a living person's Witch Moon, Nátt-thel and Calling are rolled as the season ends; a year in Twilight is not aged. Item E2 is in Found.
 
