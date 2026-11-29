@@ -65,8 +65,9 @@ export const elementalVisLimit = (d: DerivedCharacter) => ELEMENTS.reduce((t, e)
 
 /**
  * The botch dice of an elemental roll: one, the aura's (a foreign aura's level, DE, Realm Interaction),
- * and one a pawn of vis, up to the limit. The chapter does not say what vis does to the botch dice (HMRE,
- * Elementalist Vis); the core rule is taken: "+1 botch die per pawn of vis used" (DE, Sources of Botch Dice).
+ * and one a pawn of vis, up to the limit. The chapter does not say what vis does to the botch dice (HMRE
+ * line 900); the owner decided on 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch
+ * die per pawn of vis used" (DE line 9313).
  */
 export const elementalBotchDice = (t: { auraBotch: number }, vis: number, visMax: number) => 1 + t.auraBotch + Math.max(0, Math.min(vis, visMax));
 

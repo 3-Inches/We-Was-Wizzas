@@ -15,6 +15,8 @@ import { auraModifier, type AuraState } from './magic';
 import { botchDiceOf } from './dice';
 import { visForStudy, visStudyBotchDice } from './longterm';
 import { DEFAULT_HOUSE_RULES } from './types';
+import { addVirtue } from './character/factory';
+import { witchCastingScore } from './folkWitch';
 
 const data = buildGameData();
 const aura = (realm: AuraState['realm'], strength: number, regio = false): AuraState => ({ realm, strength, ...(regio ? { regio } : {}) });
@@ -71,6 +73,22 @@ describe('the hedge traditions (HMRE)', () => {
   it('a folk witch: one, and a foreign aura’s; a Magic aura adds none', () => {
     expect(witchBotchDice({ auraBotch: auraModifier('Magic', aura('Infernal', 2)).botch })).toBe(3);
     expect(witchBotchDice({ auraBotch: auraModifier('Magic', aura('Magic', 5)).botch })).toBe(1);
+  });
+  // HMRE line 1741 is silent on vis and botches; the owner's decision of 29 November 2026 takes the core
+  // rule, "+1 botch die per pawn of vis used" (DE line 9313)
+  it('a Gifted folk witch’s vis: a die a pawn; an unGifted one adds no vis, so no die', () => {
+    const gifted = newCharacter('companion', 'g');
+    addVirtue(gifted, data, 'folk-witch', 'Free');
+    addVirtue(gifted, data, 'the-gift', 'Free');
+    const dg = deriveCharacter(gifted, data, DEFAULT_HOUSE_RULES);
+    expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined, { vis: 2 }))).toBe(3);
+    expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', aura('Infernal', 2), { vis: 2 }))).toBe(5);
+    expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined))).toBe(1);
+    const plain = newCharacter('companion', 'p');
+    addVirtue(plain, data, 'folk-witch', 'Free');
+    addVirtue(plain, data, 'witch-healing', 'Major');
+    const dp = deriveCharacter(plain, data, DEFAULT_HOUSE_RULES);
+    expect(witchBotchDice(witchCastingScore(plain, dp, 'witch-healing', undefined, { vis: 2 }))).toBe(1);
   });
 });
 
