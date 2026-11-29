@@ -10,7 +10,7 @@ import { bargainBotchDice, riteBotchDice } from './faerieWizardry';
 import { witchBotchDice } from './folkWitch';
 import { gruagachBotchDice } from './gruagach';
 import { godsAidTotal, miracleTotal } from './holy';
-import { charmBotchDice, entreatyBotchDice } from './learnedMagic';
+import { charmBotchDice, entreatyBotchDice, learnedAura } from './learnedMagic';
 import { auraModifier, type AuraState } from './magic';
 import { botchDiceOf } from './dice';
 import { visForStudy, visStudyBotchDice } from './longterm';
@@ -31,10 +31,17 @@ describe('the entreaty of a learned magician (HMRE, Mitigation of Realm Interact
     expect(entreatyBotchDice(aura('None', 0), ['Divine'])).toBe(2);
     expect(entreatyBotchDice(aura('Infernal', 4, true), ['Magic', 'Faerie', 'Divine'])).toBe(12);
   });
+  // the owner's decision of 29 November 2026: the realms' dice are the entreaty's (HMRE lines 4575 to 4577)
+  it('Giacomo’s charm after that entreaty takes the aura’s four dice, not the three realms’ again', () => {
+    const infernal4 = aura('Infernal', 4);
+    expect(entreatyBotchDice(infernal4, ['Magic', 'Faerie', 'Divine'])).toBe(8);
+    expect(charmBotchDice({ auraBotch: learnedAura(infernal4).botch, fromText: false, latin: 5 })).toBe(5);
+    expect(charmBotchDice({ auraBotch: learnedAura(infernal4).botch, fromText: false, latin: 5, vis: 2 })).toBe(7);
+  });
   it('a charm read from a text: a die for each point of Language below 5', () => {
-    expect(charmBotchDice({ auraBotch: 0, realms: 0, fromText: true, latin: 3 })).toBe(3);
-    expect(charmBotchDice({ auraBotch: 0, realms: 0, fromText: false, latin: 3 })).toBe(1);
-    expect(charmBotchDice({ auraBotch: 0, realms: 0, fromText: true, latin: 5 })).toBe(1);
+    expect(charmBotchDice({ auraBotch: 0, fromText: true, latin: 3 })).toBe(3);
+    expect(charmBotchDice({ auraBotch: 0, fromText: false, latin: 3 })).toBe(1);
+    expect(charmBotchDice({ auraBotch: 0, fromText: true, latin: 5 })).toBe(1);
   });
 });
 

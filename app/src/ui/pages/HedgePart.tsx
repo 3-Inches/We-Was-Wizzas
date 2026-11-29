@@ -227,7 +227,7 @@ function CharmCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pairs
   const cast = () => {
     if (!charm) return;
     const useStress = fromText || stress;
-    const botchDice = charmBotchDice({ auraBotch: score.auraBotch, realms: ent.called.length, fromText, latin, vis });
+    const botchDice = charmBotchDice({ auraBotch: score.auraBotch, fromText, latin, vis });
     const r = useStress ? stressDie(botchDice) : simpleDie();
     const botches = r.kind === 'stress' && r.zero ? r.botches : 0;
     const sum = score.total + r.value + 2 * vis;

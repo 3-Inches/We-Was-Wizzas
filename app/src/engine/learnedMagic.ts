@@ -175,9 +175,14 @@ export function naturalMagicianOffset(c: Character, d: DerivedCharacter, aura: A
  */
 export const entreatyBotchDice = (aura: AuraState | undefined, called: readonly string[]) => 1 + learnedAura(aura).botch + called.length;
 
-/** The botch dice of a charm: one, the aura's, a die for each realm entreated, and from a text one for each point of Latin below 5 (vis adds as for magi). */
-export function charmBotchDice(o: { auraBotch: number; realms: number; fromText: boolean; latin: number; vis?: number }): number {
-  return 1 + o.auraBotch + o.realms + (o.fromText ? Math.max(0, 5 - o.latin) : 0) + (o.vis ?? 0);
+/**
+ * The botch dice of a charm: one, the aura's, from a text one for each point of Latin below 5, and vis as
+ * for magi. The realms entreated add theirs to the entreaty's roll only (`entreatyBotchDice`), not again to
+ * the charm's: Giacomo's eight dice are the entreaty's (HMRE lines 4575 to 4577; the owner's decision of
+ * 29 November 2026, `app/docs/owner.md`).
+ */
+export function charmBotchDice(o: { auraBotch: number; fromText: boolean; latin: number; vis?: number }): number {
+  return 1 + o.auraBotch + (o.fromText ? Math.max(0, 5 - o.latin) : 0) + (o.vis ?? 0);
 }
 
 /** A double botch brings intervention, a single one for the Intervention Prone. */
