@@ -29,7 +29,7 @@ export type SeasonActivityKind =
   | 'other';
 
 /** A tradition's own record on a character, which a season's work may change (the season cards' undo). */
-export type SeasonRecordField = 'learned' | 'folkWitch' | 'gruagach' | 'vitki' | 'pilgrimage' | 'spiritualPath';
+export type SeasonRecordField = 'learned' | 'folkWitch' | 'gruagach' | 'vitki' | 'pilgrimage' | 'spiritualPath' | 'devotions';
 
 export interface SeasonLogEntry {
   uid: string;
