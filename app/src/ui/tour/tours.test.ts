@@ -13,7 +13,8 @@ import { TOOLKIT_GUIDE } from '../../data/toolkitGuide';
 import { gameDataFor } from '../../store/hooks';
 import { deriveCharacter } from '../../engine/character/derive';
 import { validateCharacter } from '../../engine/character/validate';
-import { DEFAULT_HOUSE_RULES, type Character } from '../../engine/types';
+import { DEFAULT_HOUSE_RULES, type Character, type Saga } from '../../engine/types';
+import { generateCharacter } from '../../engine/generate/character';
 import { witchPowers } from '../../engine/folkWitch';
 import { faerieArts } from '../../engine/faerieWizardry';
 
@@ -101,6 +102,18 @@ describe('tutorials', () => {
     const draft = makePractice(TOUR_BY_ID.get('guided')!, { sagaId: cg.sagaId });
     expect(useStore.getState().characters[draft.charId!].creation.finalized).toBe(false);
     expect(st.sagas[cg.sagaId] ?? useStore.getState().sagas[cg.sagaId]).toBeTruthy();
+  });
+
+  it('make the Divine tutorial a practice wonder-worker with Confidence to spend, so its Entreat leaves the Faith Point', () => {
+    // seeds 24 and 129 gave Low Self-Esteem before the spec turned it away (2 builds in 200): with no
+    // Confidence the Entreat spent the one Faith Point, and the prayer cards after it were not drawn
+    const p = TOUR_BY_ID.get('divine')!.practice!;
+    const data = gameDataFor(undefined);
+    const saga = { id: 's', name: 'T', tribunal: 'Rhine', enabledBooks: [], houseRules: DEFAULT_HOUSE_RULES, currentYear: 1220, options: {} } as unknown as Saga;
+    for (const seed of [24, 129]) {
+      const { c } = generateCharacter({ type: p.type, role: p.role, answers: p.answers, variety: 'focused', npc: false, finished: true, seed }, { data, saga, rules: DEFAULT_HOUSE_RULES });
+      expect(c.virtues.map((v) => v.defId), `seed ${seed}`).not.toContain('low-self-esteem-flaw');
+    }
   });
 
   it('keep practice ones apart from the troupe’s own, in order whatever is chosen first, and never make one twice', () => {

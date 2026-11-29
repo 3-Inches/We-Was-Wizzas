@@ -18,7 +18,9 @@ export const divineTour: Tour = {
   suits: hasHoly,
   practice: {
     type: 'companion', role: 'holy-worker', label: 'a practice holy wonder-worker',
-    answers: { 'f-divine-powers': 10, 'vf:invocation': 10, 'vf:blessing-power': 10, 'vf:true-faith': 10 }, ensure: ['true-faith'],
+    // not Low Self-Esteem: with no Confidence, the tutorial's Entreat spends the one Faith Point, and the
+    // prayer cards it goes on to are drawn only while one is left (HolyPart.tsx)
+    answers: { 'f-divine-powers': 10, 'vf:invocation': 10, 'vf:blessing-power': 10, 'vf:true-faith': 10, 'vf:low-self-esteem-flaw': 0 }, ensure: ['true-faith'],
   },
   steps: [
     {

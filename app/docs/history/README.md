@@ -105,7 +105,7 @@ Sweep pages are per width, both widths clean unless said. Before #67 the sweep v
 | 88 | 2026-11-22 | Retrospective: history, narrowed rules |  |  | docs only |  |  |
 | 90 | 2026-11-28 | Batches D and E | 127 s (main 111 s, same container) | 1,077 | 2,250 / 0 / 14 | 10 (3 fixed, 1 by the lead, 1 not a fault, 5 to Found) |  |
 | 91 | 2026-11-28 | Forensic review: rules from the code, Batch F proposed | 102 s | 1,077 | docs, and #90's Faerie Sympathy fix | 14 on the diff, and a review of the forensic reports |  |
-| 92 | 2026-11-29 | Batch F: checks that hold the rules | 120 s (main 117 s and 122 s, same container) | 1,152 | 2,250 / 0 / 14 | 7 (3 fixed, 1 partly fixed with the rest to Found, 1 not a fault, 1 kept on the book's line, 1 to Found) |  |
+| 92 | 2026-11-29 | Batch F: checks that hold the rules | 120 s (main 117 s and 122 s, same container) | 1,153 | 2,250 / 0 / 14 | 7 (3 fixed, 1 partly fixed with the rest to Found, 1 not a fault, 1 kept on the book's line, 1 to Found), and the lead fixed the Divine practice character |  |
 
 ## Jumps
 
