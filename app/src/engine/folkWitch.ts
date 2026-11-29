@@ -44,10 +44,12 @@ export interface WitchTotal {
 
 /**
  * The botch dice of a folk witch's Casting Total: one, a foreign aura's level (DE, Realm Interaction), and one
- * a pawn of vis added. The chapter is silent on vis and botches (HMRE line 1741); the owner decided on
- * 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch die per pawn of vis used" (DE line 9313).
+ * a pawn of vis used: those added to the score, and those the effect itself costs (the healing's Corpus vis,
+ * which she "must spend", HMRE line 1826). The chapter is silent on vis and botches (HMRE line 1741); the
+ * owner decided on 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch die per pawn of
+ * vis used" (DE line 9313), which "includes the pawns used to make a Ritual spell possible".
  */
-export const witchBotchDice = (t: { auraBotch: number; vis?: number }) => 1 + t.auraBotch + Math.max(0, t.vis ?? 0);
+export const witchBotchDice = (t: { auraBotch: number; vis?: number }, effectVis = 0) => 1 + t.auraBotch + Math.max(0, t.vis ?? 0) + Math.max(0, effectVis);
 
 /** Casting Score: Characteristic + Ability + aura, −1 for a Flawed Opening's power, + vis (Gifted only, a pawn each), + 5 a Fatigue level with Life-Linked Magic. */
 export function witchCastingScore(c: Character, d: DerivedCharacter, power: string, aura: AuraState | undefined, o: { vis?: number; fatigue?: number } = {}): WitchTotal {

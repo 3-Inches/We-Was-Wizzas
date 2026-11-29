@@ -91,11 +91,17 @@ describe('the hedge traditions (HMRE)', () => {
     expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined, { vis: 2 }))).toBe(3);
     expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', aura('Infernal', 2), { vis: 2 }))).toBe(5);
     expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined))).toBe(1);
+    // the healing's own cost is vis used too (HMRE line 1826, "must spend"; DE line 9313, "includes the pawns
+    // used to make a Ritual spell possible"): a Heavy Wound's 5 pawns, with 2 more added to the score
+    expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined), 5)).toBe(6);
+    expect(witchBotchDice(witchCastingScore(gifted, dg, 'witch-healing', undefined, { vis: 2 }), 5)).toBe(8);
     const plain = newCharacter('companion', 'p');
     addVirtue(plain, data, 'folk-witch', 'Free');
     addVirtue(plain, data, 'witch-healing', 'Major');
     const dp = deriveCharacter(plain, data, DEFAULT_HOUSE_RULES);
     expect(witchBotchDice(witchCastingScore(plain, dp, 'witch-healing', undefined, { vis: 2 }))).toBe(1);
+    // an unGifted witch adds no vis to the score, but still spends the healing's own
+    expect(witchBotchDice(witchCastingScore(plain, dp, 'witch-healing', undefined, { vis: 2 }), 3)).toBe(4);
   });
 });
 
