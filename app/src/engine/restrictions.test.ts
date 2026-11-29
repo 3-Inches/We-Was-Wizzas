@@ -217,7 +217,7 @@ describe('Blood of the Nephilim (DE line 3601)', () => {
   // character of a supernatural bloodline is refused (the owner's decision of 29 November 2026). The
   // bloodlines are read from the data, by name or by the book's own words, so one added later is caught.
   const BLOODLINE_NAME = /Blood( ?[:(]|$| of)|Bloodline|Descent/i; // not a Mystery's "Station of Blood and Bronze"
-  const BLOODLINE_TEXT = /(form|variety|kind) of (strong )?faerie blood|half-vampire|blood descendant/i;
+  const BLOODLINE_TEXT = /(form|variety|kind) of (strong )?faerie blood|half-vampire|blood descendant|legacy of descent/i;
   const bloodlines = data.virtuesFlaws.filter((v) => v.id !== 'blood-of-the-nephilim' && (BLOODLINE_NAME.test(v.name) || BLOODLINE_TEXT.test(v.text ?? '')));
   it('the data’s bloodlines are found, and each is in its excludes', () => {
     expect(bloodlines.length).toBeGreaterThanOrEqual(16);

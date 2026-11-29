@@ -145,12 +145,13 @@ export const CROSS_REF_MECHANICS: Record<string, Mechanics> = {
     // "Virtues such as Giant, Mythic, or Faerie Blood" (DE line 3601) names examples: every Virtue or Flaw
     // that makes the character of a supernatural bloodline is refused (the owner's decision of 29 November
     // 2026): Bee King ("a form of faerie blood"), Demonic, Magical, Monstrous and Samovily Blood, the
-    // dhampir (a vampire's child, "a type of dark faerie"), Hyperborean Descent, Blood of the Old Gods and
-    // Antaeus' Bloodline. `restrictions.test.ts` finds the bloodlines in the data and checks each is here.
+    // dhampir (a vampire's child, "a type of dark faerie"), Hyperborean Descent, Blood of the Old Gods,
+    // Antaeus' Bloodline and the Ríastradh ("a legacy of descent from the Fomórach", The Contested Isle
+    // line 4727; "a character must be descended from fomóir to possess the Ríastradh Virtue", line 4695). `restrictions.test.ts` finds the bloodlines in the data and checks each is here.
     excludes: [
       'true-faith', 'faerie-blood', 'strong-faerie-blood', 'faerie-blood-jentil', 'faerie-blood-laminak', 'giant-blood', 'mythic-blood', 'mythic-blood-zmey', 'age-quickly-flaw', 'lycanthrope-flaw',
       'large', 'small-frame-flaw', 'dwarf-flaw',
-      'bee-king', 'demonic-blood', 'magical-blood', 'monstrous-blood-flaw', 'samovily-blood', 'dhampir', 'hyperborean-descent', 'blood-of-the-old-gods', 'of-kings-and-giants-antaeus-bloodline',
+      'bee-king', 'demonic-blood', 'magical-blood', 'monstrous-blood-flaw', 'samovily-blood', 'dhampir', 'hyperborean-descent', 'blood-of-the-old-gods', 'of-kings-and-giants-antaeus-bloodline', 'riastradh',
     ],
     // the paragraph's last sentence, the character types, is kept here too: one restrictionText, the book's
     restrictionText:
