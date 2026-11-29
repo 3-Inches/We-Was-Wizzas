@@ -48,9 +48,10 @@ export function found(quote: string, hay: string[]): boolean {
   const from = (h: string, start: number): boolean => {
     let at = start + parts[0].length;
     for (const p of parts.slice(1)) {
-      const i = h.indexOf(p, at);
-      if (i < 0 || i - at > CUT_GAP) return false;
-      at = i + p.length;
+      // only as far as CUT_GAP: a cut whose first part is short ("(") is tried at each place it is found
+      const i = h.slice(at, at + CUT_GAP + p.length).indexOf(p);
+      if (i < 0) return false;
+      at += i + p.length;
     }
     return true;
   };
