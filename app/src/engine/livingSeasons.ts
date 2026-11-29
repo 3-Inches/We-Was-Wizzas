@@ -94,7 +94,8 @@ export function livingTraditionSeason(c: Character, d: DerivedCharacter, cov: Co
     if ('refused' in r) continue;
     adopt(c, r.character);
     if (cov && r.covenant) adopt(cov, r.covenant);
-    return [`${s.title.replace(/:.*/, '')}: ${c.name || 'They'} ${r.entry.told}.`, ...r.lines];
+    // what the season leaves to roll as it ends the clock rolls for them (livingReactions.ts), so the card's line sending a player to Resolve is not theirs
+    return [`${s.title.replace(/:.*/, '')}: ${c.name || 'They'} ${r.entry.told}.`, ...r.lines.filter((l) => !/^Roll it in Resolve/.test(l))];
   }
   return undefined;
 }

@@ -33,6 +33,8 @@ describe('a living devotee searches for the Book of Solomon on the clock', () =>
     expect(news).toContain('Ulla searched old libraries and older rumors for the Book of Solomon.');
     expect(news.some((t) => /found a copy of the Book of Solomon/.test(t))).toBe(true);
     expect(report.lines.some((l) => /The search for the Book of Solomon: stress die 9 \+ 15 = 24, against 21/.test(l.text))).toBe(true);
+    // rolled by the clock, so the report does not send a player to Resolve for it
+    expect(report.lines.some((l) => /Roll it in Resolve/.test(l.text))).toBe(false);
   });
 
   it('not found: the search is rolled and the library is as it was; the next year they search again', () => {
