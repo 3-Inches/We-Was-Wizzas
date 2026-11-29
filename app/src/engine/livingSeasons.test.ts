@@ -5,39 +5,15 @@
 // the core rules.
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../data';
-import { newSaga } from '../store/store';
-import { addVirtue, ensureAbility, newCharacter } from './character/factory';
-import { newCovenant } from './covenant';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { DEFAULT_ADVANCE, advanceSeason } from './time';
+import { unlogSeason } from './unlog';
+import { amuletMaker, elementalist, gruagach, learned, mason, sagaWith, vitki, witch } from './testing/livingPeople';
 import type { Character } from './types';
 
 const data = buildGameData();
 /** Dice that always land on this face (0 to 9). */
 const face = (f: number) => () => (f + 0.5) / 10;
-
-/** A saga of one character, of a living covenant (or a player's). */
-function livingSaga(m: Character, living = true, standing: Character['standing'] = { kind: 'auto' }) {
-  const s = newSaga('Test');
-  s.currentYear = 1220;
-  s.currentSeason = 'Spring';
-  const cov = newCovenant(s.id, 1220);
-  if (living) cov.living = { book: 'gotf', key: 'test', tribunal: 'rhine', addedYear: 1220 } as NonNullable<typeof cov.living>;
-  m.creation.finalized = true;
-  m.covenantId = cov.id;
-  m.standing = standing;
-  cov.memberIds.push(m.id);
-  return { saga: s, characters: [m], covenants: [cov] };
-}
-
-/** A Gifted magus of a living covenant (or a player's), with Int 5 and Dominion Lore 10: 15 to search with. */
-function sagaWith(living: boolean, standing: Character['standing'] = { kind: 'auto' }) {
-  const m = newCharacter('magus', 's1');
-  m.name = 'Ulla';
-  m.characteristics = { Int: 5, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  ensureAbility(m, 'dominion-lore', { apprenticeship: 275 }); // Dominion Lore 10
-  return livingSaga(m, living, standing);
-}
 const opts = (f: number) => ({ ...DEFAULT_ADVANCE, rollAging: false, rng: face(f) });
 const searches = (c: Character) => c.seasonLog.filter((e) => e.summary === 'Devotion: the search for the Book of Solomon');
 
@@ -93,19 +69,6 @@ describe('a living devotee searches for the Book of Solomon on the clock', () =>
   });
 });
 
-/** A folk witch with Healing 4, Folk Witch Magic Theory 4 and Int 2 (HMRE, Folk Witches), and `corpus` pawns of Corpus vis in her purse. */
-function witch(corpus: number) {
-  const c = newCharacter('companion', 's1');
-  c.name = 'Gerda';
-  c.age = 30;
-  addVirtue(c, data, 'folk-witch', 'Free');
-  addVirtue(c, data, 'witch-healing', 'Major');
-  c.characteristics = { Int: 2, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  ensureAbility(c, 'witch-healing', { apprenticeship: 50 });
-  ensureAbility(c, 'folk-witch-magic-theory', { apprenticeship: 50 });
-  c.purse = { pounds: 0, vis: corpus ? [{ art: 'Co', pawns: corpus }] : [] };
-  return livingSaga(c);
-}
 const kitchen = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith("Witch's kitchen: "));
 
 describe('a living folk witch works a season in the kitchen on the clock', () => {
@@ -133,27 +96,6 @@ describe('a living folk witch works a season in the kitchen on the clock', () =>
   });
 });
 
-/**
- * A Philosophical elementalist (HMRE, Elementalists) with Refining 5, Int 3, and the Forms given, aged 30:
- * a longevity potion takes 6 pawns (the age ÷ 5), and an elementalist spends no more vis than the Forms
- * added together. The covenant's aura is Magic 3.
- */
-function elementalist(forms: Record<string, number>, pawns: number) {
-  const c = newCharacter('companion', 's1');
-  c.name = 'Ortwin';
-  c.age = 30;
-  c.characteristics = { Int: 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  addVirtue(c, data, 'type-refining', 'Major', 'Philosophical');
-  ensureAbility(c, 'elemental-refining', { apprenticeship: 75 }); // 5
-  for (const [f, xp] of Object.entries(forms)) {
-    addVirtue(c, data, `elementalist-${f}`, 'Minor');
-    ensureAbility(c, `elementalist-${f}`, { apprenticeship: xp });
-  }
-  c.purse = { pounds: 0, vis: pawns ? [{ art: 'Ig', pawns }] : [] };
-  const st = livingSaga(c);
-  st.covenants[0].aura = 3;
-  return st;
-}
 const refined = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Elemental refining: '));
 
 describe('a living elementalist works a season of Refining on the clock', () => {
@@ -186,27 +128,6 @@ describe('a living elementalist works a season of Refining on the clock', () => 
   });
 });
 
-/**
- * A gruagach of Give 15 and Blessing 15 (HMRE, Gruagachan), Pictish 3 and Int 4, in a Magic aura of 3: a Lab
- * Total of 40, twice the level of the book's Give Blessing spells (20), so a tattoo of one takes 2 pawns
- * (Creo, Rego, Corpus, Mentem or Animal); with `pawns` of Corpus in the purse.
- */
-function gruagach(pawns: number) {
-  const c = newCharacter('companion', 's1');
-  c.name = 'Bran';
-  c.age = 30;
-  c.characteristics = { Int: 4, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  addVirtue(c, data, 'gruagach', 'Free');
-  addVirtue(c, data, 'give', 'Major');
-  addVirtue(c, data, 'blessing', 'Minor');
-  ensureAbility(c, 'gruagach-give', { apprenticeship: 600 }); // 15
-  ensureAbility(c, 'gruagach-blessing', { apprenticeship: 120 }); // 15
-  ensureAbility(c, 'dead-language', { apprenticeship: 30 }, 'Pictish'); // 3
-  c.purse = { pounds: 0, vis: pawns ? [{ art: 'Co', pawns }] : [] };
-  const st = livingSaga(c);
-  st.covenants[0].aura = 3;
-  return st;
-}
 const worked = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Gruagach: '));
 
 describe('a living gruagach works a season on the clock', () => {
@@ -231,25 +152,6 @@ describe('a living gruagach works a season on the clock', () => {
   });
 });
 
-/**
- * A Gifted vitki (HMRE, Vitkir) with Berkanan 15, Rune Magic 3 and Int 3, in a Magic aura of 3: a Lab Total of
- * 24 for Berkanan, their best rune, 24 levels a season (HMRE line 6427). The book's one script of Berkanan
- * alone is of level 20.
- */
-function vitki(algiz = 0) {
-  const c = newCharacter('companion', 's1');
-  c.name = 'Sigrun';
-  c.age = 30;
-  c.characteristics = { Int: 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  addVirtue(c, data, 'the-gift', 'Free');
-  addVirtue(c, data, 'vitki', 'Free');
-  ensureAbility(c, 'rune-berkanan', { apprenticeship: 120 }); // 15, raised as an Art
-  ensureAbility(c, 'rune-magic', { apprenticeship: 30 }); // 3
-  if (algiz) ensureAbility(c, 'rune-algiz', { apprenticeship: algiz });
-  const st = livingSaga(c);
-  st.covenants[0].aura = 3;
-  return st;
-}
 const runed = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Vitki: '));
 
 describe('a living vitki invents rune scripts on the clock', () => {
@@ -274,24 +176,6 @@ describe('a living vitki invents rune scripts on the clock', () => {
   });
 });
 
-/**
- * A learned magician (HMRE, Learned Magicians) with Tueor and Salutem, nobody's to play. With Int 3 and
- * Artes Liberales 2 in a Magic aura of 3, a Lab Total of 24, times five against the book's first charm of
- * the pair, of level 15 (HMRE line 4559: "a learned magician may multiply his Lab Total by five"): invented
- * in a season. With `slow`, Int 0, no Artes Liberales and no aura: a Lab Total of 4, 20 − 15 = 5 a season.
- */
-function learned(slow = false) {
-  const c = newCharacter('companion', 's1');
-  c.name = 'Aldo';
-  c.age = 30;
-  c.characteristics = { Int: slow ? 0 : 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  ensureAbility(c, 'tueor', { apprenticeship: slow ? 5 : 75 }); // 1, or 5
-  ensureAbility(c, 'salutem', { apprenticeship: slow ? 6 : 75 }); // 3, or 11, raised as an Art
-  if (!slow) ensureAbility(c, 'artes-liberales', { apprenticeship: 15 }); // 2
-  const st = livingSaga(c);
-  st.covenants[0].aura = slow ? 0 : 3;
-  return st;
-}
 const charmed = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Learned magic: '));
 const SEMITA = 'Charm of Protection Against the Attacks of Semita Errabunda';
 
@@ -318,5 +202,45 @@ describe('a living learned magician invents charms on the clock', () => {
     expect(log.slice(0, 2)).toEqual([`Learned magic: inventing ${SEMITA}`, `Learned magic: inventing ${SEMITA}`]);
     expect(m.learned?.charms?.[0]?.name).toBe(SEMITA);
     expect(new Set(m.learned?.charms?.map((c) => c.name)).size).toBe(m.learned?.charms?.length);
+  });
+});
+
+const holyWorked = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Holy work: '));
+
+describe('a living holy person works a season of holy work on the clock', () => {
+  it('a Major amulet begun with the card’s defaults, worked a season a year until it is made, told', () => {
+    let x = advanceSeason(amuletMaker(), data, opts(5)).state;
+    expect(x.characters[0].holy?.works).toMatchObject([{ kind: 'amulet', name: 'A Major amulet', target: 10, progress: 5, seasons: 1, method: 'invocation', power: 'blessing' }]);
+    expect((x.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Miriam wrote holy names onto an amulet.');
+    for (let i = 0; i < 4; i++) x = advanceSeason(x, data, opts(5)).state;
+    const [m] = x.characters;
+    expect(holyWorked(m).map((e) => e.summary)).toEqual(['Holy work: A Major amulet', 'Holy work: A Major amulet']);
+    expect(m.holy?.works?.[0]).toMatchObject({ progress: 10, done: true });
+    expect((x.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Miriam finished writing a holy amulet.');
+  });
+
+  it('Unlog of the season that began a work takes the work off again', () => {
+    const { state } = advanceSeason(amuletMaker(), data, opts(5));
+    const m = state.characters[0];
+    const r = unlogSeason(m, holyWorked(m)[0].uid, state.covenants);
+    expect(r.ok).toBe(true);
+    expect(m.holy).toBeUndefined();
+  });
+});
+
+const built = (c: Character) => c.seasonLog.filter((e) => /^(Building|Repairs): /.test(e.summary));
+
+describe('a living mason works a season on a great building on the clock', () => {
+  it('the great tower begun, as the card opens, and raised 20 feet a year; told; Unlog takes the year’s work back', () => {
+    let x = advanceSeason(mason(), data, opts(5)).state;
+    expect(x.covenants[0].buildings?.map((b) => [b.name, b.height])).toEqual([['The great tower', 20]]);
+    expect((x.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Gerhard laid the footings of the great tower and raised it 20 feet.');
+    for (let i = 0; i < 4; i++) x = advanceSeason(x, data, opts(5)).state;
+    const [g] = x.characters;
+    expect(built(g).map((e) => e.summary)).toEqual(['Building: The great tower', 'Building: The great tower']);
+    expect(x.covenants[0].buildings?.map((b) => b.height)).toEqual([40]);
+    expect((x.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Gerhard raised the great tower another 20 feet, to 40 feet high.');
+    expect(unlogSeason(g, built(g)[1].uid, x.covenants).ok).toBe(true);
+    expect(x.covenants[0].buildings?.map((b) => b.height)).toEqual([20]);
   });
 });

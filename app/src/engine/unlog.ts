@@ -137,6 +137,7 @@ function snapshots(u: SeasonUndo | undefined): string[] {
   return [
     ...(u.project ? [`project ${u.project.uid}`] : []),
     ...(u.holyWork ? [`holy ${u.holyWork.uid}`] : []),
+    ...(u.holyBegun ? [`holy ${u.holyBegun}`] : []),
     ...(u.building ? [`building ${u.building.covenantId} ${u.building.uid}`] : []),
     ...(u.records ?? []).map((r) => `record ${r.field} ${r.key}`),
   ];
@@ -263,6 +264,11 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
       const was = structuredClone(u.holyWork);
       const works = c.holy?.works ?? [];
       c.holy = { ...(c.holy ?? {}), works: works.some((w) => w.uid === was.uid) ? works.map((w) => (w.uid === was.uid ? was : w)) : [...works, was] };
+    }
+    if (u.holyBegun && c.holy?.works) {
+      const { works, ...rest } = c.holy;
+      const left = works.filter((w) => w.uid !== u.holyBegun);
+      c.holy = left.length ? { ...rest, works: left } : Object.keys(rest).length ? rest : undefined;
     }
     // Fatigue comes back as each season ends: given back only within the season that cost it
     if (u.fatigue && (!o.now || (o.now.year === e.year && o.now.season === e.season))) c.longTermFatigueLost = Math.max(0, c.longTermFatigueLost - u.fatigue);

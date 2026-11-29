@@ -117,7 +117,7 @@ function mightNote(d: DerivedCharacter, xp: number): string {
 export function runStanding(c: Character, d: DerivedCharacter, ctx: CharacterContext, cov: Covenant | undefined, data: GameData, year: number, season: Season, rng: Rng, chars?: Character[]): string[] {
   // a living covenant's people work their tradition's season, one a year (livingSeasons.ts)
   if ((c.standing?.kind ?? 'auto') === 'auto' || c.standing?.kind === 'priorities') {
-    const t = livingTraditionSeason(c, d, cov, ctx.aura, year, season);
+    const t = livingTraditionSeason(c, d, cov, ctx.aura, year, season, rng);
     if (t) return t;
   }
   const s = resolveStanding(c, d, year);

@@ -12,6 +12,9 @@ import { charmChosen } from './learnedWork';
 import { refiningChosen } from './refiningWork';
 import { gruagachChosen } from './gruagachWork';
 import { vitkiChosen } from './vitkiWork';
+import { holyChosen } from './holyWork';
+import { masonChosen } from './masonWork';
+import type { Rng } from './dice';
 import type { AuraState } from './magic';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { adopt, workSeason, type SeasonWorkFn } from './seasonWork';
@@ -32,7 +35,7 @@ export interface TraditionSeason {
   /** the titles its seasons are logged under */
   titled: RegExp;
   /** the season's work as a player would choose it, or none this season */
-  choose(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season): ChosenSeason | undefined;
+  choose(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season, rng?: Rng): ChosenSeason | undefined;
 }
 
 /** A copy of the Book of Solomon is already to hand: in the covenant's library. */
@@ -50,6 +53,8 @@ export const TRADITION_SEASONS: TraditionSeason[] = [
   { card: 'hedge', titled: /^Gruagach: /, choose: gruagachChosen },
   // a vitki's season: scripts invented with their best rune, the book's that fit the season's levels (vitkiWork.ts)
   { card: 'hedge', titled: /^Vitki: /, choose: (c, d, cov, aura) => vitkiChosen(c, d, cov, aura) },
+  // holy work: a work under way, else a Major amulet or a golem begun with the card's defaults (holyWork.ts)
+  { card: 'holy', titled: /^Holy work: /, choose: (c, d, _cov, aura, _year, _season, rng) => holyChosen(c, d, aura, rng) },
   {
     card: 'devotion',
     titled: /^Devotion: /,
@@ -65,6 +70,8 @@ export const TRADITION_SEASONS: TraditionSeason[] = [
       return undefined;
     },
   },
+  // a mason's season: building on the covenant's first great building, or "The great tower" begun (masonWork.ts)
+  { card: 'mason', titled: /^(Building|Repairs): /, choose: (c, d, cov) => masonChosen(c, d, cov) },
 ];
 
 /** One of a living covenant's people, or a wanderer of its Tribunal: nobody plays them. */
@@ -78,10 +85,10 @@ export const traditionSeasonIn = (c: Character, year: number) => c.seasonLog.som
  * `c` (and its covenant), changed in place. Returns what happened, or undefined to leave the season to
  * their standing activity. The caller has checked the season is free.
  */
-export function livingTraditionSeason(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season): string[] | undefined {
+export function livingTraditionSeason(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season, rng?: Rng): string[] | undefined {
   if (!isLiving(c, cov) || c.creature || c.standing?.kind === 'none' || traditionSeasonIn(c, year)) return undefined;
   for (const t of TRADITION_SEASONS) {
-    const s = t.choose(c, d, cov, aura, year, season);
+    const s = t.choose(c, d, cov, aura, year, season, rng);
     if (!s) continue;
     const r = workSeason(c, cov, d, year, season, s.title, s.ability, s.fn);
     if ('refused' in r) continue;
