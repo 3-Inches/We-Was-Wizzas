@@ -21,7 +21,7 @@ import { bestLesson, giveLesson } from './teaching';
 
 const data = buildGameData();
 /** The seasons of a tradition the living reach on the practice sagas and the test saga (livingSeasons.ts), each the start of a season's title. */
-const LIVING_REACHED = ['Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion', 'Gruagach: a tattoo of '];
+const LIVING_REACHED = ['Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion', 'Gruagach: a tattoo of ', 'Vitki: inventing rune scripts'];
 
 /** Each standing activity a character could be set to, filled in from what they have (a workshop for one with a trade). */
 function activities(c: Character, cov: Covenant | undefined): StandingActivity[] {

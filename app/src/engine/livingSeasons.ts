@@ -10,6 +10,7 @@ import { isFolkWitch } from './folkWitch';
 import { kitchenChosen } from './kitchenWork';
 import { refiningChosen } from './refiningWork';
 import { gruagachChosen } from './gruagachWork';
+import { vitkiChosen } from './vitkiWork';
 import type { AuraState } from './magic';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { adopt, workSeason, type SeasonWorkFn } from './seasonWork';
@@ -44,6 +45,8 @@ export const TRADITION_SEASONS: TraditionSeason[] = [
   { card: 'hedge', titled: /^Elemental refining: /, choose: refiningChosen },
   // a gruagach's season: the work the card opens on, with its tattoo as set; a spell under way is continued (gruagachWork.ts)
   { card: 'hedge', titled: /^Gruagach: /, choose: gruagachChosen },
+  // a vitki's season: scripts invented with their best rune, the book's that fit the season's levels (vitkiWork.ts)
+  { card: 'hedge', titled: /^Vitki: /, choose: (c, d, cov, aura) => vitkiChosen(c, d, cov, aura) },
   {
     card: 'devotion',
     titled: /^Devotion: /,

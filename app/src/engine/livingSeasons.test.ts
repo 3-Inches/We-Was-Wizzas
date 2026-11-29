@@ -230,3 +230,46 @@ describe('a living gruagach works a season on the clock', () => {
     expect(g.items).toEqual([]);
   });
 });
+
+/**
+ * A Gifted vitki (HMRE, Vitkir) with Berkanan 15, Rune Magic 3 and Int 3, in a Magic aura of 3: a Lab Total of
+ * 24 for Berkanan, their best rune, 24 levels a season (HMRE line 6427). The book's one script of Berkanan
+ * alone is of level 20.
+ */
+function vitki(algiz = 0) {
+  const c = newCharacter('companion', 's1');
+  c.name = 'Sigrun';
+  c.age = 30;
+  c.characteristics = { Int: 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  addVirtue(c, data, 'the-gift', 'Free');
+  addVirtue(c, data, 'vitki', 'Free');
+  ensureAbility(c, 'rune-berkanan', { apprenticeship: 120 }); // 15, raised as an Art
+  ensureAbility(c, 'rune-magic', { apprenticeship: 30 }); // 3
+  if (algiz) ensureAbility(c, 'rune-algiz', { apprenticeship: algiz });
+  const st = livingSaga(c);
+  st.covenants[0].aura = 3;
+  return st;
+}
+const runed = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Vitki: '));
+
+describe('a living vitki invents rune scripts on the clock', () => {
+  it('the season’s levels spent on the book’s scripts of their best rune: the script on the sheet, told', () => {
+    const { state } = advanceSeason(vitki(), data, opts(5));
+    const [v] = state.characters;
+    expect(runed(v).map((e) => e.summary)).toEqual(['Vitki: inventing rune scripts']);
+    expect(v.vitki?.scripts?.map((s) => [s.name, s.level])).toEqual([['I, Sigrun, carve runes to close the flesh', 20]]);
+    expect((state.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Sigrun carved the new rune script I, Sigrun, carve runes to close the flesh with Berkanan.');
+  });
+
+  it('when the book has no script of their best rune, the next in the card’s list', () => {
+    // Algiz 16 is the best, and the book has no script of Algiz alone: Berkanan's, as before
+    const [v] = advanceSeason(vitki(136), data, opts(5)).state.characters;
+    expect(v.vitki?.scripts?.map((s) => s.runes)).toEqual([['Berkanan']]);
+  });
+
+  it('once they know every script the season could finish, it is not worked', () => {
+    let x = vitki();
+    for (let i = 0; i < 5; i++) x = advanceSeason(x, data, opts(5)).state;
+    expect(runed(x.characters[0])).toHaveLength(1);
+  });
+});
