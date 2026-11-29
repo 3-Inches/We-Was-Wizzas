@@ -132,3 +132,56 @@ describe('a living folk witch works a season in the kitchen on the clock', () =>
     expect(kitchen(x.characters[0])).toHaveLength(1);
   });
 });
+
+/**
+ * A Philosophical elementalist (HMRE, Elementalists) with Refining 5, Int 3, and the Forms given, aged 30:
+ * a longevity potion takes 6 pawns (the age ÷ 5), and an elementalist spends no more vis than the Forms
+ * added together. The covenant's aura is Magic 3.
+ */
+function elementalist(forms: Record<string, number>, pawns: number) {
+  const c = newCharacter('companion', 's1');
+  c.name = 'Ortwin';
+  c.age = 30;
+  c.characteristics = { Int: 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  addVirtue(c, data, 'type-refining', 'Major', 'Philosophical');
+  ensureAbility(c, 'elemental-refining', { apprenticeship: 75 }); // 5
+  for (const [f, xp] of Object.entries(forms)) {
+    addVirtue(c, data, `elementalist-${f}`, 'Minor');
+    ensureAbility(c, `elementalist-${f}`, { apprenticeship: xp });
+  }
+  c.purse = { pounds: 0, vis: pawns ? [{ art: 'Ig', pawns }] : [] };
+  const st = livingSaga(c);
+  st.covenants[0].aura = 3;
+  return st;
+}
+const refined = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Elemental refining: '));
+
+describe('a living elementalist works a season of Refining on the clock', () => {
+  it('with Forms enough to spend the vis, a longevity potion for themselves: the vis spent, the ritual on the sheet, told', () => {
+    // Fire 4 and Water 3: 7 pawns may be spent, and the potion takes 6
+    const { state } = advanceSeason(elementalist({ fire: 50, water: 30 }, 8), data, opts(5));
+    const [e] = state.characters;
+    expect(refined(e).map((x) => x.summary)).toEqual(['Elemental refining: a longevity potion']);
+    expect(e.longevity?.createdBy).toBe('an elementalist’s longevity potion');
+    expect(e.purse?.vis).toEqual([{ art: 'Ig', pawns: 2 }]);
+    expect((state.saga.tribunalNews ?? []).some((n) => n.text.startsWith('Ortwin ') && /longevity/.test(n.text))).toBe(true);
+  });
+
+  it('a potion beyond what they may spend, or a ritual as good already, and they draw vis from the magical aura instead', () => {
+    // Fire 4 alone: 4 pawns, short of the potion's 6
+    const short = advanceSeason(elementalist({ fire: 50 }, 8), data, opts(5)).state.characters[0];
+    expect(refined(short).map((x) => x.summary)).toEqual(['Elemental refining: vis from the aura']);
+    expect(short.longevity).toBeUndefined();
+    const kept = elementalist({ fire: 50, water: 30 }, 8);
+    kept.characters[0].longevity = { labTotal: 60, bonus: 12, extraVis: 0, createdYear: 1210, createdBy: 'a magus' };
+    const k = advanceSeason(kept, data, opts(5)).state.characters[0];
+    expect(refined(k).map((x) => x.summary)).toEqual(['Elemental refining: vis from the aura']);
+    expect(k.longevity?.createdBy).toBe('a magus');
+  });
+
+  it('one season a year', () => {
+    let x = elementalist({ fire: 50 }, 0);
+    for (let i = 0; i < 4; i++) x = advanceSeason(x, data, opts(5)).state;
+    expect(refined(x.characters[0])).toHaveLength(1);
+  });
+});
