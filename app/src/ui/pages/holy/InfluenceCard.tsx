@@ -7,6 +7,7 @@ import { describeStress, simpleDie, stressDie } from '../../../engine/dice';
 import { Card, Field, Total } from '../../kit';
 import type { CharEditor } from '../../character/useChar';
 import { score, type Fellow, useLines, Lines, spendPoint, CeremonyPicker } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 export function InfluenceCard({ ed, fellows }: { ed: CharEditor; fellows: Fellow[] }) {
   const { c, d, update, saga } = ed;
@@ -32,7 +33,7 @@ export function InfluenceCard({ ed, fellows }: { ed: CharEditor; fellows: Fellow
       out.push(`A short ceremony; ${spent} spent (it adds nothing).`);
     } else out.push('A season of good example, in word and deed.');
     const stress = mode === 'temper';
-    const r = stress ? stressDie(1) : simpleDie();
+    const r = stress ? stressDie(characterBotchDice(d.char, 1)) : simpleDie();
     const v = 'botches' in r ? r.value : r.value;
     const tot = total.total + v;
     if (stress && 'botches' in r && r.botches) {

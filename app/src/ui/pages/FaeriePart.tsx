@@ -9,7 +9,7 @@ import { BARGAIN_ARTS, FAERIE_DURATIONS, FAERIE_RANGES, FAERIE_TARGETS, FAERIE_G
 import { describeStress, simpleDie, stressDie } from '../../engine/dice';
 import {
   CREATIVITY_TABLE, bargainBotchDice, bargainPenetration, bargainTotal, callingActEase, callingApplies, callingResolveEase, creativityCost, enchantmentEase, evocationVisLimit, faerieArts, hasFaerieTable,
-  faerieRank, hasSympathy, riteBotchDice, riteLevel, riteMaxLevel, riteOptions, riteTotal, riteWarps, sympathyBotchDice, sympathySum, sympathyXp,
+  faerieRank, hasSympathy, riteBotchDice, riteLevel, riteMaxLevel, riteOptions, riteTotal, riteWarps, sympathySum, sympathyXp,
 } from '../../engine/faerieWizardry';
 import { auraModifier } from '../../engine/magic';
 import { DURATIONS, RANGES, TARGETS } from '../../engine/spellDesign';
@@ -20,6 +20,7 @@ import { OnSheet } from '../play';
 import { uid } from '../../util/id';
 import { settle } from '../../engine/seasonPlan';
 import { gainWarping, nowOf, owedReaction } from '../../engine/warping';
+import { characterBotchDice, sympathyBotchDice } from '../../engine/botchDice';
 
 // the Ranges, Durations and Targets faerie rites add to the Hermetic ones, listed apart in the rite card
 const FAERIE_ONLY = new Set([...FAERIE_RANGES, ...FAERIE_DURATIONS, ...FAERIE_TARGETS].map((o) => o.name).filter((n) => ![...RANGES, ...DURATIONS, ...TARGETS].some((h) => h.name.toLowerCase() === n.toLowerCase())));
@@ -394,12 +395,12 @@ function CallingCard({ ed, rank }: { ed: CharEditor; rank: number }) {
   const actEase = callingActEase(d.warpingScore, gained);
   const resolveEase = callingResolveEase(d.warpingScore, rank);
   const act = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(c, 1));
     const t = per + awareness + r.value;
     setLines([`Act while called: stress die ${describeStress(r)} + Perception + Awareness ${per + awareness} = ${t} against ${actEase}: ${t >= actEase && !r.botches ? 'the character can act' : 'dazed, as if Incapacitated'}.`]);
   };
   const resolve = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(c, 1));
     const t = per + concentration + r.value;
     const good = !r.botches && t > resolveEase;
     update((x) => {

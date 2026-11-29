@@ -465,7 +465,7 @@ function goldenCordFor(c: Character, ctx: CharacterContext): number {
 
 /** Botch dice on the Extraordinary Results Chart for experimenting on a project in this lab. */
 export function projectBotchDice(c: Character, ctx: CharacterContext, risk: number): number {
-  return experimentBotchDice({ risk, auraStrength: ctx.aura.strength, safety: ctx.lab?.characteristics.Safety ?? 0, goldenCord: goldenCordFor(c, ctx) });
+  return experimentBotchDice({ risk, auraStrength: ctx.aura.strength, safety: ctx.lab?.characteristics.Safety ?? 0, goldenCord: goldenCordFor(c, ctx), by: c });
 }
 
 /** A project that takes more than a season: a Disaster's second zero destroys what it has made so far (DE). */
@@ -612,7 +612,7 @@ function workOne(c: Character, d: DerivedCharacter, ctx: CharacterContext, cov: 
   const willTake = base.vis?.pawns ? takeVis(structuredClone(stocks), base.vis.arts, base.vis.pawns).taken : [];
   const tainted = enchantment && infernalPawns(willTake) > 0 && !(p.experiment && canExperiment(p));
   if (tainted) lines.push('Infernal vis in the enchantment: a roll on the Extraordinary Results Chart, as if experimenting (DE, Tainted Vis).');
-  const xr = (p.experiment && canExperiment(p)) || tainted ? rollExperiment({ risk, auraStrength: ctx.aura.strength, enchantment, safety: lab?.characteristics.Safety ?? 0, goldenCord: goldenCordFor(c, ctx) }, rng) : undefined;
+  const xr = (p.experiment && canExperiment(p)) || tainted ? rollExperiment({ risk, auraStrength: ctx.aura.strength, enchantment, safety: lab?.characteristics.Safety ?? 0, goldenCord: goldenCordFor(c, ctx), by: c }, rng) : undefined;
   if (hz?.lines.length) lines.push(...hz.lines);
   if (xr) lines.push(`Experimenting${risk ? ` (risk +${risk})` : ''}:`, ...xr.lines.map((l) => `  ${l}`));
   record([...(hz?.lines ?? []), ...(xr?.lines ?? [])]);

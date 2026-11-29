@@ -3,7 +3,7 @@ import { RECOVERY, SCUFFLE_EFFECTS, allCombatLines, distributeBlows, groupCombat
 import { deriveCharacter } from '../../../engine/character/derive';
 import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
 import { describeStress, stressDie } from '../../../engine/dice';
-import { rollBotchDice } from '../../../engine/magic';
+import { rollBotchDice } from '../../../engine/botchDice';
 import { ailmentsOf, condition, spanText } from '../../../engine/recovery';
 import { feedHunger } from '../../../engine/yearEnd';
 import type { WoundState } from '../../../engine/types';
@@ -272,7 +272,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   const dex = mythicBonus(d, mythic, 'Dex');
   // a stress roll's die, one fewer for a Mythic Quickness or Dexterity that applies (rollBotchDice); Soak is not rolled
   const roll = (label: string, bonus: number, mythic = 0, rolled = true) => {
-    const botch = rolled ? rollBotchDice(1, mythic, 0) : 0;
+    const botch = rolled ? rollBotchDice(c, 1, mythic) : 0;
     const r = stressDie(botch);
     push(`${label}: ${signed(bonus)} + ${describeStress(r)} = ${r.botches ? 'BOTCH' : bonus + r.value}`);
     setLastRoll(botch ? { id: Date.now(), label, total: bonus + r.value, faces: r.botches ? r.botchFaces : undefined } : null);

@@ -9,7 +9,8 @@ import { powerStats } from '../../engine/character/powers';
 import { characterContext } from '../../engine/context';
 import { describeStress, stressDie } from '../../engine/dice';
 import { MENTAL, PHYSICAL, checkPowerUse, payPower } from '../../engine/effects';
-import { castingBotchDice, castingFatigue, castingOutcome, castingRules, castingScore, ritualVis } from '../../engine/magic';
+import { castingBotchDice } from '../../engine/botchDice';
+import { castingFatigue, castingOutcome, castingRules, castingScore, ritualVis } from '../../engine/magic';
 import { applyRitual, castCost, casterTally, costText, guidelineLevel, legacyCasts, undoCast, type RitualPlan } from '../../engine/rituals';
 import type { ActiveEffect, CastRecord, Character, Covenant, VisStock } from '../../engine/types';
 import { infernalPawns, purseOf, takeVis, visAvailable, visText } from '../../engine/vis';
@@ -179,7 +180,7 @@ export function CovenantRitual({ cov, chars }: { cov: Covenant; chars: Character
         lines.push(`Vis: ${visText(paid.taken)}${vis.wasted ? ` (${vis.wasted} wasted)` : ''}.`);
       }
       // the vis's dice (twice for Infernal vis), the cord, Mastery and Unpredictable Magic, as on the Magic tab
-      const dice = castingBotchDice({ extra: score?.botchDice ?? 0, visPawns: vis.pawns, infernalPawns: infernalPawns(taken), golden: c.familiar?.golden ?? 0, mastery: spell ? masteryScore(spell, d) : 0, unpredictable: rules?.unpredictable });
+      const dice = castingBotchDice(c, { extra: score?.botchDice ?? 0, visPawns: vis.pawns, infernalPawns: infernalPawns(taken), golden: c.familiar?.golden ?? 0, mastery: spell ? masteryScore(spell, d) : 0, unpredictable: rules?.unpredictable });
       const r = stressDie(dice);
       const total = r.botches ? 0 : (score?.total ?? 0) + r.value;
       const out = castingOutcome(ritual ? 'ritual' : 'formulaic', total, lvl);

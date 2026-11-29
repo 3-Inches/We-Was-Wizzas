@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { describeStress, stressDie } from '../../engine/dice';
-import { BATTLE_OUTCOMES, HARVEST_INCOME, NIGHTWALKER_ROLLS, STRAY_DESTINATIONS, leadEase, leadTotal, strayBotchDice, strayEase, strayTotal } from '../../engine/nightwalker';
+import { BATTLE_OUTCOMES, HARVEST_INCOME, NIGHTWALKER_ROLLS, STRAY_DESTINATIONS, leadEase, leadTotal, strayAuraBotch, strayBotchDice, strayEase, strayTotal } from '../../engine/nightwalker';
 import type { AuraState } from '../../engine/magic';
 import { useStore } from '../../store/store';
 import { Card, Field, Stepper } from '../kit';
@@ -24,7 +24,7 @@ export function NightwalkerCard({ ed, aura }: { ed: CharEditor; aura: AuraState 
   const strays = c.virtues.some((v) => v.defId === 'nightwalker');
   const ease = strayEase(STRAY_DESTINATIONS[dest].ease, objects);
   const roll = (what: string, total: number, ef: number, onFail?: () => void) => {
-    const r = stressDie(strayBotchDice(aura));
+    const r = stressDie(strayBotchDice(c, aura));
     const t = total + r.value;
     const ok = !(r.zero && r.botches) && t >= ef;
     if (!ok && onFail) onFail();
@@ -70,8 +70,8 @@ export function NightwalkerCard({ ed, aura }: { ed: CharEditor; aura: AuraState 
               Draw someone out ({leadEase()})
             </button>
           </div>
-          {strayBotchDice(aura) > 1 && (
-            <p className="small">Straying is a Magic act: the {aura.realm} aura {aura.strength} adds {strayBotchDice(aura) - 1} botch dice to these rolls, and leaves their totals alone.</p>
+          {strayAuraBotch(aura) > 0 && (
+            <p className="small">Straying is a Magic act: the {aura.realm} aura {aura.strength} adds {strayAuraBotch(aura)} botch dice to these rolls, and leaves their totals alone.</p>
           )}
           <p className="small muted">A failed journey wakes the nightwalker exhausted (a long-term Fatigue level here). Travel to one&apos;s caul, to a summoned battle or procession, to one&apos;s true love, or along a known route at walking pace needs no roll. Speaking to a group in corporeal form costs another long-term Fatigue level.</p>
         </>

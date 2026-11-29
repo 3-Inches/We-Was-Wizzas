@@ -8,6 +8,7 @@ import { describeStress, stressDie } from '../../engine/dice';
 import { herbalismBrew } from '../../engine/learnedMagic';
 import { Card, Field, Stepper } from '../kit';
 import type { CharEditor } from '../character/useChar';
+import { characterBotchDice } from '../../engine/botchDice';
 
 /** Someone who brews: the Mythic Herbalism Virtue or Ability. */
 export { hasHerbalism } from '../../engine/hedgeTraditions';
@@ -30,7 +31,7 @@ export function HerbalismCard({ ed }: { ed: CharEditor }) {
   const r = HERBALISM_TABLE[row];
   const b = herbalismBrew(d, r.ease, doses, kind === 'poison' && contact);
   const roll = () => {
-    const die = stressDie(1);
+    const die = stressDie(characterBotchDice(d.char, 1));
     const t = b.total + die.value;
     const botch = die.botches > 0;
     setLine(

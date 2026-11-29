@@ -8,6 +8,7 @@ import type { DerivedCharacter } from './character/derive';
 import { describeStress, simpleDie, stressDie, defaultRng, type Rng } from './dice';
 import type { Character, LabProject, LongevityRitual } from './types';
 import { artScoreFromXp } from './xp';
+import { characterBotchDice } from './botchDice';
 
 export const holds = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.some((v) => v.defId === id);
 
@@ -57,7 +58,7 @@ export function rollHoroscope(d: DerivedCharacter, desired: number, rng: Rng = d
   const want = Math.max(1, Math.min(5, Math.round(desired)));
   const ease = o.ease ?? 3 * want;
   const base = d.characteristics.Int.value + liberalArt(d, 'astronomy');
-  const r = stressDie(o.botchDice ?? want, rng);
+  const r = stressDie(characterBotchDice(d.char, o.botchDice ?? want), rng);
   const total = base + r.value;
   const botched = r.botches > 0;
   const ok = !botched && total >= ease;

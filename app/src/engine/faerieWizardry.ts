@@ -6,6 +6,7 @@ import { FAERIE_DURATIONS, FAERIE_RANGES, FAERIE_TARGETS, bargainAbilityId, type
 import type { DerivedCharacter } from './character/derive';
 import type { Part } from './magic';
 import { DURATIONS, RANGES, TARGETS, addMagnitudes, type RDTOption } from './spellDesign';
+import { characterBotchDice } from './botchDice';
 import type { Character, SympathyTrait } from './types';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
@@ -40,27 +41,17 @@ export function sympathyCap(c: Character, d: DerivedCharacter): number {
 export const sympathyStep = (s: number) => 5 * (Math.abs(s) + 1);
 
 /**
- * Extra botch dice from negative Sympathy Traits: as many as the worst one, on every botch roll the
- * character makes, whether or not the trait applies (RoP: Faerie, Sympathy Traits: "a character with an
- * Iron −3 Sympathy Trait would always roll at least three additional botch dice").
- */
-export function sympathyBotchDice(c: Pick<Character, 'sympathy'>): { dice: number; trait?: SympathyTrait } {
-  const worst = (c.sympathy ?? []).reduce<SympathyTrait | undefined>((w, t) => (t.score < 0 && (!w || t.score < w.score) ? t : w), undefined);
-  return { dice: worst ? -worst.score : 0, trait: worst };
-}
-
-/**
  * The botch dice of a faerie rite: one, the worst negative Sympathy Trait's ("Negative Sympathy Traits also
  * add additional botch dice, as usual"), a foreign aura's level (DE, Realm Interaction), and a pawn of vis
  * each "unless the vis is associated with Faerie" (RoP: Faerie, Faerie Rites and Evocation).
  */
 export function riteBotchDice(c: Pick<Character, 'sympathy'>, o: { auraBotch: number; vis?: number; faerieVis?: boolean }): number {
-  return 1 + sympathyBotchDice(c).dice + o.auraBotch + (o.faerieVis ? 0 : Math.max(0, o.vis ?? 0));
+  return characterBotchDice(c, 1 + o.auraBotch + (o.faerieVis ? 0 : Math.max(0, o.vis ?? 0)));
 }
 
 /** The botch dice of a bargaining Art (Summoning, Bonding, Captivating): one, the worst negative Sympathy Trait's, and a foreign aura's level. */
 export function bargainBotchDice(c: Pick<Character, 'sympathy'>, auraBotch: number): number {
-  return 1 + sympathyBotchDice(c).dice + auraBotch;
+  return characterBotchDice(c, 1 + auraBotch);
 }
 
 /**

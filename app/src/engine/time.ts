@@ -16,7 +16,7 @@ import { agentReports } from './agency';
 import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import { payAllowance } from './economy';
 import { expireEffects, nextSeason, seasonIndex } from './effects';
-import { applySeason, computeStudy, newSeasonEntry, visForStudy } from './longterm';
+import { applySeason, computeStudy, newSeasonEntry, visForStudy, visStudyBotchDice } from './longterm';
 import { begunUndo, labUndo } from './unlog';
 import { hopedHoroscope, planProject, visShort, workProject } from './projects';
 import { auraOf } from './aura';
@@ -280,7 +280,7 @@ function runActivityIn(c: Character, d: DerivedCharacter, ctx: CharacterContext,
       const from = fromCov ? cov!.visStocks : purseOf(c).vis;
       const paid = takeVis(from, [art], pawns);
       if (!paid.ok) return [`No ${pawns} pawn${pawns > 1 ? 's' : ''} of ${ART_NAMES[art]} vis in ${fromCov ? 'the covenant’s stores' : 'the purse'} to study.`];
-      const r = stressDie(pawns, rng);
+      const r = stressDie(visStudyBotchDice(c, pawns), rng);
       const aura = ctx.aura.realm === 'Magic' ? ctx.aura.strength : 0;
       const spent = { vis: { from: fromCov ? ('covenant' as const) : ('purse' as const), covenantId: fromCov ? cov!.id : undefined, taken: paid.taken } };
       if (r.botches) {

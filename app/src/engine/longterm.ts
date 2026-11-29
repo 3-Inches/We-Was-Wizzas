@@ -8,6 +8,7 @@ import { abilityAvailability } from './character/restrictions';
 import { stressDie, simpleDie, type Rng, defaultRng } from './dice';
 import { abilityScoreFromXp, abilityXpForScore, warpingScoreFromPoints, withAffinity } from './xp';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 export type StudySource =
   | { kind: 'summa'; quality: number; level: number; isArt: boolean; subject: string }
@@ -200,8 +201,8 @@ export function visForStudy(score: number): number {
   return Math.max(1, Math.ceil(score / 5));
 }
 
-/** "The number of botch dice equals the number of pawns of vis used in study" (DE line 16215): one at the least. */
-export const visStudyBotchDice = (pawns: number) => Math.max(1, pawns);
+/** "The number of botch dice equals the number of pawns of vis used in study" (DE line 16215): one at the least; and a negative Sympathy Trait's. */
+export const visStudyBotchDice = (c: Pick<Character, 'sympathy'>, pawns: number) => characterBotchDice(c, Math.max(1, pawns));
 
 /** Apply a season log entry's gains to the character ('play' xp). */
 /**
@@ -453,7 +454,7 @@ export function twilightAvoidance(d: DerivedCharacter, warpingGained: number, au
   const ew = enigmaticWisdom(d)?.total ?? 0;
   const vimBonus = Math.ceil(d.arts.Vi.value / 5);
   const score = warpingScoreWith(d, warpingGained, alreadyAdded);
-  const mine = stressDie(1, rng);
+  const mine = stressDie(characterBotchDice(d.char, 1), rng);
   const theirs = stressDie(0, rng, true);
   const my = d.characteristics.Sta.value + conc + vimBonus + mine.value;
   const tw = score + warpingGained + ew + aura + theirs.value;
@@ -469,7 +470,7 @@ export function twilightComprehension(d: DerivedCharacter, warpingGained: number
   const ew = (ewAb?.total ?? 0) + (ewAb?.specialty && /twilight|comprehen/i.test(ewAb.specialty) ? 1 : 0);
   const score = warpingScoreWith(d, warpingGained, alreadyAdded);
   const botchDice = 1 + warpingGained;
-  const mine = stressDie(botchDice, rng);
+  const mine = stressDie(characterBotchDice(d.char, botchDice), rng);
   const theirs = stressDie(botchDice, rng);
   const int = d.characteristics.Int.value;
   const my = int + ew + mine.value;

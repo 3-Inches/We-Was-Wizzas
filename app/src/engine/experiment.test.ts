@@ -62,19 +62,19 @@ describe('certamen (DE, Certamen Example)', () => {
 describe('arcane experimentation (DE, Extraordinary Results Chart)', () => {
   it('adds a simple die and the risk modifier to the Lab Total', () => {
     // simple die 6, then a chart roll of 3 (+2 risk = 5: side effect), then the side-effect die 1
-    const r = rollExperiment({ risk: 2, auraStrength: 3 }, faces(6, 3, 1));
+    const r = rollExperiment({ by: {}, risk: 2, auraStrength: 3 }, faces(6, 3, 1));
     expect(r.labBonus).toBe(8);
     expect(r.lines[1]).toMatch(/Side effect .*sigil/);
   });
   it('rolls botch dice for the risk and the aura on a 0', () => {
     // simple die 4, chart 0, then 1 + 1 risk + 2 aura = 4 botch dice: two zeroes
-    const r = rollExperiment({ risk: 1, auraStrength: 2 }, faces(4, 0, 0, 5, 0, 7));
+    const r = rollExperiment({ by: {}, risk: 1, auraStrength: 2 }, faces(4, 0, 0, 5, 0, 7));
     expect(r.disaster).toBe(true);
     expect(r.lines.filter((l) => /^ {2}\d\./.test(l))).toHaveLength(2);
   });
   it('lets original research move the roll onto a Discovery, without adding the risk to the Lab Total', () => {
     // simple die 5, chart 6 + risk 3 = 9 (story event); 10 is within the risk, so a Discovery too
-    const r = rollExperiment({ risk: 3, auraStrength: 0, originalResearch: true }, faces(5, 6));
+    const r = rollExperiment({ by: {}, risk: 3, auraStrength: 0, originalResearch: true }, faces(5, 6));
     expect(r.labBonus).toBe(5);
     expect(r.discovery).toBe(true);
     expect(r.lines.join(' ')).toMatch(/Special or story event/);
@@ -84,7 +84,7 @@ describe('arcane experimentation (DE, Extraordinary Results Chart)', () => {
   });
   it('never produces blank text', () => {
     for (let i = 0; i < 500; i++) {
-      const r = rollExperiment({ risk: i % 4, auraStrength: i % 5, originalResearch: i % 3 === 0, enchantment: i % 2 === 0 });
+      const r = rollExperiment({ by: {}, risk: i % 4, auraStrength: i % 5, originalResearch: i % 3 === 0, enchantment: i % 2 === 0 });
       expect(r.lines.join(' ')).not.toMatch(/undefined|NaN/);
     }
   });
@@ -98,10 +98,10 @@ describe('a familiar\'s cords and the lab\'s Safety on botch dice (DE, The Three
     expect(magicBotchDice(3, 9, 1)).toBe(0); // Mastery can
   });
   it('counts risk, aura, Safety and the golden cord on the Extraordinary Results Chart', () => {
-    expect(experimentBotchDice({ risk: 2, auraStrength: 3 })).toBe(6);
-    expect(experimentBotchDice({ risk: 2, auraStrength: 3, safety: 2, goldenCord: 1 })).toBe(3);
-    expect(experimentBotchDice({ risk: 0, auraStrength: 1, goldenCord: 5 })).toBe(1);
-    expect(experimentBotchDice({ risk: 0, auraStrength: 0, safety: -2 })).toBe(3);
+    expect(experimentBotchDice({ by: {}, risk: 2, auraStrength: 3 })).toBe(6);
+    expect(experimentBotchDice({ by: {}, risk: 2, auraStrength: 3, safety: 2, goldenCord: 1 })).toBe(3);
+    expect(experimentBotchDice({ by: {}, risk: 0, auraStrength: 1, goldenCord: 5 })).toBe(1);
+    expect(experimentBotchDice({ by: {}, risk: 0, auraStrength: 0, safety: -2 })).toBe(3);
   });
   it('adds the bronze cord to Soak and to the aging roll', () => {
     const c = newCharacter('magus', 's1');
@@ -166,11 +166,11 @@ describe('study distractions (DE, Distractions)', () => {
   it('stabilizes a Discovery unless the chart, moved as before, gives No Benefit, Complete Failure or Disaster; Warping is magnitude less a simple die', () => {
     // faces in order: chart 8 (+ risk 1 − 1 moved = 8: Complete Failure), then simple die 2
     const seq = (faces: number[]) => { let i = 0; return () => (faces[i++ % faces.length] + 0.5) / 10; };
-    const fail = rollStabilization({ risk: 1, adjust: -1, magnitude: 3, auraStrength: 0, originalResearch: true }, seq([8, 2]));
+    const fail = rollStabilization({ by: {}, risk: 1, adjust: -1, magnitude: 3, auraStrength: 0, originalResearch: true }, seq([8, 2]));
     expect(fail.stable).toBe(false);
     expect(fail.warpingPoints).toBe(1);
     // chart 8, moved up by the risk as at the Discovery: 8 + 1 + 1 = 10, stable; simple die 5 against magnitude 3: no Warping
-    const ok = rollStabilization({ risk: 1, adjust: 1, magnitude: 3, auraStrength: 0, originalResearch: true }, seq([8, 5]));
+    const ok = rollStabilization({ by: {}, risk: 1, adjust: 1, magnitude: 3, auraStrength: 0, originalResearch: true }, seq([8, 5]));
     expect(ok.stable).toBe(true);
     expect(ok.warpingPoints).toBe(0);
   });

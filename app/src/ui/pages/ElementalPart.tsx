@@ -80,7 +80,7 @@ export function ElementalCard({ ed, aura }: { ed: CharEditor; aura: AuraState })
   const visMax = elementalVisLimit(d);
   const tot = elementalTotal(c, d, t.id, els, aura, { vis: Math.min(vis, visMax) });
   const roll = () => {
-    const r = stressDie(elementalBotchDice(tot, vis, visMax));
+    const r = stressDie(elementalBotchDice(c, tot, vis, visMax));
     const botch = r.zero && r.botches > 0;
     const total = tot.total + r.value;
     const out = [`${t.name} (${ty}): stress die ${describeStress(r)} + ${tot.total} = ${total}.`];

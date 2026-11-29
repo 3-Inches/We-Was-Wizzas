@@ -10,6 +10,7 @@ import { charmOutcome, type CharmOutcome } from './learnedMagic';
 import { auraModifier, type AuraState, type Part } from './magic';
 import { addMagnitudes } from './spellDesign';
 import type { Character } from './types';
+import { characterBotchDice } from './botchDice';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 const virtues = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.filter((v) => v.defId === id);
@@ -153,11 +154,11 @@ export function vitkiCastingTotal(c: Character, d: DerivedCharacter, runes: stri
   return { total: parts.reduce((s, p) => s + p.value, 0), parts, notes, auraBotch: a.botch, lowest: rawLow, halved, unusable: low.unusable };
 }
 
-/** Botch dice: one, a die a pawn of vis and the aura's; Mastered Rune takes off three, to at least one. */
+/** Botch dice: one, a die a pawn of vis and the aura's; Mastered Rune takes off three, to at least one; then a negative Sympathy Trait's. */
 export function vitkiBotchDice(c: Character, runes: string[], vis: number, auraBotch = 0): number {
   const dice = 1 + Math.max(0, vis) + auraBotch;
   const mastered = virtues(c, 'mastered-rune').some((v) => runes.some((n) => names(v.param, runeByName(n)!)));
-  return mastered ? Math.max(1, dice - 3) : dice;
+  return characterBotchDice(c, mastered ? Math.max(1, dice - 3) : dice);
 }
 
 /** The roll: (total + die), halved for a deficiency. At or above the level it works; within 10 below, for a Fatigue level; further, it fails for one. */

@@ -15,6 +15,7 @@ import { GRUAGACH_SHAPES, TATTOO_SIZES } from '../data/hedgeGruagach';
 import { GRUAGACH_SPELLS } from '../data/gruagachSpells';
 import { FREQUENCY } from './enchant';
 import { bestFirst, firstDoable } from './firstChoice';
+import { characterBotchDice } from './botchDice';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 const has = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.some((v) => v.defId === id);
@@ -201,9 +202,9 @@ export const gruagachVisLimit = (pictishScore: number) => 2 * pictishScore;
 
 /**
  * The botch dice of a gruagach's spell: one, the aura's, and one a pawn of vis, "the same as those for
- * Hermetic magi" (HMRE, Gruagach Vis; DE, Sources of Botch Dice).
+ * Hermetic magi" (HMRE, Gruagach Vis; DE, Sources of Botch Dice); and a negative Sympathy Trait's.
  */
-export const gruagachBotchDice = (t: { auraBotch: number }, vis: number) => 1 + t.auraBotch + Math.max(0, vis);
+export const gruagachBotchDice = (c: Pick<Character, 'sympathy'>, t: { auraBotch: number }, vis: number) => characterBotchDice(c, 1 + t.auraBotch + Math.max(0, vis));
 
 /**
  * The Hermetic Arts whose vis serves a gruagach Art (HMRE, Vis, line 3101): Give with Rego or Creo, Take

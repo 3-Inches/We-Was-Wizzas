@@ -7,6 +7,7 @@ import type { AuraState } from '../../../engine/magic';
 import { Card, Field, Stepper, Total } from '../../kit';
 import type { CharEditor } from '../../character/useChar';
 import { useLines, Lines } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 const VIRTUES = ['Justice', 'Fortitude', 'Temperance', 'Wisdom', 'Faith', 'Hope', 'Charity'];
 const HOLY_ABILITY = /^(dominion-lore|adjuration|blessing|cursing|intervention|transcendence|understanding|wonders|invocation|meditation|purity|ceremony|holy-music|holy-magic|sense-holiness-and-unholiness|gematria|kabbalah|merkavah|dream-interpretation|craft-amulets|ars-notoria)$/;
@@ -26,7 +27,7 @@ export function AscentCard({ ed, aura, gained: fromPower }: { ed: CharEditor; au
   const pts = onSheet ? Math.max(0, d.warpingPoints - gained) : d.warpingPoints;
   const check = ascentCheck({ ...d, warpingPoints: pts }, gained, aura, welcome);
   const roll = () => {
-    const mine = stressDie(1);
+    const mine = stressDie(characterBotchDice(c, 1));
     const theirs = stressDie(0, undefined, true);
     const r = ascentOutcome(check, mine, theirs.value);
     const out = [`${check.resist.parts.map((x) => x.label).join(' + ')} ${check.resist.total} + ${describeStress(mine)} = ${mine.botches ? 'BOTCH' : r.mine}, against ${check.against.total} + the storyguide’s ${theirs.value} = ${r.against}.`];

@@ -9,6 +9,7 @@ import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import type { AuraState } from './magic';
 import type { Character, Illness, IllnessStage } from './types';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 export interface DiseaseDef {
   id: string;
@@ -44,7 +45,7 @@ const corpusBonus = (d: DerivedCharacter) => (d.isMagus ? Math.floor((d.arts.Co?
 
 /** Disease Avoidance: Stamina + Living Conditions + Corpus/5 + Wound Penalty + stress die against the Stable Ease Factor; a botch catches it a stage worse. */
 export function avoidanceRoll(d: DerivedCharacter, livingConditions: number, def: { stable: number }, rng: Rng = defaultRng) {
-  const r = stressDie(1, rng);
+  const r = stressDie(characterBotchDice(d.char, 1), rng);
   const parts = [
     { label: 'Stamina', value: d.characteristics.Sta.value },
     { label: 'Living Conditions', value: livingConditions },

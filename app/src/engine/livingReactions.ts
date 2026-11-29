@@ -15,6 +15,7 @@ import { nattThelAvoid, nattThelDuration } from './vitkir';
 import { warpingScoreFromPoints } from './xp';
 import { uid } from '../util/id';
 import { livingTwilight } from './livingTwilight';
+import { characterBotchDice } from './botchDice';
 
 export interface LivingReactions {
   lines: string[];
@@ -52,7 +53,7 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
   // the Witch Moon: Stamina − Warping Score + stress die against 6 at each month's end, three in a season;
   // each month it goes on adds a Warping Point, and one more for each botch
   for (let i = 0; i < 3 && c.folkWitch?.witchMoon && !c.wounds.dead; i++) {
-    const r = stressDie(1, rng);
+    const r = stressDie(characterBotchDice(c, 1), rng);
     const m = witchMoonMonth(c, derive(c), r);
     if (!m) break;
     if (m.passed) {
@@ -68,7 +69,7 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
     const d = derive(c);
     const ws = warpingScoreFromPoints(c.warpingPoints);
     const a = nattThelAvoid(d, ws);
-    const r = stressDie(1, rng);
+    const r = stressDie(characterBotchDice(c, 1), rng);
     if (a.total + r.value >= a.ease && !(r.zero && r.botches)) {
       out.lines.push(`${who} kept control of the runes (Stamina + Concentration ${a.total} + ${r.value} against ${a.ease}): no Nátt-thel.`);
       continue;
@@ -85,7 +86,7 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
     const d = derive(c);
     const rank = faerieRank(c.sympathy);
     const ease = callingResolveEase(d.warpingScore, rank);
-    const r = stressDie(1, rng);
+    const r = stressDie(characterBotchDice(c, 1), rng);
     const total = d.characteristics.Per.value + (d.abilities.find((x) => x.abilityId === 'concentration')?.total ?? 0) + r.value;
     const good = !(r.zero && r.botches) && total > ease;
     c.sympathy = [...(c.sympathy ?? []), { uid: uid(), trait: 'new (from the Calling)', score: good ? 1 : -1 }];
