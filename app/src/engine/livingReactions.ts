@@ -45,7 +45,8 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
     if (res.found) {
       if (cov) cov.library.push(solomonCopy(c.id));
       tell(`${who} found a copy of the Book of Solomon${cov ? `, and brought it to ${cov.name || 'the covenant'}’s library` : ''} (Realms of Power: The Divine, Ars Notoria).`);
-    } else if ((c.holy?.notoria?.learned ?? 0) > learned) tell(`${who} first recited a ring of Solomon, and it answered (Realms of Power: The Divine, Ars Notoria).`);
+    } else if (res.botched && kind === 'search') tell(`${who} went far in search of the Book of Solomon, and came back with a different book: the storyguide says what (Realms of Power: The Divine, Finding a Text).`);
+    else if ((c.holy?.notoria?.learned ?? 0) > learned) tell(`${who} first recited a ring of Solomon, and it answered (Realms of Power: The Divine, Ars Notoria).`);
   }
 
   // the Witch Moon: Stamina − Warping Score + stress die against 6 at each month's end, three in a season;

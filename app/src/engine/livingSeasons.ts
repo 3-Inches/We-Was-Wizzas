@@ -59,10 +59,12 @@ export const TRADITION_SEASONS: TraditionSeason[] = [
     card: 'devotion',
     titled: /^Devotion: /,
     // the card's works in its order, the first that can be done this season, with the card's defaults (the
-    // first devotion, Exposure in Dominion Lore, one season for a ring); a search goes on until a copy is found
+    // first devotion, Exposure in Dominion Lore, one season for a ring); a search goes on until a copy is found,
+    // and only by one of a living covenant's own, whose library a copy found is brought to (a wanderer has none of their
+    // own, and the covenant they stay at is a host's, perhaps the players')
     choose(c, d, cov, _aura, year, season) {
       for (const work of devotionWorks(c, d)) {
-        if (work === 'search' && hasSolomon(cov)) continue;
+        if (work === 'search' && (c.wanderer || !cov || hasSolomon(cov))) continue;
         const k = { ...DEVOTION_DEFAULTS, work };
         const p = devotionPlan(c, d, k, year, season);
         if (p.w === work && !p.why) return { title: devotionTitle(work), ability: devotionExposure(work), fn: devotionSeason(d, k, p, year, season) };

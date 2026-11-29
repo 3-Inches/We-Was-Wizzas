@@ -18,6 +18,24 @@ const opts = (f: number) => ({ ...DEFAULT_ADVANCE, rollAging: false, rng: face(f
 const searches = (c: Character) => c.seasonLog.filter((e) => e.summary === 'Devotion: the search for the Book of Solomon');
 
 describe('a living devotee searches for the Book of Solomon on the clock', () => {
+  it('a botch is told: a distant journey, and a different book', () => {
+    // a 0 on the stress die, and a 0 on the botch die
+    const { state } = advanceSeason(sagaWith(true), data, opts(0));
+    expect(searches(state.characters[0])).toHaveLength(1);
+    expect((state.saga.tribunalNews ?? []).map((n) => n.text)).toContain('Ulla went far in search of the Book of Solomon, and came back with a different book: the storyguide says what (Realms of Power: The Divine, Finding a Text).');
+    expect(state.covenants[0].library.some((b) => b.title === SOLOMON_TITLE)).toBe(false);
+  });
+
+  it('a wanderer, staying at a covenant, does not search: a copy found would have no library of their own to go to', () => {
+    const x = sagaWith(true);
+    const [m] = x.characters;
+    // staying at the covenant, as a peregrinator a covenant has welcomed
+    m.wanderer = { wanders: 'peregrinator', since: 1220, favors: 'any', book: 'gotf', key: 'Ulla' } as NonNullable<typeof m.wanderer>;
+    const { state } = advanceSeason(x, data, opts(9));
+    expect(searches(state.characters[0])).toEqual([]);
+    expect((state.saga.tribunalNews ?? []).some((n) => /Book of Solomon/.test(n.text))).toBe(false);
+  });
+
   it('logs a season’s search, rolls it as the season ends, and tells it in the Tribunal’s news', () => {
     // a 9 on the stress die: 15 + 9 = 24, against 21
     const { state, report } = advanceSeason(sagaWith(true), data, opts(9));

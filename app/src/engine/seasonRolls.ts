@@ -126,7 +126,7 @@ export function seasonRollText(c: Character, kind: SeasonRollKind): string {
  * Make the roll a season left, changing `c`, and say what happened. `found` is set when a search found
  * a copy of the Book of Solomon, for the covenant's library.
  */
-export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDie): { lines: string[]; found?: boolean } {
+export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDie): { lines: string[]; found?: boolean; botched?: boolean } {
   if (kind === 'curse') return { lines: rollWovenCurse(c, die) };
   const botch = die.zero && die.botches > 0;
   if (kind === 'ring') {
@@ -155,5 +155,5 @@ export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDi
   else if (found) out.push('A copy found: a tractatus of Quality 20. To the unGifted its subject is Dominion Lore (the book’s Divine Lore); the Gifted may learn Ars Notoria from it, with Latin, Greek, Hebrew, Chaldean and Artes Liberales at 4.');
   else out.push('Not found this season.');
   dropSeasonRoll(c, 'search');
-  return { lines: out, found };
+  return { lines: out, found, botched: botch };
 }
