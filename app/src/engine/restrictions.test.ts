@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../data';
 import { RESTRICTIONS } from '../data/restrictions';
+import { CROSS_REF_MECHANICS } from '../data/crossRefs';
+import { MECHANICS } from '../data/mechanics';
 import { DEFAULT_HOUSE_RULES, type Character } from './types';
 import { addVirtue, newCharacter, removeVirtue, setHouse } from './character/factory';
 import { deriveCharacter } from './character/derive';
@@ -32,6 +34,14 @@ describe('restriction data', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+  it('loses no restrictionText: where two sources give one, the Virtue shows each', () => {
+    const lost: string[] = [];
+    for (const v of data.virtuesFlaws) {
+      const texts = [RESTRICTIONS[v.id], MECHANICS[v.id], CROSS_REF_MECHANICS[v.id]].map((m) => m?.restrictionText).filter((t): t is string => !!t);
+      for (const t of texts) for (const part of t.split('…').map((x) => x.trim()).filter(Boolean)) if (!(v.restrictionText ?? '').includes(part)) lost.push(`${v.id}: ${part.slice(0, 60)}`);
+    }
+    expect(lost).toEqual([]);
   });
   it('drops the summary tables the extractor caught as entries', () => {
     expect(data.vfById.has('summary-of-new-virtues')).toBe(false);
@@ -203,6 +213,32 @@ describe('Blood of the Nephilim (DE line 3601)', () => {
       expect(vfAvailability(derive(newCharacter('companion', 's')), data, data.vfById.get('blood-of-the-nephilim')!)).toBeNull();
     });
   }
+  // "Virtues such as Giant, Mythic, or Faerie Blood" names examples: every Virtue or Flaw that makes the
+  // character of a supernatural bloodline is refused (the owner's decision of 29 November 2026). The
+  // bloodlines are read from the data, by name or by the book's own words, so one added later is caught.
+  const BLOODLINE_NAME = /Blood( ?[:(]|$| of)|Bloodline|Descent/i; // not a Mystery's "Station of Blood and Bronze"
+  const BLOODLINE_TEXT = /(form|variety|kind) of (strong )?faerie blood|half-vampire|blood descendant/i;
+  const bloodlines = data.virtuesFlaws.filter((v) => v.id !== 'blood-of-the-nephilim' && (BLOODLINE_NAME.test(v.name) || BLOODLINE_TEXT.test(v.text ?? '')));
+  it('the data’s bloodlines are found, and each is in its excludes', () => {
+    expect(bloodlines.length).toBeGreaterThanOrEqual(16);
+    const nephilim = data.vfById.get('blood-of-the-nephilim')!;
+    expect(bloodlines.map((v) => v.id).filter((id) => !(nephilim.excludes ?? []).includes(id))).toEqual([]);
+  });
+  for (const other of bloodlines.map((v) => v.id)) {
+    it(`does not go with the bloodline ${other}`, () => {
+      const c = newCharacter('companion', 's');
+      const def = data.vfById.get(other)!;
+      // the Minor form where there is one: the Major Antaeus' Bloodline brings Large, refused already
+      addVirtue(c, data, other, def.sizes.includes('Minor') ? 'Minor' : def.sizes[0]);
+      addVirtue(c, data, 'blood-of-the-nephilim', 'Major');
+      expect(issues(c).some((i) => /cannot be combined/.test(i.message ?? '') && /Nephilim/.test(i.message ?? '') && new RegExp(def.name.replace(/[()]/g, '.')).test(i.message ?? ''))).toBe(true);
+    });
+  }
+  it('shows both its restrictions, the book’s and the character types’', () => {
+    const t = data.vfById.get('blood-of-the-nephilim')!.restrictionText ?? '';
+    expect(t).toMatch(/^You may not take The Gift/);
+    expect(t).toMatch(/Magi and Grogs may not take this Virtue\.$/);
+  });
   it('goes with a Virtue that does not touch Size', () => {
     const c = newCharacter('companion', 's');
     addVirtue(c, data, 'tough', 'Minor');

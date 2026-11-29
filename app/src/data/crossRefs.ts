@@ -141,12 +141,20 @@ export const CROSS_REF_MECHANICS: Record<string, Mechanics> = {
   'blood-of-the-nephilim': {
     noGift: true,
     // "…or Virtues or Flaws that affect your Size" (DE, Blood of the Nephilim): Large, Small Frame and Dwarf;
-    // Faerie Blood (Jentil) and (Laminak) and Mythic Blood (Zmey) are Faerie and Mythic Blood by name
+    // Faerie Blood (Jentil) and (Laminak) and Mythic Blood (Zmey) are Faerie and Mythic Blood by name.
+    // "Virtues such as Giant, Mythic, or Faerie Blood" (DE line 3601) names examples: every Virtue or Flaw
+    // that makes the character of a supernatural bloodline is refused (the owner's decision of 29 November
+    // 2026): Bee King ("a form of faerie blood"), Demonic, Magical, Monstrous and Samovily Blood, the
+    // dhampir (a vampire's child, "a type of dark faerie"), Hyperborean Descent, Blood of the Old Gods and
+    // Antaeus' Bloodline. `restrictions.test.ts` finds the bloodlines in the data and checks each is here.
     excludes: [
       'true-faith', 'faerie-blood', 'strong-faerie-blood', 'faerie-blood-jentil', 'faerie-blood-laminak', 'giant-blood', 'mythic-blood', 'mythic-blood-zmey', 'age-quickly-flaw', 'lycanthrope-flaw',
       'large', 'small-frame-flaw', 'dwarf-flaw',
+      'bee-king', 'demonic-blood', 'magical-blood', 'monstrous-blood-flaw', 'samovily-blood', 'dhampir', 'hyperborean-descent', 'blood-of-the-old-gods', 'of-kings-and-giants-antaeus-bloodline',
     ],
-    restrictionText: 'You may not take The Gift or True Faith, Hermetic Virtues or Flaws, Methods or Powers…, Virtues such as Giant, Mythic, or Faerie Blood, Flaws such as Age Quickly or Lycanthrope, or Virtues or Flaws that affect your Size.',
+    // the paragraph's last sentence, the character types, is kept here too: one restrictionText, the book's
+    restrictionText:
+      'You may not take The Gift or True Faith, Hermetic Virtues or Flaws, Methods or Powers…, Virtues such as Giant, Mythic, or Faerie Blood, Flaws such as Age Quickly or Lycanthrope, or Virtues or Flaws that affect your Size. … Magi and Grogs may not take this Virtue.',
   },
   'demonic-blood': { excludes: ['unaging', 'age-quickly-flaw'] },
   'mendicant-friar': { excludes: ['wealthy', 'poor-flaw'] },
