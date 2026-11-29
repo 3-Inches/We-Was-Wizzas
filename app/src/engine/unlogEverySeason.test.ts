@@ -20,8 +20,8 @@ import { TRADITION_SEASONS } from './livingSeasons';
 import { bestLesson, giveLesson } from './teaching';
 
 const data = buildGameData();
-/** The seasons of a tradition the living reach on the practice sagas and the test saga (livingSeasons.ts). */
-const LIVING_REACHED = ['Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion'];
+/** The seasons of a tradition the living reach on the practice sagas and the test saga (livingSeasons.ts), each the start of a season's title. */
+const LIVING_REACHED = ['Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion', 'Gruagach: a tattoo of '];
 
 /** Each standing activity a character could be set to, filled in from what they have (a workshop for one with a trade). */
 function activities(c: Character, cov: Covenant | undefined): StandingActivity[] {
@@ -164,7 +164,7 @@ describe('every season the clock logs, unlogged, leaves the character and covena
     }
     expect(problems.slice(0, 30)).toEqual([]);
     // the tradition seasons reached, so a change that stops reaching one is noticed
-    for (const k of LIVING_REACHED) expect([...seasons], k).toContain(k);
+    for (const k of LIVING_REACHED) expect([...seasons].some((t) => t.startsWith(k)), k).toBe(true);
   }, 120000);
 
   // an Initiation and After a story are pressed on their cards: src/ui/pages/unlogEverySeason.test.tsx

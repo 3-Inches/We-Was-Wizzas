@@ -185,3 +185,48 @@ describe('a living elementalist works a season of Refining on the clock', () => 
     expect(refined(x.characters[0])).toHaveLength(1);
   });
 });
+
+/**
+ * A gruagach of Give 15 and Blessing 15 (HMRE, Gruagachan), Pictish 3 and Int 4, in a Magic aura of 3: a Lab
+ * Total of 40, twice the level of the book's Give Blessing spells (20), so a tattoo of one takes 2 pawns
+ * (Creo, Rego, Corpus, Mentem or Animal); with `pawns` of Corpus in the purse.
+ */
+function gruagach(pawns: number) {
+  const c = newCharacter('companion', 's1');
+  c.name = 'Bran';
+  c.age = 30;
+  c.characteristics = { Int: 4, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  addVirtue(c, data, 'gruagach', 'Free');
+  addVirtue(c, data, 'give', 'Major');
+  addVirtue(c, data, 'blessing', 'Minor');
+  ensureAbility(c, 'gruagach-give', { apprenticeship: 600 }); // 15
+  ensureAbility(c, 'gruagach-blessing', { apprenticeship: 120 }); // 15
+  ensureAbility(c, 'dead-language', { apprenticeship: 30 }, 'Pictish'); // 3
+  c.purse = { pounds: 0, vis: pawns ? [{ art: 'Co', pawns }] : [] };
+  const st = livingSaga(c);
+  st.covenants[0].aura = 3;
+  return st;
+}
+const worked = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Gruagach: '));
+
+describe('a living gruagach works a season on the clock', () => {
+  it('with vis for it, a tattoo of the book’s spell the card opens on: the vis spent, the tattoo on the sheet, told', () => {
+    const { state } = advanceSeason(gruagach(3), data, opts(5));
+    const [g] = state.characters;
+    expect(worked(g)).toHaveLength(1);
+    expect(worked(g)[0].summary).toMatch(/^Gruagach: a tattoo of Blessing/);
+    expect(g.items.filter((i) => i.name.startsWith('Tattoo: '))).toHaveLength(1);
+    expect(g.purse?.vis).toEqual([{ art: 'Co', pawns: 1 }]);
+    expect((state.saga.tribunalNews ?? []).some((n) => n.text.startsWith('Bran pricked a tattoo'))).toBe(true);
+  });
+
+  it('with none, they invent the spell instead, and carry on with it the next year until it is done', () => {
+    let x = gruagach(0);
+    for (let i = 0; i < 5; i++) x = advanceSeason(x, data, opts(5)).state;
+    const [g] = x.characters;
+    // a gain of 20 a season toward 20: done in its first season
+    expect(worked(g).map((e) => e.summary)).toEqual([expect.stringMatching(/^Gruagach: inventing Blessing/), expect.stringMatching(/^Gruagach: inventing Blessing/)]);
+    expect(g.gruagach?.inventing).toBeUndefined();
+    expect(g.items).toEqual([]);
+  });
+});

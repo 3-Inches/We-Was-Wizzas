@@ -11,11 +11,11 @@ import { GRUAGACH_APPRENTICESHIP } from '../../engine/character/derive';
 import { describeStress, simpleDie, stressDie } from '../../engine/dice';
 import {
   GRUAGACH_SEASON_SET, TRANSFORMATION_BAD, gruagachBotchDice, TRANSFORMATION_GOOD, durationProblem, firstGruagachWork, gruagachArtCap, gruagachArts, gruagachBookSpells, gruagachCastingScore, gruagachFlex,
-  gruagachLevel, gruagachPairs, gruagachSeason, gruagachVisLimit, pictish, spontaneousTotal, tattooVisArts, transformationAvoid, transformationFollows, botchWarpingPoints, gruagachInventSeason,
+  gruagachLevel, gruagachPairs, pictish, spontaneousTotal, tattooVisArts, transformationAvoid, transformationFollows, botchWarpingPoints,
   understandingTransformation, type GruagachWork,
 } from '../../engine/gruagach';
 import { charmOutcome } from '../../engine/learnedMagic';
-import { putInto, spendFrom, visInPlaces } from '../../engine/vis';
+import { visInPlaces } from '../../engine/vis';
 import { FREQUENCY } from '../../engine/enchant';
 import { addMagnitudes } from '../../engine/spellDesign';
 import type { AuraState } from '../../engine/magic';
@@ -24,7 +24,7 @@ import { warpingScoreFromPoints } from '../../engine/xp';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper, Total, signed } from '../kit';
 import type { CharEditor } from '../character/useChar';
-import { gruagachTold } from '../../engine/seasonTold';
+import { gruagachExposure, gruagachPlan, gruagachSeasonWork, gruagachTitle, gruagachWhy, type GruagachChoice } from '../../engine/gruagachWork';
 import { useSeasonWork, useVisSource } from '../seasonWork';
 import { gainWarping, nowOf } from '../../engine/warping';
 
@@ -374,72 +374,13 @@ export function GruagachSeasonCard({ ed, aura }: { ed: CharEditor; aura: AuraSta
   if (!c || !d) return null;
   const pairs = gruagachPairs(c, d);
   if (!pairs.length) return null;
-  const inventing = c.gruagach?.inventing;
-  // a spell under way is the one continued unless the player asks to invent another
-  const continuing = work === 'invent' && !!inventing && !another;
-  const chosen = continuing ? inventing!.spell : effect;
-  const { year, season, busy } = sw;
-  const pi = pictish(c, d);
-  const gs = gruagachSeason(c, d, aura, work, work === 'tattoo' ? effect : chosen, { shape, size, uses, similar, have: src.have }, pairs);
-  const { tf, lt, usesMod, tat, need, drawn } = gs;
-  const under = inventing && chosen && inventing.spell.name === chosen.name && inventing.spell.level === chosen.level ? inventing : undefined;
-  const plan = (): string => {
-    if (work === 'vis')
-      return drawn
-        ? `${drawn} pawn${drawn === 1 ? '' : 's'} of Vim vis from the aura (the Take Vision Lab Total ÷ 10); a season uses up to ${gruagachVisLimit(pi)} pawns (twice Pictish).`
-        : aura?.realm !== 'Magic'
-          ? 'No vis: it is drawn only from a magical aura, and this one is not.'
-          : `No vis from the aura: a pawn for each full 10 of the Take Vision Lab Total, and it is ${lt.total}.`;
-    if (work === 'tattoo') {
-      if (!effect || !tat) return 'Design the effect first.';
-      if (lt.total < 2 * tat.level) return `The Lab Total must be twice the level (${2 * tat.level}${usesMod ? `: ${effect.level} + ${usesMod} for ${uses} uses a day` : ''}); it allows up to level ${tat.maxLevel}.`;
-      return `A tattoo of ${effect.name}, level ${tat.level}${usesMod ? ` (${effect.level} + ${usesMod} for ${uses} uses a day)` : ''}, up to ${tat.maxLevel}: a season and ${tat.vis} pawn${tat.vis === 1 ? '' : 's'} of vis. The tattoo, ${TATTOO_SIZES[size].name}, holds ${tat.capacity}.${tat.problems.length ? ` ${tat.problems.join(' ')}` : ''}`;
-    }
-    if (!chosen) return 'Design the effect first.';
-    const gain = gs.gain;
-    if (!gain) return `The Lab Total must beat the level (${chosen.level}).`;
-    const have = under?.progress ?? 0;
-    return `Inventing ${chosen.name}: +${gain} a season toward ${chosen.level}, as for a Hermetic spell${have ? ` (${have} so far, after ${under!.seasons} season${under!.seasons === 1 ? '' : 's'})` : ''}${have + gain >= chosen.level ? ': done this season' : ''}.`;
-  };
-  // why the season cannot be worked as set, said beside the button
-  const why =
-    busy ? `${season} ${year} is already spent.`
-    : gs.blocked === 'design' ? 'Design the effect first.'
-    : gs.blocked === 'tattoo' ? 'The tattoo cannot be made as designed (above).'
-    : gs.blocked === 'no-gain' ? `The Lab Total must beat the level (${chosen?.level}).`
-    : gs.blocked === 'no-vis' ? (aura?.realm !== 'Magic' ? 'It would draw no vis: the aura is not magical.' : 'It would draw no vis: the Take Vision Lab Total must be 10 or more.')
-    : need ? src.short(need) : undefined;
-  const doSeason = () =>
-    setLines(
-      sw.work(`Gruagach: ${work === 'tattoo' ? `a tattoo of ${effect?.name}` : work === 'invent' ? `inventing ${chosen?.name}` : 'vis from the aura'}`, tf.startsWith('Gv') ? 'gruagach-give' : 'gruagach-take', (x, cov) => {
-        const out = [`${plan()} Lab Total ${lt.total}.`];
-        if (need) {
-          const r = spendFrom(x, cov, src.place, src.arts, need);
-          if (!r.ok) return { lines: [], refused: r.text };
-          out.push(r.text);
-        }
-        if (drawn) out.push(putInto(x, cov, dest.place, 'Vi', drawn));
-        let made: string | undefined;
-        if (work === 'tattoo' && effect && tat?.ok) {
-          x.items.push({
-            uid: uid(), name: `Tattoo: ${effect.name}`, kind: 'lesser', material: `dyes (${GRUAGACH_SHAPES[shape]?.shape ?? 'a design'})`, size: 'tiny', shapeMaterialIds: [], openedPawns: 0, attunements: [], creatorId: x.id,
-            notes: `A gruagach tattoo (${gruagachArtName(effect.tf as GruagachArts)}), ${TATTOO_SIZES[size].name}: it is part of its bearer, Personal and Individual.`,
-            effects: [{ uid: uid(), name: effect.name, technique: effect.tf.startsWith('Gv') ? 'Cr' : 'Pe', form: effect.tf.endsWith('Sh') ? 'An' : effect.tf.endsWith('Vs') ? 'Im' : 'Co', requisites: [], baseLevel: effect.level, range: 'Personal', duration: effect.duration, target: 'Individual', usesPerDay: uses, penetration: 0, concentration: false, effectUse: false, environmentalTrigger: false, fastTrigger: false, linkedTrigger: false, expiry: 'none', modifiedLevel: tat.level, description: effect.text }],
-          });
-          made = `a tattoo of ${effect.name}`;
-        }
-        if (work === 'invent' && chosen) {
-          out[0] = `${gruagachInventSeason(x, lt.total, chosen)} Lab Total ${lt.total}.`;
-          if (!x.gruagach?.inventing) made = `the spell ${chosen.name}`;
-        }
-        const told = gruagachTold(
-          work === 'tattoo' ? { work, effect: effect?.name ?? 'power' }
-          : work === 'invent' ? { work, spell: chosen?.name ?? 'a spell', done: !x.gruagach?.inventing }
-          : { work: 'vis', pawns: drawn },
-        );
-        return { lines: out, made, told };
-      }),
-    );
+  // the work is the engine's (gruagachWork.ts), which the clock does too for a living covenant's people
+  const choice: GruagachChoice = { work, effect, set: { shape, size, uses, similar }, another };
+  const plan = gruagachPlan(c, d, aura, choice, src.have, sw.year, sw.season, sw.busy, pairs);
+  const { inventing, continuing, chosen } = plan;
+  const { lt, need } = plan.gs;
+  const why = gruagachWhy(plan, aura, src);
+  const doSeason = () => setLines(sw.work(gruagachTitle(choice, plan), gruagachExposure(plan.gs), gruagachSeasonWork(choice, plan, src, dest)));
   return (
     <Card title="A gruagach's season" tour="gruagach-season" fold="gruagach-season" summary="Tattoos, spells invented, vis drawn">
       <div className="row">
@@ -496,7 +437,7 @@ export function GruagachSeasonCard({ ed, aura }: { ed: CharEditor; aura: AuraSta
       )}
       {(work === 'tattoo' && effect) || work === 'vis' ? <div className="row">{work === 'vis' ? dest.node(true) : src.node()}</div> : null}
       <p className="small">
-        Lab Total <Total value={lt.total} parts={lt.parts} notes={lt.notes} label="Lab Total" />. {plan()} {src.line(need)}
+        Lab Total <Total value={lt.total} parts={lt.parts} notes={lt.notes} label="Lab Total" />. {plan.text} {src.line(need)}
       </p>
       <button onClick={doSeason} disabled={!!why}>
         {work === 'tattoo' ? 'Enchant the tattoo' : work === 'invent' ? 'Invent' : 'Draw vis'} (a season)

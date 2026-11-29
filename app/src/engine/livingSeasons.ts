@@ -9,6 +9,7 @@ import { DEVOTION_DEFAULTS, devotionExposure, devotionPlan, devotionSeason, devo
 import { isFolkWitch } from './folkWitch';
 import { kitchenChosen } from './kitchenWork';
 import { refiningChosen } from './refiningWork';
+import { gruagachChosen } from './gruagachWork';
 import type { AuraState } from './magic';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { adopt, workSeason, type SeasonWorkFn } from './seasonWork';
@@ -41,6 +42,8 @@ export const TRADITION_SEASONS: TraditionSeason[] = [
   { card: 'hedge', titled: /^Witch's kitchen: /, choose: (c, d, cov, aura, year, season) => (isFolkWitch(c) ? kitchenChosen(c, d, cov, aura, year, season) : undefined) },
   // a season of Refining: a longevity potion for themselves, else vis drawn from a magical aura (refiningWork.ts, CLOCK_WORKS)
   { card: 'hedge', titled: /^Elemental refining: /, choose: refiningChosen },
+  // a gruagach's season: the work the card opens on, with its tattoo as set; a spell under way is continued (gruagachWork.ts)
+  { card: 'hedge', titled: /^Gruagach: /, choose: gruagachChosen },
   {
     card: 'devotion',
     titled: /^Devotion: /,
