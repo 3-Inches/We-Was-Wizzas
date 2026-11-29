@@ -42,6 +42,12 @@ The owner's answers on particular cases, newest first, kept here when the roadma
 
 - **A tradition's "suitable" Hermetic Virtues and Flaws come first in Quick build** (28 November 2026). Where a hedge tradition's book calls a list "suitable" (HMRE line 690, for every hedge wizard; the folk witch's at line 1707, the learned magician's at line 4384), it is not a limit: the rules check does not refuse a Virtue off it. Quick build draws from the suitable ones before any other, so in practice it takes only those. A list the book makes a limit stays a limit: "Gruagach may only take Hermetic Virtues or Flaws on the above list, unless the troupe decides otherwise" (HMRE line 2953).
 - **A Virtue's card shows the book's text** (28 November 2026). The Virtue texts written by hand are replaced by the book's own words, pronouns and spelling as printed, not by summaries in "they".
+- **Five rules the books leave open, decided on the lead's recommendations** (29 November 2026). The owner left them to the lead, not having read those books.
+  - A nightwalker's spirit travel in a foreign aura is a Magic act: it takes the aura's botch dice (DE line 17490), and its total is left alone.
+  - A learned charm's realm dice are counted on the entreaty only, not again on the charm's roll (HMRE lines 4575 to 4577).
+  - Blood of the Nephilim refuses every Virtue that makes the character of a supernatural bloodline, not only Giant, Mythic and Faerie Blood: DE line 3601's "such as" names examples.
+  - Where *Hedge Magic* is silent on vis and botches (the elementalist and the folk witch, HMRE lines 900 and 1741), vis adds a botch die a pawn, as for magi (DE line 9313).
+  - A vitki's Affinity with (Art) and Puissant (Art) take a rune, since Hermetic Virtues "will affect the character's rune magic instead" (HMRE line 6148).
 - **Batches D and E in one pull request** (22 November 2026): one fresh session builds both, so that the costs paid once a pull request (the adversarial review, `qa:final`, the lead's review) are paid once. An exception for these two batches, not a change to one batch a pull request.
 - **A book is read only by one who can read it** (20 November 2026). 4 in its language and Artes Liberales for its alphabet (DE line 16191), on every road a book is read: Plan a season, the standing activity and the clock. A book the character cannot read is not offered, with one line saying why.
 - **Great projects' rolls have their own part of Dice** (20 November 2026): Game Table › Dice › Great projects.
