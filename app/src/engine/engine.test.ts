@@ -42,6 +42,12 @@ describe('data', () => {
     expect(data.hooksBoons.length).toBeGreaterThan(150);
     expect(data.labVirtuesFlaws.length).toBeGreaterThan(100);
   });
+  it('holds each laboratory Virtue and Flaw once', () => {
+    // HP's Volcanic Spirit Forge and Hell Portal were in two of the lists joined (Batch I, item 5)
+    const ids = data.labVirtuesFlaws.map((v) => v.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    expect(data.labVirtuesFlaws.find((v) => v.id === 'volcanic-spirit-forge')?.text).toBe('The laboratory contains a forge that is heated by a volcanic spirit.');
+  });
 });
 
 function makeDarius() {
