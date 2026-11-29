@@ -300,13 +300,14 @@ export function gruagachSeason(c: Character, d: DerivedCharacter, aura: AuraStat
 /**
  * The work and book spell a gruagach's season opens on: a tattoo of the highest spell of the book they
  * can enchant with the vis to hand (`have`, the fuller of the purse and the covenant's stores), else a
- * spell they can make progress on, else vis drawn; the first of all when none can be done.
+ * spell they can make progress on, else vis drawn; the first of all when none can be done. `skip` leaves out
+ * what the clock would not choose (a tattoo already made, a spell already known).
  */
-export function firstGruagachWork(c: Character, d: DerivedCharacter, aura: AuraState | undefined, have: (arts: Art[]) => number): { work: GruagachWork; spell?: string } | undefined {
+export function firstGruagachWork(c: Character, d: DerivedCharacter, aura: AuraState | undefined, have: (arts: Art[]) => number, skip?: (o: { work: GruagachWork; spell?: string }) => boolean): { work: GruagachWork; spell?: string } | undefined {
   const pairs = gruagachPairs(c, d);
   if (!pairs.length) return undefined;
   const spells = bestFirst(gruagachBookSpells(pairs), (s) => s.level);
-  const options = gruagachWorks(c, pairs).flatMap((work): { work: GruagachWork; spell?: string }[] => (work === 'vis' ? [{ work }] : spells.map((s) => ({ work, spell: s.name }))));
+  const options = gruagachWorks(c, pairs).flatMap((work): { work: GruagachWork; spell?: string }[] => (work === 'vis' ? [{ work }] : spells.map((s) => ({ work, spell: s.name })))).filter((o) => !skip?.(o));
   const pick = firstDoable(options, (o) => {
     const s = spells.find((x) => x.name === o.spell);
     return gruagachSeason(c, d, aura, o.work, s, { ...GRUAGACH_SEASON_SET, have: s ? have(tattooVisArts(s.tf)) : 0 }, pairs).blocked;

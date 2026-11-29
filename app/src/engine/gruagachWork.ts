@@ -115,11 +115,15 @@ export function gruagachSeasonWork(k: GruagachChoice, p: GruagachPlan, src: Pick
  * The season the clock works for a gruagach nobody plays: the one the card opens on (firstGruagachWork: a
  * tattoo of the book's spells within the Lab Total and the vis to hand, a spell they progress on, vis
  * drawn), with the card's tattoo as set (GRUAGACH_SEASON_SET); a spell under way is continued, as the card does.
+ * A tattoo they already wear, or a spell they already know, is passed over: a player would not choose it again.
  */
 export function gruagachChosen(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState | undefined, year: number, season: Season) {
   const pairs = gruagachPairs(c, d);
   if (!pairs.length) return undefined;
-  const first = firstGruagachWork(c, d, aura, (arts) => Math.max(...Object.values(visInPlaces(c, cov, arts))));
+  // a tattoo they already wear, or a spell they know, would be a season and vis spent for nothing new
+  const worn = new Set(c.items.map((i) => i.name));
+  const known = new Set((c.gruagach?.spells ?? []).map((x) => x.name));
+  const first = firstGruagachWork(c, d, aura, (arts) => Math.max(...Object.values(visInPlaces(c, cov, arts))), (o) => !!o.spell && ((o.work === 'tattoo' && worn.has(`Tattoo: ${o.spell}`)) || (o.work === 'invent' && known.has(o.spell))));
   if (!first) return undefined;
   const k: GruagachChoice = { work: first.work, effect: bookSpell(first.spell, pairs), set: GRUAGACH_SEASON_SET, another: false };
   const src = visSource(c, cov, k.effect ? tattooVisArts(k.effect.tf as GruagachArts) : []);

@@ -151,6 +151,18 @@ describe('a living gruagach works a season on the clock', () => {
     expect(worked(g).map((e) => e.summary)).toEqual([expect.stringMatching(/^Gruagach: inventing Blessing/), expect.stringMatching(/^Gruagach: inventing Blessing/)]);
     expect(g.gruagach?.inventing).toBeUndefined();
     expect(g.items).toEqual([]);
+    // a spell they know is not invented again
+    const names = worked(g).map((e) => e.summary);
+    expect(new Set(names).size, names.join(' | ')).toBe(names.length);
+  });
+
+  it('makes a tattoo they already wear only once: the next years go to another', () => {
+    let x = gruagach(30);
+    for (let i = 0; i < 16; i++) x = advanceSeason(x, data, opts(5)).state;
+    const [g] = x.characters;
+    const tattoos = g.items.filter((i) => i.name.startsWith('Tattoo: ')).map((i) => i.name);
+    expect(worked(g)).toHaveLength(4);
+    expect(new Set(tattoos).size, tattoos.join(' | ')).toBe(tattoos.length);
   });
 });
 
