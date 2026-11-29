@@ -4,6 +4,7 @@
 
 import { ARTS, CHARACTERISTICS, FORMS, TECHNIQUES, type GameData } from '../../data';
 import type { CharVirtue, Character } from '../types';
+import { paramSpecFor } from '../character/effects';
 
 /** Free-text choices the generator can make up for an NPC (the rest are left for the troupe to decide). */
 const TEXT_CHOICES: Record<string, string[]> = {
@@ -73,7 +74,7 @@ function choicesFor(c: Character, data: GameData, defId: string): string[] | und
 
 /** The choices one Virtue or Flaw could take for this character; undefined when it needs none the toolkit can make. */
 export function paramChoices(c: Character, data: GameData, v: CharVirtue): string[] | undefined {
-  const spec = data.vfById.get(v.defId)?.param;
+  const spec = paramSpecFor(c, v.defId, data.vfById.get(v.defId)?.param);
   if (!spec || spec.optional) return undefined;
   const choices =
     spec.options ??

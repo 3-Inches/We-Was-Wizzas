@@ -38,16 +38,25 @@ export interface WitchTotal {
   parts: Part[];
   notes: string[];
   auraBotch: number;
+  /** pawns of vis added to the score (a Gifted witch only); 0 for a Lab Total */
+  vis?: number;
 }
 
-/** The botch dice of a folk witch's Casting Total: one, and a foreign aura's level (DE, Realm Interaction). */
-export const witchBotchDice = (t: { auraBotch: number }) => 1 + t.auraBotch;
+/**
+ * The botch dice of a folk witch's Casting Total: one, a foreign aura's level (DE, Realm Interaction), and one
+ * a pawn of vis used: those added to the score, and those the effect itself costs (the healing's Corpus vis,
+ * which she "must spend", HMRE line 1826). The chapter is silent on vis and botches (HMRE line 1741); the
+ * owner decided on 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch die per pawn of
+ * vis used" (DE line 9313), which "includes the pawns used to make a Ritual spell possible".
+ */
+export const witchBotchDice = (t: { auraBotch: number; vis?: number }, effectVis = 0) => 1 + t.auraBotch + Math.max(0, t.vis ?? 0) + Math.max(0, effectVis);
 
 /** Casting Score: Characteristic + Ability + aura, −1 for a Flawed Opening's power, + vis (Gifted only, a pawn each), + 5 a Fatigue level with Life-Linked Magic. */
 export function witchCastingScore(c: Character, d: DerivedCharacter, power: string, aura: AuraState | undefined, o: { vis?: number; fatigue?: number } = {}): WitchTotal {
   const p = WITCH_POWERS.find((x) => x.id === power)!;
   const a = auraModifier('Magic', aura);
   const notes: string[] = [];
+  let pawns = 0;
   const parts: Part[] = [
     { label: ({ Com: 'Communication', Dex: 'Dexterity', Per: 'Perception', Sta: 'Stamina' } as const)[p.char], value: d.characteristics[p.char].value },
     { label: p.name, value: score(d, p.id) },
@@ -55,7 +64,7 @@ export function witchCastingScore(c: Character, d: DerivedCharacter, power: stri
   if (a.mod) parts.push({ label: a.note ?? 'Magic aura', value: a.mod });
   if (c.virtues.some((v) => v.defId === 'flawed-folk-witch-gift-opening' && (v.param ?? '').toLowerCase() === p.name.toLowerCase())) parts.push({ label: 'Flawed Gift Opening', value: -1 });
   if (o.vis) {
-    if (d.hasGift) parts.push({ label: `${o.vis} pawns of ${p.form} vis`, value: o.vis });
+    if (d.hasGift) (parts.push({ label: `${o.vis} pawns of ${p.form} vis`, value: o.vis }), (pawns = o.vis));
     else notes.push('An unGifted folk witch cannot add vis to her Casting Score.');
   }
   if (o.fatigue) {
@@ -63,7 +72,7 @@ export function witchCastingScore(c: Character, d: DerivedCharacter, power: stri
     else notes.push('Only Life-Linked Folk Witch Magic spends Fatigue for a bonus.');
   }
   if (c.folkWitch?.witchMoon) notes.push('The Witch Moon: she has lost her Supernatural Abilities until it passes (potions still work).');
-  return { total: parts.reduce((t, x) => t + x.value, 0), parts, notes, auraBotch: a.botch };
+  return { total: parts.reduce((t, x) => t + x.value, 0), parts, notes, auraBotch: a.botch, vis: pawns };
 }
 
 /** Vis spent on a casting: no more than the Ability + the effect's own vis cost. */

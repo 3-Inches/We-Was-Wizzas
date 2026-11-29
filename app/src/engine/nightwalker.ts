@@ -3,6 +3,7 @@
 // talk, recognizing a foe by day), and the fertility battles whose outcome sets the harvest.
 
 import type { DerivedCharacter } from './character/derive';
+import { auraModifier, type AuraState } from './magic';
 import type { IncomeModification } from './types';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
@@ -18,6 +19,14 @@ export const STRAY_DESTINATIONS: { ease: number; text: string }[] = [
 
 export const strayEase = (base: number, objects = 0) => base + 3 * Math.max(0, objects);
 export const strayTotal = (d: DerivedCharacter) => d.characteristics.Sta.value + score(d, 'athletics');
+
+/**
+ * The botch dice of straying, and of leading or drawing another out: one, and a foreign aura's. The chapter
+ * is silent; the owner decided on 29 November 2026 (`app/docs/owner.md`) that straying is a Magic act, so it
+ * takes the botch dice "for an attempted supernatural act in a foreign realm" (DE line 17490). Its total is
+ * left alone: the aura's modifier is for supernatural Abilities, and these rolls use none.
+ */
+export const strayBotchDice = (aura: AuraState | undefined) => 1 + auraModifier('Magic', aura).botch;
 
 /** Leading a willing person astray: Stamina + Leadership against the journey's Ease Factor + 3, or 3 to draw them out where they are. */
 export const leadTotal = (d: DerivedCharacter) => d.characteristics.Sta.value + score(d, 'leadership');

@@ -78,7 +78,8 @@ const WEALTH_SETTING = ['covenfolk', 'custos', 'turb-trained', 'almogavar', 'gui
 const EXPLICIT: Record<string, Mechanics> = {
   // ---------------------------------------------------------------- character type
   'blood-of-the-nephilim': {
-    ...notTypes(['magus', 'grog'], 'Magi and Grogs may not take this Virtue.'),
+    // "Magi and Grogs may not take this Virtue": its words end the restrictionText in data/crossRefs.ts
+    notForTypes: ['magus', 'grog'],
     needs: [
       need(['greedy-flaw'], 'the Minor Personality Flaw Greedy (it counts as one of your normal Flaws)', {
         auto: { id: 'greedy-flaw', size: 'Minor' },

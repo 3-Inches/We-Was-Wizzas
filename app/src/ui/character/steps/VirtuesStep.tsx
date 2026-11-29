@@ -4,6 +4,7 @@ import { STATUS_CULTURES, type VFCategory, type VFSize, type VirtueFlawDef } fro
 import { addVirtue, removeVirtue } from '../../../engine/character/factory';
 import { deriveCharacter, vfDisplayName } from '../../../engine/character/derive';
 import { vfAvailability, vfProblems, vfSizeProblems, type VFProblem } from '../../../engine/character/restrictions';
+import { paramSpecFor } from '../../../engine/character/effects';
 import { HOUSE_BY_ID } from '../../../data/houses';
 import { BookBadge, Card, Meter, SearchInput } from '../../kit';
 import ParamInput from '../ParamInput';
@@ -106,8 +107,8 @@ function TakenList({ ed }: { ed: CharEditor }) {
         <CharIssueList ed={ed} compact issues={ed.issues.filter((i) => i.vf === v.cv.uid && i.severity !== 'info' && i.code !== 'param')} />
         {def?.param && (
           <div className="row small" style={{ marginTop: 4 }}>
-            <span>{def.param.label}:</span>
-            <ParamInput spec={def.param} value={v.cv.param} data={data} onChange={(val) => update((x) => void (x.virtues.find((y) => y.uid === v.cv.uid)!.param = val || undefined))} />
+            <span>{paramSpecFor(c, def.id, def.param)!.label}:</span>
+            <ParamInput spec={paramSpecFor(c, def.id, def.param)!} value={v.cv.param} data={data} onChange={(val) => update((x) => void (x.virtues.find((y) => y.uid === v.cv.uid)!.param = val || undefined))} />
           </div>
         )}
         {open === v.cv.uid && def && (

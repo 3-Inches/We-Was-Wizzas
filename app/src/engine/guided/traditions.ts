@@ -224,7 +224,7 @@ export function addTraditionVirtues(c: Character, st: GuidedState, inp: BuildInp
   }
 
   if (t === 'faerie') {
-    // "at least four points of the character's starting Virtues to a Faerie Method and a Faerie Power ... and Sympathy Traits" (RoP: Faerie line 7505)
+    // "at least four points of the character's starting Virtues to a Faerie Method and a Faerie Power … Either sort of character must also have Sympathy Traits" (RoP: Faerie line 7505)
     // a Method, Power or Summoning the player names is taken, in the tradition that favors it most
     const named = (ids: readonly string[]) => ids.filter((id) => (st.answers[`vf:${id}`] ?? 0) >= 7);
     const asked = named([...FAERIE_METHOD_IDS, ...FAERIE_POWER_IDS, 'summoning']);

@@ -95,8 +95,10 @@ export default function HedgePart({ ed }: { ed: CharEditor }) {
   const learned = hasLearnedMagic(c);
   const elemental = elementalArts(c, d);
   const isElemental = elemental.techniques.length > 0 || elemental.forms.length > 0;
-  // a nightwalker's and a herbalist's rolls take no aura: show its controls only to those whose magic does
+  // a herbalist's rolls take no aura: show its controls only to those whose magic does. A nightwalker's
+  // straying takes a foreign aura's botch dice, not its modifier (the owner's decision of 29 November 2026)
   const usesAura = learned || isElemental || isFolkWitch(c) || hasGruagach(c) || hasVitki(c);
+  const strays = c.virtues.some((v) => v.defId === 'nightwalker');
   const works = hedgeSeasonWorks(c, d);
   return (
     <>
@@ -107,7 +109,8 @@ export default function HedgePart({ ed }: { ed: CharEditor }) {
           {isFolkWitch(c) ? ' A folk witch’s apprenticeship is kept on the sheet; their potions and fetishes are here.' : ''}
         </p>
       )}
-      {usesAura && (
+      {!usesAura && strays && <p className="small muted">Straying is a Magic act: a foreign aura adds a botch die a point of its strength, and does not change the roll&apos;s total.</p>}
+      {(usesAura || strays) && (
         <div className="row" data-tour="hedge-aura">
           <Field label="Aura">
             <select value={aura.realm} onChange={(e) => setAura({ ...aura, realm: e.target.value as Realm })}>
@@ -156,7 +159,7 @@ export default function HedgePart({ ed }: { ed: CharEditor }) {
           Spells known: <b>{(c.gruagach?.spells ?? []).map((x) => x.name).join(', ') || 'none yet'}</b>.
         </OnSheet>
       )}
-      {hasNightwalker(c) && <NightwalkerCard ed={ed} />}
+      {hasNightwalker(c) && <NightwalkerCard ed={ed} aura={aura} />}
       {hasVitki(c) && <VitkiCastCard ed={ed} aura={aura} />}
       {hasVitki(c) && <NattThelCard ed={ed} />}
       {hasVitki(c) && c.type !== 'magus' && (
@@ -227,7 +230,7 @@ function CharmCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pairs
   const cast = () => {
     if (!charm) return;
     const useStress = fromText || stress;
-    const botchDice = charmBotchDice({ auraBotch: score.auraBotch, realms: ent.called.length, fromText, latin, vis });
+    const botchDice = charmBotchDice({ auraBotch: score.auraBotch, fromText, latin, vis });
     const r = useStress ? stressDie(botchDice) : simpleDie();
     const botches = r.kind === 'stress' && r.zero ? r.botches : 0;
     const sum = score.total + r.value + 2 * vis;

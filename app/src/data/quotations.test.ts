@@ -5,6 +5,10 @@
 // inside a quotation shows "…". A quotation that ends a sentence where the book goes on is a cut too:
 // the period is kept, so it is not found. The test cannot see a cut that changes the meaning; the
 // review and the tests of behavior must.
+// Batch G, item 7: a quotation is looked for in the book its pointer names (a Virtue's own book; the book a
+// quotation in the code names after it, in parentheses or a `ref`), and the parts of a cut within a few
+// hundred characters of each other, in one section. A quotation in the code that names no book is on a
+// list, UNPOINTED, and is looked for in every book.
 
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '.';
@@ -34,17 +38,26 @@ const books = new Map(
 );
 const all = [...books.values()];
 
-/** Is `quote` in one of the books, its parts in order where it is cut with "…"? */
+/** How far apart, in characters, two parts of a quotation cut with "…" may be: the same section. */
+export const CUT_GAP = 400;
+
+/** Is `quote` in one of the books, its parts in order, each within CUT_GAP of the last, where it is cut with "…"? */
 export function found(quote: string, hay: string[]): boolean {
   const parts = norm(quote).split(/\s*(?:…|\.\.\.)\s*/).filter((x) => x.length > 0);
-  return hay.some((h) => {
-    let at = 0;
-    for (const p of parts) {
-      const i = h.indexOf(p, at);
+  if (!parts.length) return true;
+  const from = (h: string, start: number): boolean => {
+    let at = start + parts[0].length;
+    for (const p of parts.slice(1)) {
+      // only as far as CUT_GAP: a cut whose first part is short ("(") is tried at each place it is found
+      const i = h.slice(at, at + CUT_GAP + p.length).indexOf(p);
       if (i < 0) return false;
-      at = i + p.length;
+      at += i + p.length;
     }
     return true;
+  };
+  return hay.some((h) => {
+    for (let i = h.indexOf(parts[0]); i >= 0; i = h.indexOf(parts[0], i + 1)) if (from(h, i)) return true;
+    return false;
   });
 }
 
@@ -114,27 +127,71 @@ export function literals(src: string): { q: string; body: string; line: number }
 
 /** Each quotation of 20 or more characters in the code, not in a comment: in curly quotes, or in straight
  * quotes inside a string ('…"…"…', `…"…"…`, "…\\"…\\"…"), as a message to the player quotes a book. */
-function codeQuotations(): { where: string; text: string }[] {
-  const out: { where: string; text: string }[] = [];
+function codeQuotations(): { where: string; text: string; book?: string }[] {
+  const out: { where: string; text: string; book?: string }[] = [];
   for (const [path, src] of Object.entries(sourceFiles)) {
     if (/\.test\.tsx?$/.test(path)) continue;
-    src.split('\n').forEach((line, i) => {
+    const lines = src.split('\n');
+    const at = (line: number, text: string) => ({ where: `${path}:${line}`, text, book: pointer(lines.slice(line - 1, line + 2).join('\n'), text) });
+    lines.forEach((line, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
-      for (const m of line.matchAll(/“([^”]{20,})”/g)) out.push({ where: `${path}:${i + 1}`, text: m[1].replace(/\$\{[^}]*\}/g, '…') });
+      // a value put in curly quotes (“${def.restrictionText}”) is no quotation of its own
+      for (const m of line.matchAll(/“([^”]{20,})”/g)) if (!/^\$\{[^}]*\}$/.test(m[1])) out.push(at(i + 1, m[1].replace(/\$\{[^}]*\}/g, '…')));
     });
     for (const l of literals(src)) {
       // each pair in turn, then the long ones: a short quotation ("the Black") is not the text between two
-      for (const m of l.body.matchAll(l.q === '"' ? /\\"([^"\\]*)\\"/g : /"([^"\n]*)"/g)) if (m[1].length >= 20) out.push({ where: `${path}:${l.line}`, text: m[1] });
+      for (const m of l.body.matchAll(l.q === '"' ? /\\"([^"\\]*)\\"/g : /"([^"\n]*)"/g)) if (m[1].length >= 20) out.push(at(l.line, m[1]));
     }
   }
   return out;
 }
 
-/** A book named in a comment ("DE", "HoH: MC", "RoP: Faerie", "Hedge Magic"), as a file. */
+/** The book a quotation in the code names just after it: "(DE, Gorgiastic)", "(RoP: Faerie line 5838)", or
+ * the `ref: 'Hedge Magic, Gruagachan'` of the message it is in. */
+function pointer(text: string, quote: string): string | undefined {
+  const i = text.indexOf(quote.slice(-15));
+  if (i < 0) return undefined;
+  const tail = text.slice(i + Math.min(15, quote.length), i + 220);
+  const m = tail.match(/^[^(\n]{0,6}\(([^()]*?)\)/) ?? tail.match(/\bref: '([^']+)'/);
+  return m ? bookFile(m[1].replace(/,? lines? \d+$/, '')) : undefined;
+}
+
+/** The quotations in the code that name no book, by file and first words: each is looked for in every book.
+ * Give a new quotation its book, in parentheses or a `ref`, rather than adding it here. */
+const UNPOINTED: [file: string, start: string][] = [
+  ['gruagachSpells.ts', 'If you raise your hand again at me, you '],
+  ['hedgeVitkir.ts', 'I, [name], [effect].'],
+  ['hedgeVitkir.ts', '[Name] [effect] [target].'],
+  ['rhineExtras.ts', 'amongst other effects'],
+  ['rhineLore.ts', 'What do you have in your apron?'],
+  ['rhineLore.ts', 'Kingdom of the Slavs,'],
+  ['rhineLore.ts', 'Between the Devil and the Deep Blue Sea'],
+  ['rhineLore.ts', 'Guardians of the Forest'],
+  ['roleplay.ts', 'Interfering with mundanes'],
+  ['vitkirRunes.ts', 'source of discord among kinsmen'],
+  ['vitkirRunes.ts', 'the whitest of grain, whirled from the v'],
+  ['vitkirRunes.ts', 'burns where princes sit within.'],
+  ['statBlock.ts', '(…, with Mythic Blood)'],
+  ['statBlock.ts', '(gained from Twilight)'],
+  ['statBlock.ts', 'Compassionate (Major)'],
+  ['validate.ts', 'Design this being as a magic character w'],
+  ['validate.ts', 'all powers with effects of Level 50 or m'],
+  ['covenantBoons.ts', 'dim-witted, unskilled, or accident-prone'],
+  ['ApprenticeCard.tsx', 'Teach the apprentice'],
+  ['BoonMechanics.tsx', 'bonuses for the calculations given in th'],
+  ['TribunalLore.tsx', 'By Oak, Ash, and Thorn'],
+  ['AscentCard.tsx', 'You may subtract your score in Meditatio'],
+];
+const unpointed = (q: { where: string; text: string }) => UNPOINTED.some(([f, t]) => q.where.includes(`/${f}:`) && q.text.startsWith(t));
+
+/** A book named in a comment ("DE", "HoH: MC", "RoP: Faerie", "RoP: The Divine", "Hedge Magic"), as a file. */
 function bookFile(name: string): string | undefined {
   const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9&]/g, '');
-  const n = key(name.split(',')[0]);
-  const b = Object.values(BOOK_BY_ID).find((x) => key(x.abbr) === n || key(x.id) === n || key(x.title) === n || key(x.title).startsWith(n));
+  const first = name.split(',')[0].trim();
+  if (!key(first)) return undefined;
+  // "RoP: Magic" is Realms of Power: Magic, and "HoH: True Lineages" Houses of Hermes: True Lineages
+  const names = [first, first.replace(/^RoP:\s*/i, 'Realms of Power: ').replace(/^HoH:\s*/i, 'Houses of Hermes: ')].map(key);
+  const b = Object.values(BOOK_BY_ID).find((x) => names.some((n) => key(x.abbr) === n || key(x.id) === n || key(x.title) === n || key(x.title).startsWith(n)));
   return b?.file;
 }
 
@@ -158,11 +215,14 @@ describe('the book’s words, checked', () => {
     expect(data.virtuesFlaws.filter((v) => v.textIsSummary).map((v) => v.id)).toEqual(['ceremony']);
   });
 
-  it('each restrictionText and need.quote is a book’s', () => {
-    const misses = data.virtuesFlaws.flatMap((v) => [
-      ...(v.restrictionText && !found(v.restrictionText, all) ? [`${v.id} restrictionText: ${v.restrictionText.slice(0, 80)}`] : []),
-      ...(v.needs ?? []).filter((n) => n.quote && !found(n.quote, all)).map((n) => `${v.id} need.quote: ${n.quote!.slice(0, 80)}`),
-    ]);
+  it('each restrictionText and need.quote is in the Virtue’s own book', () => {
+    const misses = data.virtuesFlaws.flatMap((v) => {
+      const own = [v.source, ...(v.alsoIn ?? [])].map((s) => books.get(BOOK_BY_ID[s.book]?.file ?? '')).filter((x): x is string => !!x);
+      return [
+        ...(v.restrictionText && !found(v.restrictionText, own) ? [`${v.id} restrictionText [${v.source.book}]: ${v.restrictionText.slice(0, 80)}`] : []),
+        ...(v.needs ?? []).filter((n) => n.quote && !found(n.quote, own)).map((n) => `${v.id} need.quote [${v.source.book}]: ${n.quote!.slice(0, 80)}`),
+      ];
+    });
     expect(misses).toEqual([]);
   });
 
@@ -170,7 +230,12 @@ describe('the book’s words, checked', () => {
     const qs = codeQuotations();
     expect(qs.length).toBeGreaterThan(5);
     const own = (q: { where: string; text: string }) => NOT_QUOTED.some(([f, t]) => q.where.includes(`/${f}:`) && q.text === t);
-    expect(qs.filter((q) => !own(q) && !found(q.text, all)).map((q) => `${q.where}: ${q.text.slice(0, 80)}`)).toEqual([]);
+    // in the book it names; with none named, on UNPOINTED and in any book
+    const misses = qs.filter((q) => !own(q) && !(q.book ? found(q.text, [books.get(q.book) ?? '']) : unpointed(q) && found(q.text, all)));
+    expect(misses.map((q) => `${q.where}${q.book ? ` [${q.book}]` : ' [names no book: give it one, or put it on UNPOINTED]'}: ${q.text.slice(0, 80)}`)).toEqual([]);
+    expect(qs.filter((q) => q.book).length, 'quotations that name their book').toBeGreaterThan(3);
+    // the list holds only quotations still in the code, that name no book
+    for (const [f, t] of UNPOINTED) expect(qs.some((q) => q.where.includes(`/${f}:`) && q.text.startsWith(t) && !q.book), `${f}: “${t}…” is in the code and names no book`).toBe(true);
     // the list holds only what is still in the code, and nothing a book says
     for (const [f, t] of NOT_QUOTED) {
       expect(qs.some((q) => q.where.includes(`/${f}:`) && q.text === t), `${f}: “${t}” is still there`).toBe(true);
@@ -221,5 +286,24 @@ describe('the book’s words, checked', () => {
     expect(found('The folk witch can heal characters and they have a score of 1 in the Supernatural Ability Healing (see later).', hm)).toBe(false);
     // a word the book breaks across lines
     expect(found('Use of this Virtue counts as a constant mystical effect with respect to Warping.', [books.get(BOOK_BY_ID.BSS.file)!])).toBe(true);
+  });
+
+  it('keeps a cut’s parts in one section, and looks in the book the pointer names', () => {
+    const divine = [books.get(BOOK_BY_ID.RoP_D.file)!];
+    const de = [books.get(BOOK_BY_ID.DE.file)!];
+    const start = 'You may subtract your score in Meditation from your roll to avoid Divine Ascent';
+    // two parts, each in the book, chapters apart: found by the search before Batch G, not now
+    const far = `${start} … You always roll a stress die when using magic, even if completely relaxed.`;
+    expect(found(far, [divine[0] + de[0]])).toBe(false);
+    expect(found(`${start} … this does not increase the number of additional Warping points`, divine)).toBe(true);
+    // the Divine's words are not the core book's
+    expect(found(start, de)).toBe(false);
+    // the book named after a quotation, in parentheses or a ref
+    expect(bookFile('RoP: Faerie')).toBe(BOOK_BY_ID.RoP_F.file);
+    expect(bookFile('RoP: The Divine')).toBe(BOOK_BY_ID.RoP_D.file);
+    expect(bookFile('HoH: True Lineages')).toBe(BOOK_BY_ID.HoH_TL.file);
+    expect(pointer('x: "you must always roll at least one botch die" (DE, Unpredictable Magic)', 'you must always roll at least one botch die')).toBe(BOOK_BY_ID.DE.file);
+    expect(pointer("message: `“Un-Gifted Gruagachan should never”`, { ref: 'Hedge Magic, Gruagachan' }", 'Un-Gifted Gruagachan should never')).toBe(BOOK_BY_ID.HMRE.file);
+    expect(pointer('“the Tuesday after Michaelmas”, as people say', 'the Tuesday after Michaelmas')).toBeUndefined();
   });
 });

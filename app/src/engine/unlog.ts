@@ -16,6 +16,7 @@ import type { Art } from '../data';
 import type { SeasonRecordField } from './seasonLogTypes';
 import type { Character, Covenant, Season, SeasonLogEntry, SeasonUndo, VisStock } from './types';
 import { addVis, purseOf, takeVis, visAvailable } from './vis';
+import { and } from './seasonTold';
 
 /** The vis gone from one set of stocks to another, by Art (and pair): what a season spent. */
 function visGone(before: VisStock[], after: VisStock[]): { art: Art; pawns: number; pair?: Art }[] {
@@ -313,4 +314,26 @@ export function unlogLinked(c: Character, entryUid: string, covs: Covenant[], tr
     for (const cv of rr.covenants) if (!covenants.includes(cv)) covenants.push(cv);
   }
   return { ok: true, covenants, characters: [c, ...linked.map((l) => l.who).filter((w, i, a) => a.indexOf(w) === i)], with: can.with };
+}
+
+/**
+ * What Unlog asks before it takes back a season logged with others' (a lesson to several students, help
+ * in the lab): it takes back every one of them (owner.md, Decided, 19 November 2026), so it names each.
+ * None when the season was logged alone.
+ */
+export function unlogQuestion(e: SeasonLogEntry, c: Character, withWhom: string[]): string | undefined {
+  if (!withWhom.length) return undefined;
+  const many = withWhom.length > 1;
+  return `Unlog ${e.season} ${e.year} for ${c.name || 'this character'}? It was logged with ${and(withWhom)}’s season${many ? 's' : ''}, and Unlog takes ${many ? 'each of them' : 'it'} back too.`;
+}
+
+/**
+ * Unlog as the button does it: on copies of the character, the covenants and the troupe, the linked
+ * seasons checked against the whole troupe, the character's own later seasons among them (#90's review,
+ * F8: the troupe without the character checked the linked seasons against no one of the character's).
+ */
+export function unlogAtTable(c: Character, entryUid: string, covs: Covenant[], troupe: Character[], o: { now?: { year: number; season: Season } } = {}) {
+  const x = structuredClone(c);
+  const all = [x, ...structuredClone(troupe.filter((t) => t.id !== c.id))];
+  return unlogLinked(x, entryUid, structuredClone(covs), all, o);
 }

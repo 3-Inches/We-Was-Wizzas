@@ -14,7 +14,8 @@ const count = (n: number, one: string, many = `${one}s`) => `${NUMBERS[n] ?? n} 
 /** "A", "an" or nothing before a name, as English wants. */
 const an = (s: string) => (/^[aeiou]/i.test(s) ? `an ${s}` : `a ${s}`);
 /** A list said aloud: "a, b and c". */
-const and = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** "A, B and C". */
+export const and = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 // ------------------------------------------------------------------------------------------------
 // The hedge traditions

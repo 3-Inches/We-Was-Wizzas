@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { gainWarping, nowOf } from '../../../engine/warping';
 import { auraAtTime, type AuraTime } from '../../../engine/aura';
 import { ARTS, ART_NAMES, FORMS, TECHNIQUES, type Art, type Form, type GameData, type Technique } from '../../../data';
-import { BOTCH_SUGGESTIONS, SYMPATHIES, bestHolyRite, castingFatigue, castingOutcome, castingRules, castingScore, certamenFatigue, certamenTotals, conditionalBonuses, labTotal, lifeLinkedFatigue, magicBotchDice, magicResistance, ritualVis, visWithWaste, penetrationBonus, penetrationTotal, spontaneousTotal, type AuraState, type PenetrationOptions, type Realm, wordsGesturesModifier, type Gestures, type Voice } from '../../../engine/magic';
+import { BOTCH_SUGGESTIONS, SYMPATHIES, bestHolyRite, castingFatigue, castingOutcome, castingRules, castingScore, certamenFatigue, certamenTotals, conditionalBonuses, labTotal, lifeLinkedFatigue, castingBotchDice, magicResistance, ritualVis, visWithWaste, penetrationBonus, penetrationTotal, spontaneousTotal, type AuraState, type PenetrationOptions, type Realm, wordsGesturesModifier, type Gestures, type Voice } from '../../../engine/magic';
 import { describeStress, stressDie, simpleDie } from '../../../engine/dice';
 import { MASTERY_ABILITIES } from '../../../engine/spellDesign';
 import { holyMethodsOf, holyPowersOf } from '../../../engine/holy';
@@ -265,9 +265,8 @@ export default function MagicTab({ ed }: { ed: CharEditor }) {
       kind: ritual ? 'ritual' : 'formulaic', aura, inFocus: spellFocus(sp), wordsGestures: words, circumstance: conds, other, lifeBoost, holyRite,
       talismanBonus: talisman ? talismanBonus : 0, extra: [...(ms ? [{ label: 'Mastery', value: ms }] : []), ...mythPart, ...potencyPart(sp)], visPawns: visB.pawns,
     });
-    // Infernal vis: twice as many botch dice as usual for the vis (DE, Tainted Vis)
-    const visDice = (vis.pawns + visB.used) * (infernalVis ? 2 : 1);
-    const botchDice = Math.max(rules.unpredictable ? 1 : 0, magicBotchDice((res.botchDice ?? 0) + visDice, golden, ms) - mythSta);
+    // the vis's dice (twice for Infernal vis), the cord, Mastery, Mythic Stamina and Unpredictable Magic: castingBotchDice
+    const botchDice = castingBotchDice({ extra: res.botchDice ?? 0, visPawns: vis.pawns + visB.used, infernalVis, golden, mastery: ms, mythic: mythSta, unpredictable: rules.unpredictable });
     // a stress die for stress, for Rituals and mastered spells, and always with Unpredictable Magic; calm and
     // mastered means no botch dice, and a calm Ritual still risks a botch unless it is mastered
     const canBotch = stress || (ritual && ms === 0) || rules.unpredictable;
@@ -338,7 +337,7 @@ export default function MagicTab({ ed }: { ed: CharEditor }) {
     const name = `Spontaneous ${tech}${form}${cer ? ' (ceremonial)' : ''}${fast ? ' (fast-cast, −10)' : ''}`;
     const boost = visBoostFor(tech, form, 0);
     const score = (mode === 'exerted' ? spontExerted.total : spont.total) + 2 * boost.pawns;
-    const dice = Math.max(rules.unpredictable ? 1 : 0, magicBotchDice((spont.botchDice ?? 0) + boost.used * (infernalVis ? 2 : 1), golden) - mythSta);
+    const dice = castingBotchDice({ extra: spont.botchDice ?? 0, visPawns: boost.used, infernalVis, golden, mythic: mythSta, unpredictable: rules.unpredictable });
     let total: number;
     let text: string;
     let botch = { n: 0, faces: [] as number[] };

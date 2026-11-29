@@ -46,13 +46,13 @@ const LIMITS = {
  * none may grow: split one before adding to it (principle 12), rather than squeezing lines out of it to fit.
  * A number may be lowered when its file shrinks. */
 const BIG_FILES: Record<string, number> = {
-  'src/engine/character/derive.ts': 895,
+  'src/engine/character/derive.ts': 882,
   'src/engine/covenant.ts': 1042,
   'src/engine/holy.ts': 877,
   'src/engine/projects.ts': 913,
   'src/engine/types.ts': 1869,
   'src/ui/character/sheet/LabProjects.tsx': 828,
-  'src/ui/character/sheet/MagicTab.tsx': 1211,
+  'src/ui/character/sheet/MagicTab.tsx': 1210,
   'src/ui/covenant/CovenfolkCards.tsx': 820,
   'src/ui/covenant/FinancesTab.tsx': 1191,
   'src/ui/pages/MarketPage.tsx': 916,
@@ -194,22 +194,54 @@ describe('Warping', () => {
 // "stressDie(1 + …)" or "stressDie(Math.max(1, …))" in a card is the count worked out there, where a rule
 // for it is missed. Each call's first argument is read to its comma at its own depth, so a sum inside a
 // call of the card's own (Math.max) is found, and one passed to an engine function (riteBotchDice) is not.
+// Batch G, item 6: a count named first ("const dice = Math.max(0, botchDice - myth)", then "stressDie(dice)")
+// is the same, so each name in the argument is followed to where the card sets it, or, where it is a
+// parameter of the card's own function ("const roll = (label, bonus, botch = 1) => … stressDie(botch)"), to
+// each call's argument ("roll('Attack', atk, 1 - dex)"). And a card does not call magicBotchDice, which
+// counts a spell's dice without its vis's realm, Mythic Stamina or Unpredictable Magic: castingBotchDice does.
+/** The text from i to the first `stop` character at its own depth (or the end of the call it is in). */
+function readTo(text: string, i: number, stop: string): { all: string; top: string } {
+  let depth = 0;
+  let all = '';
+  let top = '';
+  for (; i < text.length; i++) {
+    const ch = text[i];
+    if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) {
+      if (depth === 0) break;
+      depth--;
+    } else if (stop.includes(ch) && depth === 0) break;
+    all += ch;
+    if (depth === 0) top += ch;
+  }
+  return { all, top };
+}
+const isSum = ({ all, top }: { all: string; top: string }) => /[-+*]/.test(top.replace(/=>|[!=]==?/g, '')) || (/^\s*(Math\.|\()/.test(all) && /[-+*]|Math\./.test(all));
 function sumsBotchDice(text: string): boolean {
   for (const m of text.matchAll(/\bstressDie\(/g)) {
-    let depth = 0;
-    let arg = '';
-    let top = '';
-    for (let i = m.index! + m[0].length; i < text.length; i++) {
-      const ch = text[i];
-      if ('([{'.includes(ch)) depth++;
-      else if (')]}'.includes(ch)) {
-        if (depth === 0) break;
-        depth--;
-      } else if (ch === ',' && depth === 0) break;
-      arg += ch;
-      if (depth === 0) top += ch;
+    const arg = readTo(text, m.index! + m[0].length, ',');
+    if (isSum(arg)) return true;
+    for (const [name] of arg.top.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
+      if (/^(undefined|true|false|null)$/.test(name)) continue;
+      for (const set of text.matchAll(new RegExp(`\\b(?:const|let)\\s+${name.replace(/\$/g, '\\$')}\\s*=(?!=)|\\b${name.replace(/\$/g, '\\$')}\\s*[-+*]=`, 'g'))) {
+        if (/[-+*]=$/.test(set[0])) return true;
+        if (isSum(readTo(text, set.index! + set[0].length, ';\n'))) return true;
+      }
+      if (paramSums(text, name)) return true;
     }
-    if (/[-+]/.test(top) || (/^\s*(Math\.|\()/.test(arg) && /[-+]|Math\./.test(arg))) return true;
+  }
+  return /\bmagicBotchDice\(/.test(text);
+}
+/** Is `name` a parameter of a function of the card's own that some call of it passes a sum? */
+function paramSums(text: string, name: string): boolean {
+  for (const fn of text.matchAll(/\b(?:const|let)\s+([\w$]+)\s*=\s*\(([^()]*)\)\s*(?::[^=]*)?=>|\bfunction\s+([\w$]+)\s*\(([^()]*)\)/g)) {
+    const at = (fn[2] ?? fn[4]).split(',').map((p) => p.trim().match(/^[\w$]+/)?.[0]).indexOf(name);
+    if (at < 0) continue;
+    for (const call of text.matchAll(new RegExp(`\\b${(fn[1] ?? fn[3]).replace(/\$/g, '\\$')}\\(`, 'g'))) {
+      let i = call.index! + call[0].length;
+      for (let k = 0; k < at && i < text.length && text[i - 1] !== ')'; k++) i += readTo(text, i, ',').all.length + 1;
+      if (isSum(readTo(text, i, ','))) return true;
+    }
   }
   return false;
 }
@@ -223,7 +255,28 @@ describe('Botch dice', () => {
   it('catches a sum, and passes a count from the engine', () => {
     for (const t of ['stressDie(1 + tot.auraBotch)', 'stressDie(1 + negBotch.dice + (canVis ? vis : 0))', 'stressDie(1 + called.length)', 'stressDie(n - 1)', 'stressDie(Math.max(1, visPawns))', 'stressDie((a + b))', 'stressDie(f(x) + 1)'])
       expect(sumsBotchDice(t), t).toBe(true);
-    for (const t of ['stressDie(1)', 'stressDie(0, undefined, true)', 'stressDie(riteBotchDice(c, { auraBotch, vis }))', 'stressDie(magicBotchDice(extra + vis.pawns, 0))', 'stressDie(botchDice)', 'stressDie(canBotch ? botchDice : 0, undefined, !canBotch)', 'stressDie(visStudyBotchDice(visPawns))'])
+    for (const t of ['stressDie(1)', 'stressDie(0, undefined, true)', 'stressDie(riteBotchDice(c, { auraBotch, vis }))', 'stressDie(castingBotchDice({ extra: extra + 1, visPawns: vis.pawns }))', 'stressDie(botchDice)', 'stressDie(canBotch ? botchDice : 0, undefined, !canBotch)', 'stressDie(visStudyBotchDice(visPawns))'])
+      expect(sumsBotchDice(t), t).toBe(false);
+  });
+
+  it('catches a count named in the card, and passes a name an engine function sets', () => {
+    for (const t of [
+      'const dice = Math.max(0, botchDice - myth) + symBotch.dice;\nstressDie(dice)',
+      'const botchDice = Math.max(rules.unpredictable ? 1 : 0, magicBotchDice(extra, golden, ms) - mythSta);\nconst r = stressDie(canBotch ? botchDice : 0, undefined, !canBotch);',
+      'let n = 1;\nn += vis;\nstressDie(n)',
+      'const visDice = pawns * 2;\nconst n = visDice;\nstressDie(visDice)',
+      // Batch G's review: a parameter, and the count a card gave magicBotchDice (CombatTab, CovenantEffects on main)
+      "const roll = (label: string, bonus: number, botch = 1) => {\n  const r = stressDie(botch);\n};\nroll(`${line.name} Attack`, line.atk! + dex, 1 - dex)",
+      'function roll(label, botch) { stressDie(botch); }\nroll("Defense", qik > 0 ? 0 : 1 + x)',
+      'const r = stressDie(magicBotchDice(extra + vis.pawns, c.familiar?.golden ?? 0));',
+    ])
+      expect(sumsBotchDice(t), t).toBe(true);
+    for (const t of [
+      'const dice = rollBotchDice(asked, myth, sym.dice);\nstressDie(dice)',
+      'const canBotch = stress || (ritual && ms === 0);\nconst botchDice = castingBotchDice({ extra: a + b });\nstressDie(canBotch ? botchDice : 0, undefined, !canBotch)',
+      'const n = strayBotchDice(aura);\nstressDie(n)',
+      "const roll = (label: string, bonus: number, mythic = 0, rolled = true) => {\n  const botch = rolled ? rollBotchDice(1, mythic, 0) : 0;\n  const r = stressDie(botch);\n};\nroll(`${line.name} Attack`, line.atk! + dex, dex);\nroll('Soak', d.soak, 0, false)",
+    ])
       expect(sumsBotchDice(t), t).toBe(false);
   });
 });

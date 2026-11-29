@@ -12,6 +12,7 @@ import { deriveCharacter, canSpend, type DerivedCharacter, type XpBudget } from 
 import { addVirtue, applyMythicType, MYTHIC_TYPES, removeQualities, removeVirtue } from './factory';
 import { validateCharacter, type Issue, type Step } from './validate';
 import { vfAvailability } from './restrictions';
+import { paramSpecFor } from './effects';
 import { describeChanges, lowerAbilityTo, moveXp, raiseAbilityTo, rawForAbilityScore, trimPool } from './xpops';
 import { POWER_KINDS } from './powers';
 import { MAGIC_QUALITY_BY_ID } from './magicCharacter';
@@ -141,7 +142,7 @@ export function fixesFor(issue: Issue, d: DerivedCharacter, data: GameData, rule
       const given = by ? data.vfById.get(by.defId)?.needs?.find((n) => n.auto?.id === cv.defId)?.auto?.param : undefined;
       return list(
         !!given && { kind: 'apply', label: `${def.param.label}: ${given}`, auto: true, apply: (x) => void (x.virtues.find((v) => v.uid === cv.uid)!.param = given) },
-        { kind: 'param', label: `Choose the ${def.param.label}`, spec: def.param, apply: (x, val) => void (x.virtues.find((v) => v.uid === cv.uid)!.param = val || undefined) },
+        { kind: 'param', label: `Choose the ${paramSpecFor(c, def.id, def.param)!.label}`, spec: paramSpecFor(c, def.id, def.param)!, apply: (x, val) => void (x.virtues.find((v) => v.uid === cv.uid)!.param = val || undefined) },
       );
     }
     case 'size':

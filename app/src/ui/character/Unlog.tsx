@@ -2,7 +2,7 @@
 // (engine/unlog.ts). One button, used wherever a logged season is listed at the table. A roll the season
 // left, once made, stands: the button says so beside it.
 
-import { canUnlogLinked, unlogLinked } from '../../engine/unlog';
+import { canUnlogLinked, unlogAtTable, unlogQuestion } from '../../engine/unlog';
 import type { Character } from '../../engine/types';
 import { useSaga, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
@@ -24,10 +24,10 @@ export function Unlog({ c, uid }: { c: Character; uid: string }) {
       disabled={!can.ok}
       title={can.ok ? `Take this season off the log: its experience and whatever else it changed (Labor Points, a project’s progress, the vis it spent) come back, and the season is free again.${withWhom}${stands ? ` ${stands} Turn back undoes it.` : ''}` : can.why}
       onClick={() => {
-        const x = structuredClone(c);
-        const cs = structuredClone(covs);
-        const others = structuredClone(troupe.filter((t) => t.id !== c.id));
-        const r = unlogLinked(x, uid, cs, others, { now: saga ? { year: saga.currentYear, season: saga.currentSeason } : undefined });
+        // a season logged with others' takes theirs back too: asked first, naming each
+        const ask = e && unlogQuestion(e, c, can.with);
+        if (ask && !window.confirm(ask)) return;
+        const r = unlogAtTable(c, uid, covs, troupe, { now: saga ? { year: saga.currentYear, season: saga.currentSeason } : undefined });
         if (r.ok) putRecords({ characters: r.characters, covenants: r.covenants }, `Unlog ${e?.season ?? ''} ${e?.year ?? ''} for ${c.name || 'a character'}${r.with.length ? `, with ${r.with.join(' and ')}’s` : ''}`);
       }}
     >

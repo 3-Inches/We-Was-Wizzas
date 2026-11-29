@@ -83,7 +83,7 @@ export function WitchPowerCard({ ed, aura }: { ed: CharEditor; aura: AuraState }
   const method = p.methods.filter((m) => m !== 'potion').join(' or ');
   const pen = score(d, 'penetration');
   const cast = () => {
-    const r = stressDie(witchBotchDice(tot));
+    const r = stressDie(witchBotchDice(tot, eff?.vis));
     const botches = r.zero ? r.botches : 0;
     const total = tot.total + r.value;
     const out = [`${p.name} by ${method}: stress die ${describeStress(r)} + ${tot.total} = ${total}, against ${ef}${eff ? ` (${eff.label})` : ''}.`];
@@ -126,7 +126,7 @@ export function WitchPowerCard({ ed, aura }: { ed: CharEditor; aura: AuraState }
           </Field>
         )}
         {d.hasGift && (
-          <Field label="Vis" hint={`+1 a pawn of ${def.form} vis, up to the Ability + the effect's own cost. Take it from the purse by hand.`}>
+          <Field label="Vis" hint={`+1 a pawn of ${def.form} vis, up to the Ability + the effect's own cost; a botch die each, as for each pawn the effect costs. Take it from the purse by hand.`}>
             <Stepper value={vis} min={0} max={p.score + (eff?.vis ?? 0)} width={32} onChange={setVis} />
           </Field>
         )}

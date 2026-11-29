@@ -8,6 +8,9 @@ import { addVirtue, ensureAbility, newCharacter } from './character/factory';
 import { VITKI_APPRENTICESHIP, deriveCharacter } from './character/derive';
 import { validateCharacter } from './character/validate';
 import { DEFAULT_HOUSE_RULES, type Character } from './types';
+import { computeStudy } from './longterm';
+import { paramSpecFor } from './character/effects';
+import { paramChoices } from './generate/paramChoices';
 import {
   aettPartners, inventedLevels, nattThelAvoid, nattThelDuration, nattThelFollows, hideRunesTotal, runeCast, vitkiAbilities, runeLevelFromHermetic, taughtLevels, vitkiBotchDice, vitkiCastingTotal, vitkiLabTotal, vitkirRunes,
 } from './vitkir';
@@ -122,5 +125,89 @@ describe('Nátt-thel', () => {
     expect(nattThelDuration(6 + 3, 2).text).toBe('2 moons');
     expect(nattThelDuration(2, 1).text).toBe('1 moment');
     expect(nattThelDuration(18, 1).unit).toMatch(/^unknown/);
+  });
+});
+
+// HMRE line 6148: Hermetic Virtues taken by a vitki "will affect the character's rune magic instead"; the vitkar
+// list names Affinity with (Rune) and Puissant (Rune). The book's Eirik has "Puissant Othila (free)" and
+// Othila "9+2" (HMRE lines 7420 and 7438): the rune's Puissant is +2, not an Art's +3.
+describe('a vitki’s Affinity and Puissant name a rune (owner’s decision, 29 November 2026)', () => {
+  function withRuneVirtues(): Character {
+    const c = eirik();
+    c.virtues = c.virtues.filter((v) => v.defId !== 'puissant-ability');
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Othila');
+    addVirtue(c, data, 'affinity-with-art', 'Minor', 'Tiwaz');
+    return c;
+  }
+  const rune = (c: Character, id: string) => d(c).abilities.find((a) => a.abilityId === id)!;
+  it('Puissant Othila: Eirik’s Othila 9+2, and his Victory-runes Othila script +24, as with the Puissant he has now', () => {
+    const c = withRuneVirtues();
+    expect(rune(c, 'rune-othila').total).toBe(11);
+    expect(vitkiCastingTotal(c, d(c), ['Othila'], undefined, { focus: true }).total).toBe(24);
+    expect(d(c).virtues.find((v) => v.cv.defId === 'puissant-art')!.name).toBe('Puissant Othila');
+  });
+  it('Affinity with Tiwaz: its experience counts half again, on the sheet and in a season’s study', () => {
+    // Tiwaz 10 (55 experience) from the apprenticeship, where an Affinity counts: 82 experience, Tiwaz 12;
+    // experience logged in play has had its Affinity counted when it was gained
+    const fromMaster = (x: Character) => (x.abilities.find((a) => a.abilityId === 'rune-tiwaz')!.xp = { [VITKI_APPRENTICESHIP]: 55 });
+    const c = withRuneVirtues();
+    fromMaster(c);
+    const t = rune(c, 'rune-tiwaz');
+    expect(t.affinity).toBe(true);
+    expect(t.score).toBe(12);
+    const e = eirik();
+    fromMaster(e);
+    const plain = rune(e, 'rune-tiwaz');
+    expect(plain.score).toBe(10);
+    const tractatus = { kind: 'tractatus', quality: 8, isArt: false, subject: 'Tiwaz' } as const;
+    expect(computeStudy(d(c), tractatus, { abilityUid: t.uid }).xp).toBe(12);
+    expect(computeStudy(d(eirik()), tractatus, { abilityUid: plain.uid }).xp).toBe(8);
+    // Kauno, a rune not yet begun, takes the Affinity from its first season
+    const n = withRuneVirtues();
+    n.virtues = n.virtues.filter((v) => v.defId !== 'affinity-with-art');
+    addVirtue(n, data, 'affinity-with-art', 'Minor', 'Kauno');
+    expect(computeStudy(d(n), tractatus, { newAbility: { abilityId: 'rune-kauno' } }).xp).toBe(12);
+  });
+  it('a magus’s Puissant Creo is still an Art’s +3, and takes no rune', () => {
+    const c = newCharacter('magus', 'm');
+    addVirtue(c, data, 'the-gift', 'Free');
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Cr');
+    expect(d(c).arts.Cr.puissant).toBe(3);
+    expect(paramSpecFor(c, 'puissant-art', data.vfById.get('puissant-art')!.param)?.kind).toBe('art');
+  });
+  it('the choice offered, by hand and by the generator, is a rune for a vitki', () => {
+    const c = withRuneVirtues();
+    const spec = paramSpecFor(c, 'affinity-with-art', data.vfById.get('affinity-with-art')!.param)!;
+    expect(spec.options).toEqual(RUNES.map((r) => r.name));
+    const v = c.virtues.find((x) => x.defId === 'affinity-with-art')!;
+    v.param = undefined;
+    expect(paramChoices(c, data, v)).toEqual(RUNES.map((r) => r.name));
+  });
+  it('the rules check asks a vitki who has Puissant Creo, from an old save, to choose a rune', () => {
+    const c = eirik();
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Cr');
+    const msg = (x: Character) => validateCharacter(d(x), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'param').map((i) => i.message);
+    expect(msg(c)).toEqual(['Puissant Creo: a vitki takes it for a rune; choose the Rune.']);
+    c.virtues.find((v) => v.defId === 'puissant-art')!.param = 'Othila';
+    expect(msg(c)).toEqual([]);
+  });
+  it('Puissant Othila taken twice, as an Art’s Virtue and an Ability’s, is one Virtue twice', () => {
+    // Eirik has Puissant Ability for Othila; Puissant Art for Othila is the same Virtue (HMRE line 6185, "Puissant (Rune)")
+    const c = eirik();
+    const dup = (x: Character) => validateCharacter(d(x), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'dup').map((i) => i.other);
+    expect(dup(c)).toEqual([]);
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Othila');
+    expect(dup(c)).toEqual(['puissant-ability|rune-othila']);
+    c.virtues.find((v) => v.defId === 'puissant-art')!.param = 'Tiwaz';
+    expect(dup(c)).toEqual([]);
+    addVirtue(c, data, 'affinity-with-art', 'Minor', 'Kauno');
+    addVirtue(c, data, 'affinity-with-ability', 'Minor', 'rune-kauno');
+    expect(dup(c)).toEqual(['affinity-with-ability|rune-kauno']);
+  });
+  it('one who is no vitki is told a rune is no Art', () => {
+    const c = newCharacter('magus', 'm');
+    addVirtue(c, data, 'the-gift', 'Free');
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Othila');
+    expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'param').map((i) => i.message)).toEqual(['Puissant Othila: only a vitki takes it for a rune; choose the Art.']);
   });
 });

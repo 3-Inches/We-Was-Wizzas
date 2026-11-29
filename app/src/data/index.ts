@@ -195,9 +195,21 @@ const VF_TEXT_FIXES: Record<string, string> = {
  * Virtue/Flaw. Later layers win, except that the lists of prerequisites and incompatibilities
  * from the first two layers are combined (an override replaces them outright).
  */
+/**
+ * Two restrictionTexts for one Virtue are both shown, joined as a cut quotation: neither is lost. Give a
+ * Virtue's in one place, in the book's order, where they come from one paragraph; `quotations.test.ts`
+ * checks the joined text is the book's.
+ */
+export function joinRestrictionText(a?: string, b?: string): string | undefined {
+  if (!a || !b || a === b || a.includes(b)) return a ?? b;
+  return b.includes(a) ? b : `${a} … ${b}`;
+}
+
 export function mergeMechanics(restr: Mechanics = {}, mech: Mechanics = {}, override: Partial<Mechanics> = {}): Mechanics {
   const union = (a?: string[], b?: string[]) => (a || b ? [...new Set([...(a ?? []), ...(b ?? [])])] : undefined);
   const out: Mechanics = { ...restr, ...mech };
+  const text = joinRestrictionText(restr.restrictionText, mech.restrictionText);
+  if (text) out.restrictionText = text;
   const excludes = union(restr.excludes, mech.excludes);
   const requires = union(restr.requires, mech.requires);
   const needs = restr.needs || mech.needs ? [...(restr.needs ?? []), ...(mech.needs ?? [])] : undefined;
@@ -225,6 +237,7 @@ export function addCrossRefs(m: Mechanics, x?: Mechanics): Mechanics {
   for (const [k, v] of Object.entries(m)) if (v !== undefined) (out as Record<string, unknown>)[k] = v;
   out.excludes = union(m.excludes, x.excludes);
   out.requires = union(m.requires, x.requires);
+  out.restrictionText = joinRestrictionText(x.restrictionText, m.restrictionText);
   out.needs = m.needs || x.needs ? [...(m.needs ?? []), ...(x.needs ?? [])] : undefined;
   out.paramEffects = join(m.paramEffects, x.paramEffects) as Mechanics['paramEffects'];
   out.sizeEffects = join(m.sizeEffects, x.sizeEffects) as Mechanics['sizeEffects'];

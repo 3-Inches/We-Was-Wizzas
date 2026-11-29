@@ -28,6 +28,7 @@ import HolyPart from './HolyPart';
 import type { Fellow } from './holy/shared';
 import { isHolyCharacter } from '../../engine/holy';
 import { sympathyBotchDice, sympathyOnRoll } from '../../engine/faerieWizardry';
+import { rollBotchDice } from '../../engine/magic';
 import { gainWarping, nowOf } from '../../engine/warping';
 
 // Grogs' optional equipment bonuses: the right tool for a task lowers its Ease Factor.
@@ -215,7 +216,7 @@ function RollPart({ x, who }: { x: X; who: string }) {
   const total = base + penTotal + mod + myth + aidBonus + temperBonus + symRoll.total;
   // a negative Sympathy Trait adds its size in botch dice to every botch roll (RoP: Faerie, Sympathy Traits)
   const symBotch = sympathyBotchDice(roller?.c ?? {});
-  const dice = Math.max(0, botchDice - myth) + symBotch.dice;
+  const dice = rollBotchDice(botchDice, myth, symBotch.dice);
   const abName = roller && rollAbility ? (roller.d.abilities.find((a) => a.abilityId === rollAbility)?.name ?? x.data.abilityById.get(rollAbility)?.name ?? rollAbility) : '';
   const autoLabel = roller ? `${roller.c.name || 'They'}: ${traitOf ? `${traitOf.trait} (Personality)` : `${CHAR_NAMES[rollChar]}${abName ? ` + ${abName}` : ''}`}` : '';
   const breakdown = roller

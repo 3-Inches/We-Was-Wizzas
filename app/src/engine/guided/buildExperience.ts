@@ -5,12 +5,12 @@
 import { ARTS, CHILDHOOD_ABILITIES, SAMPLE_CHILDHOODS, TECHNIQUES, type Art, type Form, type Technique } from '../../data';
 import { EX_MISC_TRADITIONS } from '../../data/houses';
 import { nativeLanguageFor } from '../../data/lists';
-import type { CharSpell, Character, GuidedState, XpSource } from '../types';
-import { canSpend, sumAlloc, type DerivedCharacter, type XpBudget } from '../character/derive';
+import type { CharAbility, CharSpell, Character, GuidedState, XpSource } from '../types';
+import { canSpend, effectiveXp, sumAlloc, type DerivedCharacter, type XpBudget } from '../character/derive';
 import { ensureAbility, MYTHIC_TYPES } from '../character/factory';
 import { abilityAvailability } from '../character/restrictions';
 import { creationSpellLimit } from '../magic';
-import { abilityScoreFromXp, abilityXpForScore, artScoreFromXp, artXpForScore } from '../xp';
+import { abilityScore, abilityScoreFromXp, abilityXpForScore, artScoreFromXp, artXpForScore } from '../xp';
 import { uid } from '../../util/id';
 import { abilityTag } from './records';
 import { tagWeights, type GuidedContext } from './score';
@@ -109,13 +109,29 @@ function rankedAbilities(c: Character, st: GuidedState, ctx: GuidedContext): { i
   return [...score.entries()].map(([id, v]) => ({ id, ...v })).filter((x) => x.w > 0).sort((a, b) => b.w - a.w);
 }
 
-function spendPoolOnAbilities(c: Character, budget: XpBudget, xp: number, ranked: { id: string; w: number; tag: string }[], width: number, inp: BuildInput, get: () => GuidedContext, refresh: () => void, st: GuidedState, log: string[]) {
+/**
+ * Spend a pool on the Abilities the player wants most, a whole score at a time; with `rest`, what is
+ * left is kept toward the next score of those Abilities (DE line 1261: "Z is the number of experience
+ * points acquired towards the next level"), none raised past its cap, so no pool is left unspent.
+ */
+function spendPoolOnAbilities(c: Character, budget: XpBudget, xp: number, ranked: { id: string; w: number; tag: string }[], width: number, inp: BuildInput, get: () => GuidedContext, refresh: () => void, st: GuidedState, log: string[], rest = true) {
   let left = xp;
   const existing = new Set(c.abilities.map((a) => a.uid));
   const allowed = (id: string) => {
     const def = inp.data.abilityById.get(id);
     const have = c.abilities.some((a) => a.abilityId === id);
     return !!def && inp.data.inBooks(def) && !secondTrade(c, id) && (have || abilityAvailability(get().d, inp.data, id).ok) && canSpend(get().d, inp.data, budget, { abilityId: id, param: abilityParam(id, c, inp) }).ok;
+  };
+  // whether `add` more xp from this pool keeps the Ability within its cap, its Affinity counted
+  const fits = (ab: CharAbility, add: number) => {
+    let da = get().d.abilityByUid.get(ab.uid);
+    if (!da) {
+      refresh();
+      da = get().d.abilityByUid.get(ab.uid);
+    }
+    if (c.overrides[`ability:${ab.uid}`] !== undefined) return false;
+    const xp = { ...ab.xp, [budget.id]: (ab.xp[budget.id] ?? 0) + add };
+    return abilityScore(effectiveXp(xp, da?.multiplier ?? 1), da?.def?.asArt) <= (da?.cap ?? get().d.ageCap);
   };
   const usable = ranked.filter((r) => allowed(r.id)).slice(0, width);
   if (!usable.length) return 0;
@@ -129,8 +145,7 @@ function spendPoolOnAbilities(c: Character, budget: XpBudget, xp: number, ranked
       const cur = sumAlloc(ab.xp);
       const score = abilityScoreFromXp(cur);
       const step = abilityXpForScore(score + 1) - cur;
-      const capScore = get().d.abilityByUid.get(ab.uid)?.cap ?? get().d.ageCap;
-      if (step > left || score + 1 > capScore) continue;
+      if (step > left || !fits(ab, step)) continue;
       ab.xp[budget.id] = (ab.xp[budget.id] ?? 0) + step;
       if (!ab.why) ab.why = r.tag === 'base' ? `from: what a ${c.type} usually needs` : `from: your rating of ${tagLabel(r.tag)}`;
       left -= step;
@@ -150,6 +165,30 @@ function spendPoolOnAbilities(c: Character, budget: XpBudget, xp: number, ranked
       const ab = ensureAbility(c, r.id, { [budget.id]: 5 }, abilityParam(r.id, c, inp));
       ab.why = r.tag === 'base' ? `from: what a ${c.type} usually needs` : `from: your rating of ${tagLabel(r.tag)}`;
       left -= 5;
+    }
+  }
+  // what is still left: experience toward the next score, on the Abilities it may buy that the
+  // character has, the most wanted first, then on a new one
+  if (rest && left > 0) {
+    refresh();
+    const why = (r: { tag: string }) => (r.tag === 'base' ? `from: what a ${c.type} usually needs` : `from: your rating of ${tagLabel(r.tag)}`);
+    const order = [...usable, ...ranked].filter((r, i, all) => all.findIndex((x) => x.id === r.id) === i);
+    const owned = order.filter((r) => c.abilities.some((a) => a.abilityId === r.id));
+    for (const r of [...owned, ...order.filter((x) => !owned.includes(x))]) {
+      if (left <= 0) break;
+      if (secondTrade(c, r.id) || !allowed(r.id)) continue;
+      const ab = ensureAbility(c, r.id, {}, abilityParam(r.id, c, inp));
+      // the most of what is left it takes and stays within its cap
+      let add = 0;
+      for (let hi = left; add < hi; ) {
+        const m = Math.ceil((add + hi) / 2);
+        if (fits(ab, m)) add = m;
+        else hi = m - 1;
+      }
+      if (add <= 0) continue;
+      ab.xp[budget.id] = (ab.xp[budget.id] ?? 0) + add;
+      ab.why ??= why(r);
+      left -= add;
     }
   }
   // clean up Abilities this pass created that took nothing
@@ -272,7 +311,7 @@ export function spendExperience(c: Character, st: GuidedState, inp: BuildInput, 
       const artShare = Math.max(0.35, Math.min(0.95, 0.75 - (abilitiesSide - 5) * 0.08));
       const artXp = Math.floor(left() * artShare);
       spendArts(c, st, get, refresh, 'apprenticeship', artXp, focus, why);
-      spendPoolOnAbilities(c, get().d.budgets.find((b) => b.id === 'apprenticeship')!, left(), ranked, width, inp, get, refresh, st, log);
+      spendPoolOnAbilities(c, get().d.budgets.find((b) => b.id === 'apprenticeship')!, left(), ranked, width, inp, get, refresh, st, log, false);
       // anything left over goes to the top Art
       const rest = left();
       if (rest > 0) spendArts(c, st, get, refresh, 'apprenticeship', rest, 10, why);
@@ -290,7 +329,7 @@ export function spendExperience(c: Character, st: GuidedState, inp: BuildInput, 
       const abilitiesSide = answer('a-abilities', st, get());
       const careerShare = Math.max(0.25, Math.min(0.55, 0.42 + (abilitiesSide - 5) * 0.03));
       spendCareer(c, c.creation.yearsPostGauntlet, Math.floor(total * careerShare), st, inp, get, refresh);
-      spendPoolOnAbilities(c, pool(), Math.floor(total * 0.08), ranked, width, inp, get, refresh, st, log);
+      spendPoolOnAbilities(c, pool(), Math.floor(total * 0.08), ranked, width, inp, get, refresh, st, log, false);
       const spellShare = Math.floor(total * 0.15);
       spendArts(c, st, get, refresh, 'postGauntlet', Math.max(0, pgLeft() - spellShare), focus, why);
       chooseSpells(c, st, inp, get, refresh, log, 'postGauntlet');
@@ -315,10 +354,16 @@ export function spendExperience(c: Character, st: GuidedState, inp: BuildInput, 
     if (!b) break;
     const before = b.total - b.spent;
     const spent = spendPoolOnAbilities(c, b, before, ranked, width + 2, inp, get, refresh, st, log);
-    if (!spent) {
-      // nothing ranked fits this pool: the first Abilities it allows
-      const fallback = data.abilities.filter((a) => a.source.book === 'DE' && !a.id.endsWith('-type')).map((a) => ({ id: a.id, w: 1, tag: 'base' }));
-      if (!spendPoolOnAbilities(c, b, before, fallback, 3, inp, get, refresh, st, log)) done.add(b.id);
+    if (spent < before) {
+      // nothing ranked fits what is left of this pool: the Abilities it names, then the first it allows
+      const named = (b.abilities ?? []).map((r) => r.split(':')[0]).filter((id) => data.abilityById.has(id));
+      const fallback = [...named, ...data.abilities.filter((a) => a.source.book === 'DE' && !a.id.endsWith('-type')).map((a) => a.id)].map((id) => ({ id, w: 1, tag: 'base' }));
+      spendPoolOnAbilities(c, get().d.budgets.find((x) => x.id === b.id)!, before - spent, fallback, 3, inp, get, refresh, st, log);
+      const now = get().d.budgets.find((x) => x.id === b.id)!;
+      if (now.total - now.spent > 0) {
+        done.add(b.id);
+        log.push(`${b.label}: ${now.total - now.spent} xp left unspent; no Ability it may buy is left to raise.`);
+      }
     }
   }
   refresh();
@@ -372,6 +417,13 @@ function spendCareer(c: Character, years: number, xp: number, st: GuidedState, i
       spent += add;
       left -= add;
       score++;
+    }
+    // an Affinity raises the score past what the xp alone would: never past the cap (the rest is spent after)
+    const da = get().d.abilityByUid.get(ab.uid);
+    const over = () => abilityScore(effectiveXp({ ...ab.xp, postGauntlet: (ab.xp.postGauntlet ?? 0) + spent }, da?.multiplier ?? 1), da?.def?.asArt) > (da?.cap ?? get().d.ageCap);
+    while (spent > 0 && over()) {
+      spent--;
+      left++;
     }
     if (spent) {
       ab.xp.postGauntlet = (ab.xp.postGauntlet ?? 0) + spent;

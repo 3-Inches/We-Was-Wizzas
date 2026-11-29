@@ -182,6 +182,7 @@ export interface DerivedCharacter {
 const SIZE_POINTS: Record<string, number> = { Major: 3, Minor: 1, Free: 0 };
 
 import { vfDisplayName } from './vfName';
+import { resolveEffects } from './effects';
 export { vfDisplayName };
 
 /** The character's best total in an Ability (0 without it): the highest when several specialities or parameters share it. */
@@ -201,20 +202,6 @@ export function abilityDisplayName(ab: { abilityId: string; param?: string }, da
 /** The values of a Virtue's parameter (several for multi-choice parameters such as Corrupted Arts). */
 export function paramValues(param?: string): string[] {
   return (param ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-}
-
-function resolveEffects(virtues: ResolvedVirtue[]): ResolvedEffect[] {
-  const out: ResolvedEffect[] = [];
-  for (const v of virtues) {
-    const byParam = v.def?.paramEffects && v.cv.param ? v.def.paramEffects[v.cv.param] ?? [] : [];
-    const bySize = v.def?.sizeEffects?.[v.cv.size] ?? [];
-    for (const e of [...(v.def?.effects ?? []), ...byParam, ...bySize]) {
-      const r: Record<string, unknown> = { ...e, fromUid: v.cv.uid, fromName: v.name, param: v.cv.param };
-      for (const k of ['ability', 'art', 'char', 'vs']) if (r[k] === '$param') r[k] = v.cv.param ?? '';
-      out.push(r as ResolvedEffect);
-    }
-  }
-  return out;
 }
 
 /** The experience a learned magician's years with a master give (Hedge Magic, Learned Magicians). */
