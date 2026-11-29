@@ -191,4 +191,23 @@ describe('a vitki’s Affinity and Puissant name a rune (owner’s decision, 29 
     c.virtues.find((v) => v.defId === 'puissant-art')!.param = 'Othila';
     expect(msg(c)).toEqual([]);
   });
+  it('Puissant Othila taken twice, as an Art’s Virtue and an Ability’s, is one Virtue twice', () => {
+    // Eirik has Puissant Ability for Othila; Puissant Art for Othila is the same Virtue (HMRE line 6185, "Puissant (Rune)")
+    const c = eirik();
+    const dup = (x: Character) => validateCharacter(d(x), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'dup').map((i) => i.other);
+    expect(dup(c)).toEqual([]);
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Othila');
+    expect(dup(c)).toEqual(['puissant-ability|rune-othila']);
+    c.virtues.find((v) => v.defId === 'puissant-art')!.param = 'Tiwaz';
+    expect(dup(c)).toEqual([]);
+    addVirtue(c, data, 'affinity-with-art', 'Minor', 'Kauno');
+    addVirtue(c, data, 'affinity-with-ability', 'Minor', 'rune-kauno');
+    expect(dup(c)).toEqual(['affinity-with-ability|rune-kauno']);
+  });
+  it('one who is no vitki is told a rune is no Art', () => {
+    const c = newCharacter('magus', 'm');
+    addVirtue(c, data, 'the-gift', 'Free');
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Othila');
+    expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'param').map((i) => i.message)).toEqual(['Puissant Othila: only a vitki takes it for a rune; choose the Art.']);
+  });
 });

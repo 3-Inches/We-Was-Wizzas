@@ -19,9 +19,9 @@ import { MYTHIC_TYPES, hasFaerieVirtue, mythicAbility } from './factory';
 import { POWER_KINDS, POWER_KIND_ORDER, masteryPools, powerSpending, powerStats } from './powers';
 import type { PowerKind } from '../../data';
 import { FAERIE_SOCIAL } from './faerieCharacter';
-import { RUNE_IDS } from '../../data/hedgeVitkir';
+import { RUNE_IDS, runeByName } from '../../data/hedgeVitkir';
 import { vitkiAbilities } from '../vitkir';
-import { paramSpecFor } from './effects';
+import { paramSpecFor, RUNE_ART_VIRTUES } from './effects';
 
 export type Severity = 'error' | 'warning' | 'info';
 export type Step = 'basics' | 'house' | 'virtues' | 'characteristics' | 'abilities' | 'arts' | 'spells' | 'personality' | 'equipment' | 'sheet';
@@ -268,6 +268,7 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
 
   // --------------------------------------------------------------- per virtue checks
   const seen = new Map<string, number>();
+  const runeTwice = new Map<string, string[]>();
   for (const v of d.virtues) {
     const def = v.def;
     if (!def && LAB_ONLY_VF[v.cv.defId]) {
@@ -281,11 +282,19 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
     }
     const key = `${def.id}|${v.cv.param ?? ''}`;
     seen.set(key, (seen.get(key) ?? 0) + 1);
+    // a vitki's Puissant Art or Affinity with Art for a rune is the rune's, an Ability's (effects.ts): with
+    // Puissant Ability or Affinity with Ability for the same rune, it is one Virtue twice ("Puissant (Rune)",
+    // HMRE line 6185). Those two may be taken again for another Ability, so `seen` lets them repeat.
+    const rune = RUNE_ART_VIRTUES.includes(def.id) && v.cv.param ? runeByName(v.cv.param) : undefined;
+    const onRune = rune ? `${def.id === 'puissant-art' ? 'puissant-ability' : 'affinity-with-ability'}|${rune.id}` : ['puissant-ability', 'affinity-with-ability'].includes(def.id) && RUNE_IDS.includes(v.cv.param ?? '') ? key : undefined;
+    if (onRune) runeTwice.set(onRune, [...(runeTwice.get(onRune) ?? []), v.name]);
     if (!def.sizes.includes(v.cv.size) && !v.cv.free && !(v.cv.size === 'Minor' && secondDivination(c, def.id, v.cv.uid))) add({ id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name} is normally ${def.sizes.join(' or ')}, taken as ${v.cv.size}.` });
     const spec = paramSpecFor(c, def.id, def.param);
     if (spec && !spec.optional && !v.cv.param) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name}: choose the ${spec.label}.` });
     // a vitki's Affinity with Art or Puissant Art names a rune: an Art is no use to rune magic (HMRE line 6148)
     else if (spec !== def.param && v.cv.param && !spec?.options?.includes(v.cv.param)) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${v.name}: a vitki takes it for a rune; choose the Rune.` });
+    // and only a vitki: for anyone else, a rune is no Art
+    else if (spec === def.param && rune) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${v.name}: only a vitki takes it for a rune; choose the Art.` });
     for (const p of vfProblems(d, data, def, v.cv)) add({ id: p.id, code: p.code, vf: v.cv.uid, other: p.other, needIndex: p.needIndex, severity: p.severity, step: 'virtues', message: p.message, ref: p.ref, fix: p.fix });
     // a Virtue or Flaw about an Ability the character cannot learn (Puissant Heartbeast outside House Bjornaer), unless it is what gives the Ability
     if (def.param?.kind === 'ability' && !def.param.multiple && v.cv.param && !def.effects?.some((e) => e.type === 'grantAbility' || e.type === 'abilityAccess')) {
@@ -316,6 +325,7 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
       if (base !== undefined && base > -3) add({ id: `poorchar-${v.cv.uid}`, code: 'poorchar', vf: v.cv.uid, other: v.cv.param, severity: 'error', step: 'characteristics', message: `Poor ${CHAR_NAMES[v.cv.param as keyof typeof CHAR_NAMES]} requires a purchased score of –3 or lower (have ${base}).`, ref: 'DE p.141' });
     }
   }
+  for (const [key, names] of runeTwice) if (names.length > 1) add({ id: `dup-${key}`, code: 'dup', other: key, severity: 'error', step: 'virtues', message: `${names.join(' and ')} are one Virtue for one rune, taken twice.`, ref: 'Hedge Magic, Vitkir' });
   for (const [key, count] of seen) {
     if (count > 1) {
       const def = data.vfById.get(key.split('|')[0]);
