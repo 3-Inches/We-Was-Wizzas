@@ -46,7 +46,7 @@ const LIMITS = {
  * none may grow: split one before adding to it (principle 12), rather than squeezing lines out of it to fit.
  * A number may be lowered when its file shrinks. */
 const BIG_FILES: Record<string, number> = {
-  'src/engine/character/derive.ts': 895,
+  'src/engine/character/derive.ts': 882,
   'src/engine/covenant.ts': 1042,
   'src/engine/holy.ts': 877,
   'src/engine/projects.ts': 913,

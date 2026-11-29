@@ -21,6 +21,7 @@ import type { PowerKind } from '../../data';
 import { FAERIE_SOCIAL } from './faerieCharacter';
 import { RUNE_IDS } from '../../data/hedgeVitkir';
 import { vitkiAbilities } from '../vitkir';
+import { paramSpecFor } from './effects';
 
 export type Severity = 'error' | 'warning' | 'info';
 export type Step = 'basics' | 'house' | 'virtues' | 'characteristics' | 'abilities' | 'arts' | 'spells' | 'personality' | 'equipment' | 'sheet';
@@ -281,7 +282,10 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
     const key = `${def.id}|${v.cv.param ?? ''}`;
     seen.set(key, (seen.get(key) ?? 0) + 1);
     if (!def.sizes.includes(v.cv.size) && !v.cv.free && !(v.cv.size === 'Minor' && secondDivination(c, def.id, v.cv.uid))) add({ id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name} is normally ${def.sizes.join(' or ')}, taken as ${v.cv.size}.` });
-    if (def.param && !def.param.optional && !v.cv.param) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name}: choose the ${def.param.label}.` });
+    const spec = paramSpecFor(c, def.id, def.param);
+    if (spec && !spec.optional && !v.cv.param) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name}: choose the ${spec.label}.` });
+    // a vitki's Affinity with Art or Puissant Art names a rune: an Art is no use to rune magic (HMRE line 6148)
+    else if (spec !== def.param && v.cv.param && !spec?.options?.includes(v.cv.param)) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${v.name}: a vitki takes it for a rune; choose the Rune.` });
     for (const p of vfProblems(d, data, def, v.cv)) add({ id: p.id, code: p.code, vf: v.cv.uid, other: p.other, needIndex: p.needIndex, severity: p.severity, step: 'virtues', message: p.message, ref: p.ref, fix: p.fix });
     // a Virtue or Flaw about an Ability the character cannot learn (Puissant Heartbeast outside House Bjornaer), unless it is what gives the Ability
     if (def.param?.kind === 'ability' && !def.param.multiple && v.cv.param && !def.effects?.some((e) => e.type === 'grantAbility' || e.type === 'abilityAccess')) {
