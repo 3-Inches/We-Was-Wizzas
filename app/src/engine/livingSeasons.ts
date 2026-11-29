@@ -8,6 +8,7 @@ import type { DerivedCharacter } from './character/derive';
 import { DEVOTION_DEFAULTS, devotionExposure, devotionPlan, devotionSeason, devotionTitle, devotionWorks } from './devotion';
 import { isFolkWitch } from './folkWitch';
 import { kitchenChosen } from './kitchenWork';
+import { charmChosen } from './learnedWork';
 import { refiningChosen } from './refiningWork';
 import { gruagachChosen } from './gruagachWork';
 import { vitkiChosen } from './vitkiWork';
@@ -39,6 +40,8 @@ const hasSolomon = (cov: Covenant | undefined) => !!cov?.library.some((b) => b.t
 
 // in the order the season in full draws the cards (seasonCards.ts): hedge magic's, holy work, devotion, a mason's
 export const TRADITION_SEASONS: TraditionSeason[] = [
+  // a learned magician's season of charms: the charm under way, else the first of the book's they would gain on (learnedWork.ts)
+  { card: 'hedge', titled: /^Learned magic: /, choose: (c, d, _cov, aura) => charmChosen(c, d, aura) },
   // a season in the kitchen: the work the card opens on, the first she can do with the vis to hand
   { card: 'hedge', titled: /^Witch's kitchen: /, choose: (c, d, cov, aura, year, season) => (isFolkWitch(c) ? kitchenChosen(c, d, cov, aura, year, season) : undefined) },
   // a season of Refining: a longevity potion for themselves, else vis drawn from a magical aura (refiningWork.ts, CLOCK_WORKS)

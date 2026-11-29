@@ -273,3 +273,50 @@ describe('a living vitki invents rune scripts on the clock', () => {
     expect(runed(x.characters[0])).toHaveLength(1);
   });
 });
+
+/**
+ * A learned magician (HMRE, Learned Magicians) with Tueor and Salutem, nobody's to play. With Int 3 and
+ * Artes Liberales 2 in a Magic aura of 3, a Lab Total of 24, times five against the book's first charm of
+ * the pair, of level 15 (HMRE line 4559: "a learned magician may multiply his Lab Total by five"): invented
+ * in a season. With `slow`, Int 0, no Artes Liberales and no aura: a Lab Total of 4, 20 − 15 = 5 a season.
+ */
+function learned(slow = false) {
+  const c = newCharacter('companion', 's1');
+  c.name = 'Aldo';
+  c.age = 30;
+  c.characteristics = { Int: slow ? 0 : 3, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  ensureAbility(c, 'tueor', { apprenticeship: slow ? 5 : 75 }); // 1, or 5
+  ensureAbility(c, 'salutem', { apprenticeship: slow ? 6 : 75 }); // 3, or 11, raised as an Art
+  if (!slow) ensureAbility(c, 'artes-liberales', { apprenticeship: 15 }); // 2
+  const st = livingSaga(c);
+  st.covenants[0].aura = slow ? 0 : 3;
+  return st;
+}
+const charmed = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith('Learned magic: '));
+const SEMITA = 'Charm of Protection Against the Attacks of Semita Errabunda';
+
+describe('a living learned magician invents charms on the clock', () => {
+  it('the first of the book’s charms of their Arts, invented in a season: the charm on the sheet, told; no amulet', () => {
+    const { state } = advanceSeason(learned(), data, opts(5));
+    const [m] = state.characters;
+    expect(charmed(m).map((e) => e.summary)).toEqual([`Learned magic: inventing ${SEMITA}`]);
+    expect(m.learned?.charms?.map((x) => [x.name, x.level])).toEqual([[SEMITA, 15]]);
+    expect(m.learned?.inventing).toBeUndefined();
+    expect(m.items).toEqual([]);
+    expect((state.saga.tribunalNews ?? []).map((n) => n.text)).toContain(`Aldo finished inventing the charm ${SEMITA}.`);
+  });
+
+  it('a charm that takes longer is begun, carried on a season a year until it is done, then the next they do not know', () => {
+    let x = advanceSeason(learned(true), data, opts(5)).state;
+    // 5 a season toward 15
+    expect(x.characters[0].learned?.inventing).toMatchObject({ charm: { name: SEMITA }, progress: 5, seasons: 1 });
+    for (let i = 0; i < 12; i++) x = advanceSeason(x, data, opts(5)).state;
+    const [m] = x.characters;
+    const log = charmed(m).map((e) => e.summary);
+    // the seasons between raise the Lab Total, so how many it takes is the clock's; each is one a year
+    expect(log).toHaveLength(4);
+    expect(log.slice(0, 2)).toEqual([`Learned magic: inventing ${SEMITA}`, `Learned magic: inventing ${SEMITA}`]);
+    expect(m.learned?.charms?.[0]?.name).toBe(SEMITA);
+    expect(new Set(m.learned?.charms?.map((c) => c.name)).size).toBe(m.learned?.charms?.length);
+  });
+});

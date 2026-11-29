@@ -11,8 +11,8 @@ import { LEARNED_CHARMS } from '../../data/learnedCharms';
 import { learnedArtName, type LearnedArts } from '../../data/hedgeLearned';
 import { describeStress, simpleDie, stressDie } from '../../engine/dice';
 import {
-  INTERVENTION_BOONS, INTERVENTION_PUNISHMENTS, amuletCharges, amuletItem, canCast, castingScore, charmBotchDice, charmDivisor, charmLanguage, charmOutcome, chartaTime, chartaWorks, entreatRealms,
-  entreatTotal, entreatyBotchDice, formularySearch, horoscopeRoll, interventionAvoid, interventionFollows, inventGain, inventSeason, learnFromTeacher, learnedAura, learnedLabTotal, naturalMagicianOffset, readingCharm,
+  INTERVENTION_BOONS, INTERVENTION_PUNISHMENTS, canCast, castingScore, charmBotchDice, charmDivisor, charmLanguage, charmOutcome, chartaTime, chartaWorks, entreatRealms,
+  entreatTotal, entreatyBotchDice, formularySearch, horoscopeRoll, interventionAvoid, interventionFollows, inventGain, learnFromTeacher, learnedAura, learnedLabTotal, readingCharm,
   type Horoscope,
 } from '../../engine/learnedMagic';
 import type { AuraState, Realm } from '../../engine/magic';
@@ -20,8 +20,9 @@ import type { Character, LearnedCharm } from '../../engine/types';
 import { warpingScoreFromPoints } from '../../engine/xp';
 import { Card, Field, Stepper, Total, signed } from '../kit';
 import type { CharEditor } from '../character/useChar';
-import { amuletTold, charmTold } from '../../engine/seasonTold';
+import { charmTold } from '../../engine/seasonTold';
 import { useSeasonWork } from '../seasonWork';
+import { AMULET_DEFAULTS, amuletPlan, amuletSeasonWork, amuletTitle, charmLabTotal, inventSeasonWork, inventTitle, learnedExposure, type AmuletChoice } from '../../engine/learnedWork';
 import { R } from '../routes';
 import { CharmDesigner, artPairs, hasLearnedMagic } from '../character/LearnedCard';
 import { elementalArts, elementalTraits } from '../../engine/elementalMagic';
@@ -404,30 +405,22 @@ function ChartaCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pair
   );
 }
 
-const TECHNIQUE_ID: Record<string, string> = { Tu: 'tueor', Su: 'succurro', Vu: 'vulnero' };
-
 function AmuletCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pairs: LearnedArts[] }) {
   const { c, d } = ed;
   const [effect, setEffect] = useState<LearnedCharm | undefined>();
-  const [horoscope, setHoroscope] = useState<Horoscope>('nativity');
-  const [other, setOther] = useState(0);
-  const [bearer, setBearer] = useState('');
+  const [horoscope, setHoroscope] = useState<Horoscope>(AMULET_DEFAULTS.horoscope);
+  const [other, setOther] = useState(AMULET_DEFAULTS.other);
+  const [bearer, setBearer] = useState(AMULET_DEFAULTS.bearer);
   const [lines, setLines] = useState<string[]>([]);
   const ent = useEntreaty(ed, aura);
   const s = useSeasonWork(ed);
   if (!c || !d) return null;
-  const tf = (effect?.tf ?? pairs[0]) as LearnedArts;
-  const natural = naturalMagicianOffset(c, d, aura, ent.offset);
-  const lt = learnedLabTotal(c, d, tf, aura, { kind: 'amulet', horoscope, target: effect?.target, other, offset: ent.offset + natural });
-  const charges = effect ? amuletCharges(lt.total, effect.level) : 0;
+  const k: AmuletChoice = { effect, horoscope, other, bearer, offset: ent.offset };
+  const p = amuletPlan(c, d, aura, k, pairs);
+  const { natural, lt, charges } = p;
   const make = () => {
     if (!effect || !charges) return;
-    const name = `Amulet: ${effect.name}${bearer.trim() ? ` (for ${bearer.trim()})` : ''}`;
-    const text = `${name}: Lab Total ${lt.total} against level ${effect.level}, ${charges} charge${charges === 1 ? '' : 's'}.`;
-    const out = s.work(`Learned magic: ${name}`, TECHNIQUE_ID[effect.tf.slice(0, 2)], (x) => {
-      x.items.push(amuletItem(name, effect, charges, x.id));
-      return { lines: [text, 'The amulet is on the sheet’s items.'], told: amuletTold(effect.name, bearer.trim() || undefined), made: 'an amulet' };
-    });
+    const out = s.work(amuletTitle(p), learnedExposure(effect.tf), amuletSeasonWork(k, p));
     ent.reset();
     setLines(out);
   };
@@ -452,7 +445,7 @@ function AmuletCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pair
       {lt.notes.map((n) => (
         <p key={n} className="small warn-text">{n}</p>
       ))}
-      <button onClick={make} disabled={!effect || !charges || s.busy || lt.notes.some((n) => /makes no|need/.test(n))} title={s.busy ? `${s.season} ${s.year} is already spent` : undefined}>
+      <button onClick={make} disabled={!p.can || s.busy} title={s.busy ? `${s.season} ${s.year} is already spent` : undefined}>
         Make the amulet (a season)
       </button>
       {s.busy && <span className="small muted"> {s.season} {s.year} is already spent.</span>}
@@ -471,17 +464,10 @@ function CharmSeasonCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState;
   const s = useSeasonWork(ed);
   if (!c || !d) return null;
   const inv = c.learned?.inventing;
-  const tf = (inv?.charm.tf ?? pairs[0]) as LearnedArts;
-  const lt = learnedLabTotal(c, d, tf, aura, { kind: 'charm', similar });
+  const { tf, lt } = charmLabTotal(c, d, aura, pairs, similar);
   const cap = learnFromTeacher(teacherLt);
   const levels = lessons.reduce((t, x) => t + x.level, 0);
-  const work = () =>
-    setLines(
-      s.work(`Learned magic: inventing ${inv?.charm.name ?? 'a charm'}`, TECHNIQUE_ID[tf.slice(0, 2)], (x) => {
-        const msg = inventSeason(x, lt.total);
-        return { lines: [msg], told: charmTold({ work: 'invent', charm: inv?.charm.name ?? 'a charm', done: !x.learned?.inventing }), made: x.learned?.inventing ? undefined : `the charm ${inv?.charm.name ?? ''}`.trim() };
-      }),
-    );
+  const work = () => setLines(s.work(inventTitle(inv?.charm), learnedExposure(tf), inventSeasonWork(lt.total)));
   const learn = () => {
     setLines(
       s.work('Learned magic: charms from a teacher', undefined, (x) => {
