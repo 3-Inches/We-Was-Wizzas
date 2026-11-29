@@ -16,7 +16,16 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-No batch is open. The lead writes the next from Found.
+### Batch H. The living covenants' people work their tradition's seasons
+
+Batch E's item 2, *Decided by the owner* (`owner.md`, Decided): a living covenant's people work their own tradition's seasons, told in the Tribunal's news. The finding it comes from is the first in Found below; it leaves Found with this batch. *Mechanical*: the decision is made, and the work is to move code, not to design. L: if it runs past a session, finish the devotion search and as many traditions as hold, and write the rest here as the next batch.
+
+1. **The devotion search, in the engine and on the clock.** `DevotionSeasonsCard.tsx` works its season in the card's callbacks. Move that work into an engine function (beside the Ars Notoria's rules in `src/engine/holy.ts`) that the card calls and the clock calls for a living person who has the Virtue, in `runStanding` or `runExtraSeason` (`src/engine/time.ts` lines 116 and 130). Tell it in the Tribunal's news through `seasonTold.ts`. The owner's saga reaches this one: its 11 devotees must log the search on the clock (`QA_LIVING=all QA_OPTIONAL=all npm run qa:saga`, then count).
+2. **The hedge traditions' seasons, the same way.** `FolkWitchPart`, `GruagachPart`, `VitkirPart`, `HedgePart` and `ElementalPart` each work a season in the card. Move each into its tradition's engine module and call it from the card and the clock. `livingReactions.ts` already shares the cards' formulas for the Witch Moon, Nátt-thel and the Calling, but writes the Witch Moon's month a second time beside `WitchMoonCard`: share that too. The owner's saga has no living hedge wizard (its "hedge wizards" are ex-Miscellanea magi), so test each with a living person of the tradition built in the test.
+3. **The holy and the mason's seasons.** `HolyWorksCard` and `MasonSeasonCard`, the same way.
+4. **One test holds it.** As `src/ui/pages/unlogEverySeason.test.tsx` presses every card, a test runs every season card's kind (`seasonCards`) through the clock for a living person who may work it, and finds the season logged and told. A card added later then fails the test until the clock can work it. Unlog of a clock season must still put everyone back (`src/engine/unlogEverySeason.test.ts`).
+
+Big files it touches: check `BIG_FILES` in `src/quality.test.ts` before adding to `time.ts` or a Part, and split first.
 
 ## Found
 
