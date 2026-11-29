@@ -16,9 +16,12 @@ import type { Character, Covenant, StandingActivity } from './types';
 import { canUnlog, unlogSeason } from './unlog';
 import { differences, sagaFixtures } from './testing/unlogCheck';
 import { isTrade, newWorkshop } from './workshop';
+import { TRADITION_SEASONS } from './livingSeasons';
 import { bestLesson, giveLesson } from './teaching';
 
 const data = buildGameData();
+/** The seasons of a tradition the living reach on the practice sagas and the test saga (livingSeasons.ts). */
+const LIVING_REACHED = ['Devotion: the search for the Book of Solomon'];
 
 /** Each standing activity a character could be set to, filled in from what they have (a workshop for one with a trade). */
 function activities(c: Character, cov: Covenant | undefined): StandingActivity[] {
@@ -66,6 +69,37 @@ function check(name: string, st: SagaState): { problems: string[]; seasons: Set<
       }
       problems.push(...differences(before, { c, covenants: x.covenants }).map((p) => `${what}: ${p}`));
     }
+  }
+  return { problems, seasons };
+}
+
+/**
+ * Each of the people, as one of a living covenant's (whom nobody plays): the season of their tradition the clock
+ * works for them (livingSeasons.ts), unlogged. Returns the titles of the tradition seasons reached.
+ */
+function checkLiving(name: string, st: SagaState): { problems: string[]; seasons: Set<string> } {
+  const problems: string[] = [];
+  const seasons = new Set<string>();
+  const { currentYear: year, currentSeason: season } = st.saga;
+  for (const c0 of st.characters.filter((c) => c.creation.finalized && !c.wounds.dead && !c.creature)) {
+    const x: SagaState = structuredClone(st);
+    const c = x.characters.find((y) => y.id === c0.id)!;
+    const cov = covenantOf(c, x.covenants);
+    if (!cov) continue;
+    cov.living = { book: 'gotf', key: 'test', tribunal: 'rhine', addedYear: year } as NonNullable<Covenant['living']>;
+    c.standing = { kind: 'auto' };
+    c.seasonLog = c.seasonLog.filter((e) => e.year !== year || !TRADITION_SEASONS.some((t) => t.titled.test(e.summary)));
+    const before = structuredClone({ c, covenants: x.covenants });
+    runStanding(c, deriveCharacter(c, data, x.saga.houseRules), characterContext(c, x.covenants, data), cov, data, year, season, seeded(7), x.characters);
+    const logged = c.seasonLog.filter((e) => !before.c.seasonLog.some((b) => b.uid === e.uid) && TRADITION_SEASONS.some((t) => t.titled.test(e.summary)));
+    const what = `${name}: ${c.name} (${c.type}), living`;
+    for (const e of logged) seasons.add(e.summary);
+    if (!logged.length || logged.some((e) => !canUnlog(e).ok)) continue;
+    for (const e of [...logged].reverse()) {
+      const r = unlogSeason(c, e.uid, x.covenants);
+      if (!r.ok) problems.push(`${what}: Unlog refused (${r.why})`);
+    }
+    problems.push(...differences(before, { c, covenants: x.covenants }).map((p) => `${what}: ${p}`));
   }
   return { problems, seasons };
 }
@@ -118,6 +152,19 @@ describe('every season the clock logs, unlogged, leaves the character and covena
     // the kinds of season reached, so a change that stops reaching one is noticed
     for (const k of ['exposure: exposure', 'practice: practice', 'vis: study-vis', 'read: study-book', 'lab: other', 'worship: worship', 'taught: taught', 'write: write-book', 'work: work'])
       expect([...seasons], k).toContain(k);
+  }, 120000);
+
+  it('each season of a tradition the clock works for one of the living, unlogged, leaves them as they were', () => {
+    const problems: string[] = [];
+    const seasons = new Set<string>();
+    for (const [name, st] of sagas) {
+      const r = checkLiving(name, st);
+      problems.push(...r.problems);
+      r.seasons.forEach((k) => seasons.add(k));
+    }
+    expect(problems.slice(0, 30)).toEqual([]);
+    // the tradition seasons reached, so a change that stops reaching one is noticed
+    for (const k of LIVING_REACHED) expect([...seasons], k).toContain(k);
   }, 120000);
 
   // an Initiation and After a story are pressed on their cards: src/ui/pages/unlogEverySeason.test.tsx

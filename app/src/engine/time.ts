@@ -42,6 +42,7 @@ import { oweSeasonEndRolls } from './seasonRolls';
 import { seasonWarping } from './warping';
 import { twilightYear } from './livingTwilight';
 import { livingSeasonEnd } from './livingReactions';
+import { livingSeasonNews, livingTraditionSeason } from './livingSeasons';
 import { uid } from '../util/id';
 import { bestLesson, bindFamiliarSheets, giveLesson } from './teaching';
 import { cannotHelp, helpValue, maxHelpers, type LabHelper } from './labHelp';
@@ -114,6 +115,11 @@ function mightNote(d: DerivedCharacter, xp: number): string {
 
 /** Log and apply a season of a character's standing activity. Returns what happened. */
 export function runStanding(c: Character, d: DerivedCharacter, ctx: CharacterContext, cov: Covenant | undefined, data: GameData, year: number, season: Season, rng: Rng, chars?: Character[]): string[] {
+  // a living covenant's people work their tradition's season, one a year (livingSeasons.ts)
+  if ((c.standing?.kind ?? 'auto') === 'auto' || c.standing?.kind === 'priorities') {
+    const t = livingTraditionSeason(c, d, cov, year, season);
+    if (t) return t;
+  }
   const s = resolveStanding(c, d, year);
   // left to the clock, a free season goes to the covenant's best book or teacher when it teaches more than the usual practice, or a magus's lab Exposure with no project
   if ((c.standing?.kind ?? 'auto') === 'auto' && !c.creature && (s.kind === 'practice' || (s.kind === 'lab' && !s.projectUid))) {
@@ -577,6 +583,9 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
     }
     for (const t of out) lines.push({ who: c.name || 'Unnamed', kind: 'season', text: t, tribunal });
   }
+  // the tradition seasons the living worked, told in the Tribunal's news
+  const worked = state.characters.flatMap((c) => (tribunalOf(c) ? livingSeasonNews(c, tribunalOf(c) === 'wanderers' ? undefined : tribunalOf(c), year, season) : []));
+  if (worked.length) saga.tribunalNews = [...worked, ...(saga.tribunalNews ?? [])];
   if (houseGathering && living.covenants.size)
     saga.tribunalNews = [
       { uid: uid(), year, season, kind: 'gathering', text: `${houseGathering.name} meets at ${houseGathering.at} this ${season}: the followers of ${houseGathering.house.replace(/^./, (x) => x.toUpperCase())} gather there, and its living magi spend the season at it.` },
@@ -675,7 +684,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
     // the rolls this season's work left (a curse woven, a ring first recited, a search): made in Resolve
     oweSeasonEndRolls(c, year, season);
     // a living covenant's people roll what their Warping owes (Twilight, the Witch Moon, Nátt-thel, a Calling): nobody plays them to settle it in Resolve
-    const lr = tribunalOf(c) ? livingSeasonEnd(c, derive, ctxOf(c).aura.strength, tribunalOf(c) === 'wanderers' ? undefined : tribunalOf(c), year, season, rng) : undefined;
+    const lr = tribunalOf(c) ? livingSeasonEnd(c, derive, ctxOf(c).aura.strength, tribunalOf(c) === 'wanderers' ? undefined : tribunalOf(c), year, season, rng, state.covenants.find((x) => x.id === tribunalOf(c))) : undefined;
     for (const t of lr?.lines ?? []) lines.push({ who: c.name || 'Unnamed', kind: 'warping', text: t, tribunal: tribunalOf(c) });
     if (lr?.news.length) saga.tribunalNews = [...lr.news, ...(saga.tribunalNews ?? [])];
     c.fatigueLost = 0;

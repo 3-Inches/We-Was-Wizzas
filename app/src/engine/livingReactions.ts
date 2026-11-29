@@ -5,11 +5,12 @@
 // same rolls, and tells each in the Tribunal's news (owner.md, Decided).
 
 import type { DerivedCharacter } from './character/derive';
-import { stressDie, simpleDie, type Rng } from './dice';
+import { describeStress, stressDie, simpleDie, type Rng } from './dice';
 import { callingResolveEase, faerieRank } from './faerieWizardry';
 import { witchMoonEnds, witchMoonOutcome } from './folkWitch';
 import { settle } from './seasonPlan';
-import type { Character, Season, TribunalNews } from './types';
+import { isSeasonRoll, noteSeasonRoll, rollSeasonRoll, seasonRollBotchDice, seasonRollEntry, solomonCopy } from './seasonRolls';
+import type { Character, Covenant, Season, TribunalNews } from './types';
 import { nattThelAvoid, nattThelDuration } from './vitkir';
 import { warpingScoreFromPoints } from './xp';
 import { uid } from '../util/id';
@@ -20,11 +21,32 @@ export interface LivingReactions {
   news: TribunalNews[];
 }
 
-/** Roll every reaction the character owes but Twilight (livingTwilight.ts rolls that). Changes `c`. */
-export function livingReactions(c: Character, derive: (c: Character) => DerivedCharacter, covenantId: string | undefined, year: number, season: Season, rng: Rng): LivingReactions {
+/**
+ * Roll every reaction the character owes but Twilight (livingTwilight.ts rolls that), and first the rolls
+ * their season's work left (a curse woven, a ring first recited, a search), as Resolve rolls them. Changes
+ * `c`, and `cov`'s library when a search finds the Book of Solomon.
+ */
+export function livingReactions(c: Character, derive: (c: Character) => DerivedCharacter, covenantId: string | undefined, year: number, season: Season, rng: Rng, cov?: Covenant): LivingReactions {
   const out: LivingReactions = { lines: [], news: [] };
   const who = c.name || 'The character';
   const tell = (text: string) => out.news.push({ uid: uid(), year, season, kind: 'event', covenantId, characterId: c.id, text });
+
+  // the season's work's own rolls, each kept beside its season's work (seasonRolls.ts); a curse's botch
+  // may bring the Witch Moon, rolled below
+  for (let o = c.owed?.find((x) => isSeasonRoll(x.kind)); o; o = c.owed?.find((x) => isSeasonRoll(x.kind))) {
+    const kind = o.kind as Parameters<typeof rollSeasonRoll>[1];
+    const entryUid = seasonRollEntry(c, kind);
+    const learned = c.holy?.notoria?.learned ?? 0;
+    const r = stressDie(seasonRollBotchDice(c, kind), rng);
+    const res = rollSeasonRoll(c, kind, { value: r.value, zero: r.zero, botches: r.botches, text: describeStress(r) });
+    noteSeasonRoll(c, kind, entryUid, res.lines);
+    settle(c, o.uid);
+    out.lines.push(...res.lines.map((l) => `${who}: ${l}`));
+    if (res.found) {
+      if (cov) cov.library.push(solomonCopy(c.id));
+      tell(`${who} found a copy of the Book of Solomon${cov ? `, and brought it to ${cov.name || 'the covenant'}’s library` : ''} (Realms of Power: The Divine, Ars Notoria).`);
+    } else if ((c.holy?.notoria?.learned ?? 0) > learned) tell(`${who} first recited a ring of Solomon, and it answered (Realms of Power: The Divine, Ars Notoria).`);
+  }
 
   // the Witch Moon: Stamina − Warping Score + stress die against 6 at each month's end, three in a season;
   // each month it goes on adds a Warping Point, and one more for each botch
@@ -86,8 +108,8 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
 }
 
 /** What a living covenant's person's Warping owes this season, rolled: Twilight for a magus, else their tradition's reaction. */
-export function livingSeasonEnd(c: Character, derive: (c: Character) => DerivedCharacter, aura: number, covenantId: string | undefined, year: number, season: Season, rng: Rng): LivingReactions {
+export function livingSeasonEnd(c: Character, derive: (c: Character) => DerivedCharacter, aura: number, covenantId: string | undefined, year: number, season: Season, rng: Rng, cov?: Covenant): LivingReactions {
   const tw = livingTwilight(c, derive, aura, covenantId, year, season, rng);
-  const r = livingReactions(c, derive, covenantId, year, season, rng);
+  const r = livingReactions(c, derive, covenantId, year, season, rng, cov);
   return { lines: [...tw.lines, ...r.lines], news: [...r.news, ...tw.news] };
 }

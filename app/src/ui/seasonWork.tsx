@@ -1,39 +1,18 @@
-// A season's work done from a card: logged on the character with the experience it brings, its vis taken
-// from the purse or the covenant's stores (or put there), and what it left owed in Resolve, as one change that Undo and Unlog take back.
+// A season's work done from a card: logged by the engine's workSeason (src/engine/seasonWork.ts), which the
+// clock calls too for a living covenant's people, and saved as one change that Undo and Unlog take back.
 // The hedge traditions', the holy and the mason's season cards use it, on the Seasons page, in a character's season in full.
 
 import { useState } from 'react';
 import { ART_NAMES, type Art } from '../data';
-import { applySeason, newSeasonEntry } from '../engine/longterm';
+import { workSeason, type SeasonWorkFn } from '../engine/seasonWork';
 import { seasonBusy } from '../engine/time';
-import { begunUndo, owedUndo, recordsUndo, visUndo } from '../engine/unlog';
 import { artsText, fullerPlace, visInPlaces, visShortText, type VisPlace } from '../engine/vis';
-import type { Character, Covenant, SeasonUndo } from '../engine/types';
+import type { Character, Covenant } from '../engine/types';
 import { useStore } from '../store/store';
 import type { CharEditor } from './character/useChar';
 import { Field } from './kit';
 
-/** The season's work done: what it did, and how the Chronicle tells it. */
-export interface SeasonWorkDone {
-  /** what the season did, in lines, kept in the season log */
-  lines: string[];
-  /**
-   * how the Chronicle tells the season, from what this season's work did: a phrase after the character's
-   * name, such as "brewed four doses of a Healing potion in the kitchen" (engine/seasonTold.ts)
-   */
-  told: string;
-  refused?: undefined;
-  /** what the season made that stays on the sheet (a potion, a tattoo): the season can then not be unlogged */
-  made?: string;
-  /** experience the season gives besides its Exposure (`ability:<uid>` → points), and how to say it */
-  gains?: Record<string, number>;
-  gainText?: string;
-  /** what else Unlog must put back (a great building's progress) */
-  undo?: SeasonUndo;
-}
-
-/** What the work returns: done, or refused (why it cannot be done: nothing is changed or logged). */
-export type SeasonWorkResult = SeasonWorkDone | { refused: string; lines?: string[] };
+export type { SeasonWorkDone, SeasonWorkResult } from '../engine/seasonWork';
 
 /** A season's work for the character being edited: this season, whether it is spent, their covenant, and the work itself. */
 export function useSeasonWork(ed: CharEditor) {
@@ -48,27 +27,13 @@ export function useSeasonWork(ed: CharEditor) {
    * it is given the season log entry's uid. The season is logged with 2 experience points of Exposure
    * in `ability` (an Ability id), and with what Unlog needs. Returns the lines to show.
    */
-  const work = (title: string, ability: string | undefined, fn: (x: Character, cov: Covenant | undefined, entryUid: string) => SeasonWorkResult): string[] => {
+  const work = (title: string, ability: string | undefined, fn: SeasonWorkFn): string[] => {
     if (!c || !saga) return [];
     if (seasonBusy(c, year, season)) return [`${season} ${year} is already spent.`];
-    const x = structuredClone(c);
-    const k = cov ? structuredClone(cov) : undefined;
-    const ab = ability ? x.abilities.find((a) => a.abilityId === ability) : undefined;
-    const e = newSeasonEntry(year, season, 'other', title, ab ? { [`ability:${ab.uid}`]: 2 } : {});
-    const r = fn(x, k, e.uid);
-    if (r.refused !== undefined) return [r.refused];
-    const lines = r.lines.filter(Boolean);
-    if (r.gains) for (const [k, v] of Object.entries(r.gains)) e.gains[k] = (e.gains[k] ?? 0) + v;
-    e.notes = lines.join(' ');
-    e.told = r.told;
-    const u = { ...visUndo(c, x, cov, k), ...owedUndo(c, x), ...recordsUndo(c, x), ...begunUndo(c, x), ...r.undo, ...(r.made ? { final: `This season made ${r.made}, which is on the sheet, so the season stays logged (remove what it made by hand if it must go).` } : {}) };
-    if (Object.keys(u).length) e.undo = u;
-    applySeason(x, e, 1);
-    x.seasonLog.push(e);
-    putSagaState({ saga, characters: [x], covenants: k ? [k] : [] });
-    const abName = ab ? d?.abilities.find((a) => a.uid === ab.uid)?.name : undefined;
-    const said = [abName ? `+2 experience in ${abName}` : '', r.gainText ?? ''].filter(Boolean).join(', ');
-    return [...lines, `${season} ${year} logged${said ? `, ${said}` : ''}.`];
+    const r = workSeason(c, cov, d, year, season, title, ability, fn);
+    if ('refused' in r) return [r.refused];
+    putSagaState({ saga, characters: [r.character], covenants: r.covenant ? [r.covenant] : [] });
+    return r.lines;
   };
   return { year, season, busy, cov, work };
 }
