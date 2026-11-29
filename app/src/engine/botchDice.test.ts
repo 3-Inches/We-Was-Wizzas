@@ -11,7 +11,7 @@ import { witchBotchDice } from './folkWitch';
 import { gruagachBotchDice } from './gruagach';
 import { godsAidTotal, miracleTotal } from './holy';
 import { charmBotchDice, entreatyBotchDice, learnedAura } from './learnedMagic';
-import { auraModifier, type AuraState } from './magic';
+import { auraModifier, castingBotchDice, rollBotchDice, type AuraState } from './magic';
 import { botchDiceOf } from './dice';
 import { visForStudy, visStudyBotchDice } from './longterm';
 import { DEFAULT_HOUSE_RULES } from './types';
@@ -114,5 +114,39 @@ describe('studying from vis (DE line 16215)', () => {
   it('a die for each pawn studied: Creo 12 takes three pawns, and three dice', () => {
     expect(visStudyBotchDice(visForStudy(12))).toBe(3);
     expect(visStudyBotchDice(visForStudy(0))).toBe(1);
+  });
+});
+
+// Batch G, item 6: the Magic tab's and the Dice page's counts, which the cards made themselves
+describe('a spell cast from the sheet (DE, Sources of Botch Dice)', () => {
+  it('a die a pawn of vis, and twice for Infernal vis (DE line 17827)', () => {
+    expect(castingBotchDice({ extra: 0, visPawns: 4 })).toBe(5);
+    expect(castingBotchDice({ extra: 0, visPawns: 4, infernalVis: true })).toBe(9);
+    // Infernal vis with no pawns spent adds nothing
+    expect(castingBotchDice({ extra: 2, infernalVis: true })).toBe(3);
+  });
+  it('Mythic Stamina takes one die off, and the golden cord and Mastery theirs first', () => {
+    expect(castingBotchDice({ extra: 0, visPawns: 4, mythic: 1 })).toBe(4);
+    expect(castingBotchDice({ extra: 3, golden: 2, mastery: 1, mythic: 1 })).toBe(0);
+    // "reduce the number of dice by one": one die becomes none
+    expect(castingBotchDice({ extra: 0, mythic: 1 })).toBe(0);
+  });
+  it('Unpredictable Magic: "you must always roll at least one botch die", even with Mastery', () => {
+    expect(castingBotchDice({ extra: 0, mastery: 3 })).toBe(0);
+    expect(castingBotchDice({ extra: 0, mastery: 3, unpredictable: true })).toBe(1);
+    expect(castingBotchDice({ extra: 0, mythic: 1, unpredictable: true })).toBe(1);
+    // and it adds no die where there are more
+    expect(castingBotchDice({ extra: 0, visPawns: 2, unpredictable: true })).toBe(3);
+  });
+});
+
+describe('a roll on the Dice page', () => {
+  it('Mythic (Characteristic) takes one die off, to none at least; a negative Sympathy Trait adds its size', () => {
+    expect(rollBotchDice(1, 0, 0)).toBe(1);
+    expect(rollBotchDice(1, 1, 0)).toBe(0);
+    expect(rollBotchDice(0, 1, 0)).toBe(0);
+    // Iron −3: "at least three additional botch dice", which Mythic Stamina does not take off
+    expect(rollBotchDice(1, 0, 3)).toBe(4);
+    expect(rollBotchDice(1, 1, 3)).toBe(3);
   });
 });
