@@ -45,6 +45,10 @@ def cases(commit):
 
 
 def main():
+    # a session's clone is shallow (50 commits): the early merges are missing, and the table loses its rows
+    if git('rev-parse', '--is-shallow-repository').strip() == 'true':
+        print('The clone is shallow, so the early merges are missing. Run: git fetch --unshallow origin main', file=sys.stderr)
+        return 1
     merges = git('log', '--first-parent', '--merges', '--reverse', '--format=%H %ad %s', '--date=short', 'origin/main').splitlines()
     kb = lambda n: f'{n / 1024:,.0f}'
     print('| PR | date | files | +lines | -lines | src KB | generated KB | test KB | test files | tests |')
