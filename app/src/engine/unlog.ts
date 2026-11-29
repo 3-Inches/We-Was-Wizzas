@@ -55,7 +55,19 @@ export function visUndo(before: Character, after: Character, covBefore?: Covenan
 }
 
 /** The tradition records a season card's work may change. */
-const RECORD_FIELDS: SeasonRecordField[] = ['learned', 'folkWitch', 'gruagach', 'vitki', 'pilgrimage', 'spiritualPath'];
+const RECORD_FIELDS: SeasonRecordField[] = ['learned', 'folkWitch', 'gruagach', 'vitki', 'pilgrimage', 'spiritualPath', 'devotions'];
+
+/** A tradition record as parts by key: the Devotions to the saints, a list, by each one's uid. */
+const recordParts = (c: Character, field: SeasonRecordField): Record<string, unknown> =>
+  field === 'devotions' ? Object.fromEntries((c.devotions ?? []).map((x) => [x.uid, x])) : ((c[field] ?? {}) as Record<string, unknown>);
+
+/** Put a record back from its parts, the Devotions in their order (one taken back last, or set where it was). */
+function setRecord(c: Character, field: SeasonRecordField, parts: Record<string, unknown>): void {
+  if (field === 'devotions') {
+    const list = Object.values(parts) as NonNullable<Character['devotions']>;
+    c.devotions = list.length ? list : undefined;
+  } else (c as unknown as Record<string, unknown>)[field] = Object.keys(parts).length ? parts : undefined;
+}
 
 /**
  * The parts of each tradition record a season's work changed, as they were before it, from the
@@ -64,8 +76,8 @@ const RECORD_FIELDS: SeasonRecordField[] = ['learned', 'folkWitch', 'gruagach', 
 export function recordsUndo(before: Character, after: Character): Pick<SeasonUndo, 'records'> {
   const out: NonNullable<SeasonUndo['records']> = [];
   for (const field of RECORD_FIELDS) {
-    const b = (before[field] ?? {}) as Record<string, unknown>;
-    const a = (after[field] ?? {}) as Record<string, unknown>;
+    const b = recordParts(before, field);
+    const a = recordParts(after, field);
     for (const key of new Set([...Object.keys(b), ...Object.keys(a)]))
       if (JSON.stringify(b[key]) !== JSON.stringify(a[key])) out.push({ field, key, ...(b[key] === undefined ? {} : { was: structuredClone(b[key]) }) });
   }
@@ -125,6 +137,7 @@ function snapshots(u: SeasonUndo | undefined): string[] {
   return [
     ...(u.project ? [`project ${u.project.uid}`] : []),
     ...(u.holyWork ? [`holy ${u.holyWork.uid}`] : []),
+    ...(u.holyBegun ? [`holy ${u.holyBegun}`] : []),
     ...(u.building ? [`building ${u.building.covenantId} ${u.building.uid}`] : []),
     ...(u.records ?? []).map((r) => `record ${r.field} ${r.key}`),
   ];
@@ -230,10 +243,10 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
       }
     }
     for (const r of u.records ?? []) {
-      const rec = { ...((c[r.field] ?? {}) as Record<string, unknown>) };
+      const rec = { ...recordParts(c, r.field) };
       if (r.was === undefined) delete rec[r.key];
       else rec[r.key] = structuredClone(r.was);
-      (c as unknown as Record<string, unknown>)[r.field] = Object.keys(rec).length ? rec : undefined;
+      setRecord(c, r.field, rec);
     }
     if (u.specialist) {
       const cov = covs.find((x) => x.id === u.specialist!.covenantId);
@@ -251,6 +264,11 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
       const was = structuredClone(u.holyWork);
       const works = c.holy?.works ?? [];
       c.holy = { ...(c.holy ?? {}), works: works.some((w) => w.uid === was.uid) ? works.map((w) => (w.uid === was.uid ? was : w)) : [...works, was] };
+    }
+    if (u.holyBegun && c.holy?.works) {
+      const { works, ...rest } = c.holy;
+      const left = works.filter((w) => w.uid !== u.holyBegun);
+      c.holy = left.length ? { ...rest, works: left } : Object.keys(rest).length ? rest : undefined;
     }
     // Fatigue comes back as each season ends: given back only within the season that cost it
     if (u.fatigue && (!o.now || (o.now.year === e.year && o.now.season === e.season))) c.longTermFatigueLost = Math.max(0, c.longTermFatigueLost - u.fatigue);

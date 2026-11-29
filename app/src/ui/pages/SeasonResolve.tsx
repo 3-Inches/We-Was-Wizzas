@@ -8,9 +8,8 @@ import { Link } from 'react-router-dom';
 import type { GameData } from '../../data';
 import { addVirtue } from '../../engine/character/factory';
 import { describeStress, stressDie } from '../../engine/dice';
-import { dropSeasonRoll, isSeasonRoll, noteSeasonRoll, rollSeasonRoll, seasonRollBotchDice, seasonRollText } from '../../engine/seasonRolls';
+import { dropSeasonRoll, isSeasonRoll, noteSeasonRoll, rollSeasonRoll, seasonRollBotchDice, seasonRollEntry, seasonRollText, solomonCopy } from '../../engine/seasonRolls';
 import { covenantOf } from '../../engine/context';
-import { uid } from '../../util/id';
 import { owedInOrder, playersInOrder, settle, type PlanNote } from '../../engine/seasonPlan';
 import type { Character, Owed, Saga } from '../../engine/types';
 import { useStore } from '../../store/store';
@@ -120,7 +119,7 @@ function OwedRow({ saga, data, c, o }: { saga: Saga; data: GameData; c: Characte
     let out: string[] = [];
     let found = false;
     done((x) => {
-      const entryUid = (kind === 'curse' ? x.folkWitch?.curse : kind === 'ring' ? x.holy?.recitation : x.holy?.search)?.entryUid;
+      const entryUid = seasonRollEntry(x, kind);
       const res = rollSeasonRoll(x, kind, { value: r.value, zero: r.zero, botches: r.botches, text: describeStress(r) });
       out = res.lines;
       found = !!res.found;
@@ -131,7 +130,7 @@ function OwedRow({ saga, data, c, o }: { saga: Saga; data: GameData; c: Characte
     const cov = found ? covenantOf(c, Object.values(covenants)) : undefined;
     if (cov) {
       updateCovenant(cov.id, (x) =>
-        void x.library.push({ uid: uid(), title: 'The Book of Solomon (Ars Notoria)', kind: 'tractatus', subjectType: 'ability', subject: 'dominion-lore', level: 0, quality: 20, language: 'Latin, Greek, Hebrew and Chaldean', ownerId: c.id, notes: 'Found by a season’s search. Its subject is Divine Lore to the unGifted; a Gifted reader may learn Ars Notoria from it (RoP: The Divine).' }),
+        void x.library.push(solomonCopy(c.id)),
       );
       out.push(`It is in ${cov.name || 'the covenant'}’s library, as ${c.name || 'the finder'}’s.`);
     }
@@ -204,7 +203,7 @@ function OwedRow({ saga, data, c, o }: { saga: Saga; data: GameData; c: Characte
               isSeasonRoll(o.kind)
                 ? (x) => {
                     const kind = o.kind as Parameters<typeof dropSeasonRoll>[1];
-                    const entryUid = (kind === 'curse' ? x.folkWitch?.curse : kind === 'ring' ? x.holy?.recitation : x.holy?.search)?.entryUid;
+                    const entryUid = seasonRollEntry(x, kind);
                     dropSeasonRoll(x, kind);
                     // rolled by hand: what it did stands, as for a roll made here
                     noteSeasonRoll(x, kind, entryUid, ['Rolled by hand, or set aside, in Resolve.']);

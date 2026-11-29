@@ -127,13 +127,12 @@ describe('limits that may only go down', () => {
 // covenfolk's) another way, each for its reason.
 const RAW_WARPING: Record<string, string> = {
   'src/engine/warping.ts': 'gainWarping itself',
-  'src/engine/folkWitch.ts': 'witchWarping, which gainWarping calls for a folk witch',
+  'src/engine/folkWitch.ts': 'witchWarping, which gainWarping calls for a folk witch; and a month more of the Witch Moon, a point each (HMRE line 2069), which its card and the clock for a living witch share',
   'src/engine/longterm.ts': 'applySeason: a season entry’s points, on and off; seasonWarping owes what follows',
   'src/engine/unlog.ts': 'Unlog takes a season’s points off',
   'src/engine/time.ts': 'a season entry’s points, with seasonWarping',
   'src/engine/yearEnd.ts': 'a living covenant’s people warped by the year: prolonged, so nothing follows',
   'src/engine/livingTwilight.ts': 'a Twilight’s own simple die of points, rolled for a living magus',
-  'src/engine/livingReactions.ts': 'a living folk witch’s Witch Moon: a point each month it goes on (HMRE line 2069)',
   'src/ui/character/sheet/PlanSeasonCard.tsx': 'a season logged by hand: its points on the entry, with seasonWarping',
   'src/engine/projects.ts': 'a project worked with no season given',
   'src/engine/experiment.ts': 'it counts the points; its caller adds them',
@@ -151,7 +150,6 @@ const RAW_WARPING: Record<string, string> = {
   'src/ui/covenant/CovenantEffects.tsx': 'a caster with no sheet to derive',
   'src/ui/character/sheet/OriginalResearch.tsx': 'a magus with no sheet to derive',
   'src/ui/character/sheet/Twilight.tsx': 'Twilight’s own card',
-  'src/ui/pages/FolkWitchPart.tsx': 'the Witch Moon’s own card',
   'src/ui/pages/VitkirPart.tsx': 'Nátt-thel’s own card',
   'src/ui/pages/holy/AscentCard.tsx': 'the Divine Ascent, rolled on its own card',
   'src/ui/pages/holy/HolyPowerCard.tsx': 'a holy power’s botch: the Divine Ascent follows, on its own card',

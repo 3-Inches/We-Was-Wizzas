@@ -6,58 +6,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tradeScore } from '../../engine/books';
-import { buildSeason, buildingDamageLevels, buildingLevelsLeft, buildingWorkQuality, masonProgress, repairSeason } from '../../engine/greatProjects';
-import type { GreatBuilding } from '../../engine/types';
-import { workshopTotal } from '../../engine/workshop';
-import { uid } from '../../util/id';
+import { buildingDamageLevels, buildingLevelsLeft } from '../../engine/greatProjects';
+import { MASON, MASON_DEFAULTS, MASON_NEW as NEW, masonPlan, masonSeasonWork, masonTitle, type MasonChoice } from '../../engine/masonWork';
 import { Card, Field, Stepper, Total } from '../kit';
 import { R } from '../routes';
 import type { CharEditor } from '../character/useChar';
-import { masonTold } from '../../engine/seasonTold';
 import { useSeasonWork } from '../seasonWork';
-
-const MASON = /mason/i;
-const NEW = '+new';
 
 export function MasonSeasonCard({ ed }: { ed: CharEditor }) {
   const { c, d } = ed;
   const sw = useSeasonWork(ed);
-  const [kind, setKind] = useState<'build' | 'repair'>('build');
-  const [which, setWhich] = useState('');
-  const [name, setName] = useState('The great tower');
+  const [kind, setKind] = useState<MasonChoice['kind']>(MASON_DEFAULTS.kind);
+  const [which, setWhich] = useState(MASON_DEFAULTS.which);
+  const [name, setName] = useState(MASON_DEFAULTS.name);
   const [tools, setTools] = useState<number | undefined>();
   const [lines, setLines] = useState<string[]>([]);
   if (!c || !d || !sw.cov) return null;
-  const mason = tradeScore(c, d, MASON);
-  if (mason <= 0) return null;
+  if (tradeScore(c, d, MASON) <= 0) return null;
   const cov = sw.cov;
-  const buildings = cov.buildings ?? [];
-  const chosen = which === NEW ? undefined : (buildings.find((x) => x.uid === which) ?? buildings[0]);
-  const b: GreatBuilding = { ...(chosen ?? { uid: '', name: name || 'A building', height: 0, weakest: 'standard', latest: 'standard', damage: 0 }), tools: tools ?? chosen?.tools ?? 0 };
-  const ab = c.abilities.filter((a) => a.abilityId === 'craft-type' && MASON.test(a.param ?? '')).sort((x, y) => (d.abilityByUid.get(y.uid)?.total ?? 0) - (d.abilityByUid.get(x.uid)?.total ?? 0))[0];
-  // the Workshop Total: Intelligence + Craft: Mason + the workshop's Innovation and Raw Materials, if it is a mason's
-  const ws = c.workshop && c.workshop.abilityUid === ab?.uid ? c.workshop : undefined;
-  const wt = workshopTotal({ characteristic: { label: 'Intelligence', value: d.characteristics.Int.value }, ability: { label: 'Craft: Mason', value: mason }, innovation: ws?.innovation ?? 0, rawMaterials: ws?.rawMaterials ?? 0, assistants: [] });
-  const quality = buildingWorkQuality(wt.total, mason);
-  const p = masonProgress(mason, b.tools ?? 0);
-  const result = kind === 'build' ? buildSeason(b, mason, quality) : chosen ? repairSeason(chosen) : { text: 'Choose a building to repair.' };
+  const k: MasonChoice = { kind, which, name, tools };
+  const plan = masonPlan(c, d, cov, k);
+  const { mason, buildings, chosen, b, wt, quality, p, result } = plan;
   const why = sw.busy ? `${sw.season} ${sw.year} is already spent.` : !result.building ? result.text : undefined;
-  const doSeason = () =>
-    setLines(
-      sw.work(`${kind === 'build' ? 'Building' : 'Repairs'}: ${b.name}`, undefined, (_x, k) => {
-        if (!k || !result.building) return { lines: [], refused: result.text };
-        const id = chosen?.uid ?? uid();
-        const after = { ...result.building, uid: id };
-        k.buildings = chosen ? (k.buildings ?? []).map((y) => (y.uid === id ? after : y)) : [...(k.buildings ?? []), after];
-        return {
-          lines: [result.text, `Recorded on ${cov.name || 'the covenant'}.`],
-          told: masonTold(kind === 'build' ? { work: 'build', building: after.name, feet: after.height - b.height, height: after.height, started: b.height === 0 } : { work: 'repair', building: after.name }),
-          gains: ab ? { [`ability:${ab.uid}`]: 2 } : {},
-          gainText: ab ? '+2 experience in Craft: Mason' : undefined,
-          undo: { building: { covenantId: k.id, uid: id, before: chosen ? structuredClone(chosen) : undefined } },
-        };
-      }),
-    );
+  const doSeason = () => setLines(sw.work(masonTitle(k, plan), undefined, masonSeasonWork(k, plan, cov.name)));
   return (
     <Card
       title="A mason's season"

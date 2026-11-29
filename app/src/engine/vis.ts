@@ -119,3 +119,18 @@ export function putInto(c: Character, cov: Covenant | undefined, place: VisPlace
   addVis(stocksOf(c, cov, place), art, pawns);
   return `${pawns} pawn${pawns === 1 ? '' : 's'} of ${ART_NAMES[art]} vis put in ${PLACE_NAMES[place]}.`;
 }
+
+/** Where a season's vis comes from (or goes to): the place, the Arts that serve, how much is there. The card's `useVisSource` gives the same, with its controls. */
+export interface VisSource {
+  place: VisPlace;
+  arts: Art[];
+  have: number;
+  /** what is missing for `pawns`, or undefined when there is enough */
+  short: (pawns: number) => string | undefined;
+}
+
+/** The vis source a card opens on: the fuller of the purse and the covenant's stores (the purse with no covenant). */
+export function visSource(c: Character, cov: Covenant | undefined, arts: Art[]): VisSource {
+  const place: VisPlace = !cov ? 'purse' : fullerPlace(c, cov, arts);
+  return { place, arts, have: visInPlaces(c, cov, arts)[place], short: (pawns) => visShortText(c, cov, place, arts, pawns) };
+}

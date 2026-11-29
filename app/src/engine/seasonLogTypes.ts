@@ -29,7 +29,7 @@ export type SeasonActivityKind =
   | 'other';
 
 /** A tradition's own record on a character, which a season's work may change (the season cards' undo). */
-export type SeasonRecordField = 'learned' | 'folkWitch' | 'gruagach' | 'vitki' | 'pilgrimage' | 'spiritualPath';
+export type SeasonRecordField = 'learned' | 'folkWitch' | 'gruagach' | 'vitki' | 'pilgrimage' | 'spiritualPath' | 'devotions';
 
 export interface SeasonLogEntry {
   uid: string;
@@ -118,6 +118,8 @@ export interface SeasonUndo {
   records?: { field: SeasonRecordField; key: string; was?: unknown }[];
   /** a season of holy work: the work as it was before (Mythic Judaism) */
   holyWork?: HolyWork;
+  /** a holy work the season began (the clock's, for one nobody plays): taken off again */
+  holyBegun?: string;
   /** long-term Fatigue levels the season cost (a season of Merkavah), given back while the season lasts */
   fatigue?: number;
   /** why it cannot be unlogged: what its work made */

@@ -18,12 +18,12 @@ const empty = (v: unknown) => (Array.isArray(v) ? v.length === 0 : !!v && typeof
 const plain = (x: unknown): unknown =>
   x === undefined ? undefined : JSON.parse(JSON.stringify(x), (k, v) => ((k === 'play' && v === 0) || k === 'updatedAt' || (k !== '' && !/^\d+$/.test(k) && empty(v)) ? undefined : v));
 
-/** Where two states differ, as "path: before → after" lines (at most `most`). */
-export function differences(before: unknown, after: unknown, most = 8): string[] {
+/** Where two states differ, as "path: before → after" lines (at most `most`, each value cut at `width` characters). */
+export function differences(before: unknown, after: unknown, most = 8, width = 120): string[] {
   const out: string[] = [];
   const show = (v: unknown) => {
     const s = JSON.stringify(v);
-    return s === undefined ? 'nothing' : s.length > 120 ? `${s.slice(0, 117)}…` : s;
+    return s === undefined ? 'nothing' : s.length > width ? `${s.slice(0, width - 3)}…` : s;
   };
   const walk = (a: unknown, b: unknown, path: string) => {
     if (out.length >= most) return;

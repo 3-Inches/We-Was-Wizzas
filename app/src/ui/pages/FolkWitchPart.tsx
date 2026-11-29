@@ -4,26 +4,23 @@
 // woven, vis drawn from the aura, a longevity ritual, a familiar bound), its vis from the stores.
 
 import { useState } from 'react';
-import { WITCH_CURSES, WITCH_FETISHES, WITCH_HEALING, WITCH_POWERS } from '../../data/hedgeFolkWitch';
+import { WITCH_CURSES, WITCH_POWERS } from '../../data/hedgeFolkWitch';
 import { describeStress, stressDie } from '../../engine/dice';
 import {
-  familiarBinding, firstKitchenWork, healingCost, kitchenAbility, kitchenPowers, kitchenSeason, kitchenVisArts, kitchenWorks, potionAbility, witchCastingScore, witchMoonEnds,
-  witchMoonOutcome, witchMoonWound, witchBotchDice, witchPenetration, witchPowers, witchWarping, type KitchenWork,
+  firstKitchenWork, healingCost, potionAbility, witchCastingScore, witchMoonMonth,
+  witchMoonWound, witchBotchDice, witchPenetration, witchPowers, witchWarping, type KitchenWork,
 } from '../../engine/folkWitch';
-import { artsText, putInto, spendFrom, visInPlaces } from '../../engine/vis';
+import { visInPlaces } from '../../engine/vis';
 import { bestFirst } from '../../engine/firstChoice';
-import type { Art } from '../../data';
 import type { AuraState } from '../../engine/magic';
 import type { WitchThing } from '../../engine/types';
 import { warpingScoreFromPoints } from '../../engine/xp';
 import { nowOf, owedReaction } from '../../engine/warping';
-import { settle } from '../../engine/seasonPlan';
 import { FOLK_APPRENTICESHIP } from '../../engine/character/derive';
-import { uid } from '../../util/id';
 import { Card, Field, Stepper, Total } from '../kit';
 import type { CharEditor } from '../character/useChar';
-import { kitchenTold } from '../../engine/seasonTold';
 import { useSeasonWork, useVisSource } from '../seasonWork';
+import { KITCHEN_DEFAULTS, kitchenExposure, kitchenPick, kitchenPlan, kitchenSeasonWork, kitchenTitle, witchEffects, type KitchenChoice } from '../../engine/kitchenWork';
 
 function Lines({ lines }: { lines: string[] }) {
   if (!lines.length) return null;
@@ -38,29 +35,7 @@ function Lines({ lines }: { lines: string[] }) {
 
 const score = (d: NonNullable<CharEditor['d']>, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 
-/** The effects a power can be aimed at, with their Ease Factors and vis: the curses, the healing table, or one Ease Factor typed in. */
-function effectsOf(power: string): { label: string; ease: number; vis: number }[] {
-  if (power === 'witch-cursing') return WITCH_CURSES.map((c) => ({ label: `Curse of ${c.name} (${c.ease})`, ease: c.ease, vis: 0 }));
-  if (power === 'witch-healing' || power === 'animal-healing') {
-    return WITCH_HEALING.flatMap((r) => [
-      { label: `${r.wound} (${r.ease}, ${r.woundVis} vis)`, ease: r.ease, vis: r.woundVis },
-      { label: `Fatigue: ${r.fatigue} (${r.ease}, ${r.fatigueVis} vis)`, ease: r.ease, vis: r.fatigueVis },
-    ]);
-  }
-  if (power === 'witch-flight') return [{ label: 'Take to the air (9)', ease: 9, vis: 0 }];
-  // the core book's Ease Factors for the powers the folk witch chapter sends there (DE: Dowsing, Second Sight, Shapeshifter)
-  if (power === 'dowsing') {
-    return [
-      { label: 'Something common, like water, within 25 paces (9)', ease: 9, vis: 0 },
-      { label: 'Something rarer or farther, like gold within 100 paces (15)', ease: 15, vis: 0 },
-    ];
-  }
-  if (power === 'shapeshifter') return [{ label: 'Change shape, or change back (9)', ease: 9, vis: 0 }];
-  if (power === 'second-sight') {
-    return [1, 2, 3, 4, 5, 6].map((m) => ({ label: `Through an illusion of magnitude ${m}: Might ${5 * m - 4}–${5 * m}, or a level ${5 * m} spell (${6 + m})`, ease: 6 + m, vis: 0 }));
-  }
-  return [];
-}
+const effectsOf = witchEffects;
 
 export function WitchPowerCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const { c, d, update } = ed;
@@ -151,7 +126,6 @@ export function WitchPowerCard({ ed, aura }: { ed: CharEditor; aura: AuraState }
   );
 }
 
-const KITCHEN_TITLES: Record<KitchenWork, string> = { brew: 'a brew of potions', fetish: 'a fetish', curse: 'a curse woven', vis: 'vis from the aura', longevity: 'a longevity ritual', familiar: 'a familiar bound' };
 const KITCHEN_BUTTONS: Record<KitchenWork, string> = { brew: 'Brew', fetish: 'Make the fetish', curse: 'Weave the curse', vis: 'Draw vis', longevity: 'Make the ritual', familiar: 'Bind the familiar' };
 const KITCHEN_LABELS: Record<KitchenWork, string> = { brew: 'brew potions', fetish: 'make a fetish', curse: 'weave a curse', vis: 'draw vis from the aura', longevity: 'a longevity ritual', familiar: 'bind a familiar' };
 
@@ -162,102 +136,27 @@ export function KitchenCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const powers = c && d ? witchPowers(c, d) : [];
   // it opens on the first work she can do with the vis to hand, with her best power for it (the card checklist)
   const [first] = useState(() => (c && d ? firstKitchenWork(c, d, aura, (arts) => Math.max(...Object.values(visInPlaces(c, sw.cov, arts))), (id) => effectsOf(id)[0]?.vis ?? 0) : undefined));
-  const [work, setWork] = useState<KitchenWork>(first?.work ?? 'brew');
-  const [power, setPower] = useState(first?.power ?? '');
-  const [ei, setEi] = useState(0);
-  const [what, setWhat] = useState('');
-  const [labText, setLabText] = useState(0);
-  const [familiar, setFamiliar] = useState(0);
-  const [size, setSize] = useState(-4);
-  const [might, setMight] = useState(0);
-  const [curse, setCurse] = useState(0);
-  const [target, setTarget] = useState('');
+  const [work, setWork] = useState<KitchenWork>(first?.work ?? KITCHEN_DEFAULTS.work);
+  const [power, setPower] = useState(first?.power ?? KITCHEN_DEFAULTS.power);
+  const [ei, setEi] = useState(KITCHEN_DEFAULTS.ei);
+  const [what, setWhat] = useState(KITCHEN_DEFAULTS.what);
+  const [labText, setLabText] = useState(KITCHEN_DEFAULTS.labText);
+  const [familiar, setFamiliar] = useState(KITCHEN_DEFAULTS.familiar);
+  const [size, setSize] = useState(KITCHEN_DEFAULTS.size);
+  const [might, setMight] = useState(KITCHEN_DEFAULTS.might);
+  const [curse, setCurse] = useState(KITCHEN_DEFAULTS.curse);
+  const [target, setTarget] = useState(KITCHEN_DEFAULTS.target);
   const [lines, setLines] = useState<string[]>([]);
-  const works = c ? kitchenWorks(c, powers) : [];
-  const w = works.includes(work) ? work : works[0];
-  const pickFrom = w ? kitchenPowers(w, powers) : [];
-  // the power chosen if it serves this work, else her best that does
-  const p = pickFrom.find((x) => x.id === power) ?? bestFirst(pickFrom, (x) => x.score)[0];
-  const visArts: Art[] = w ? kitchenVisArts(w, p?.id) : [];
-  const src = useVisSource(c, sw.cov, visArts);
+  const choice: KitchenChoice = { work, power, ei, what, labText, familiar, size, might, curse, target };
+  const pick = c && d ? kitchenPick(c, d, choice) : undefined;
+  const w = pick?.w;
+  const src = useVisSource(c, sw.cov, pick?.visArts ?? []);
   const dest = useVisSource(c, sw.cov, ['Vi']);
-  if (!c || !d || !powers.length || !w) return null;
-  const fwmt = score(d, 'folk-witch-magic-theory');
-  const effects = p ? effectsOf(p.id) : [];
-  const eff = effects[Math.min(ei, effects.length - 1)];
-  const k = WITCH_CURSES[curse];
-  const ks = kitchenSeason(c, d, aura, w, p?.id, { have: src.have, effectVis: eff?.vis ?? 0, labText, familiar });
-  const { lt, seasonLimit, brew: b, need, drawn } = ks;
-  const curseScore = witchCastingScore(c, d, 'witch-cursing', aura);
-  const plan = (): string => {
-    switch (w) {
-      case 'brew':
-        return p ? `Brew Potency ${lt.total}: ${b.doses} of ${b.maxDoses} doses for ${b.vis} pawns (a pawn a dose${eff?.vis ? ` + ${eff.vis} for the effect` : ''}; a season uses up to ${seasonLimit}). Drunk: the potency + a stress die${['animal-ken', 'second-sight', 'dowsing', 'witch-flight'].includes(p.id) ? `, or the Ability at ${potionAbility(lt.total).score}` : ''}.` : '';
-      case 'fetish':
-        return p ? `${WITCH_FETISHES[p.id].name[0].toUpperCase()}${WITCH_FETISHES[p.id].name.slice(1)} for ${p.name}, for a pawn of ${WITCH_FETISHES[p.id].vis} vis.` : '';
-      case 'curse':
-        return `The curse of ${k.name} (${k.ease}): a fabric woven with an Arcane Connection to its target, penetrating all season. It is complete when the season ends, and is rolled then, in Resolve: Casting Score ${curseScore.total} + a stress die against ${k.ease}.`;
-      case 'vis':
-        return drawn ? `${drawn} pawn${drawn === 1 ? '' : 's'} of Vim vis from the aura (a tenth of the Lab Total, rounded up).` : `No vis from the aura: a tenth of the Lab Total, rounded up, and it is ${lt.total}.`;
-      case 'longevity':
-        return `A longevity ritual for the witch alone: +${Math.ceil(lt.total / 5)} to Aging rolls (the Healing Lab Total ÷ 5, as for magi), for ${need} pawns of vis (a pawn for every five years of age).`;
-      case 'familiar':
-        return lt.total > familiarBinding(size, might) ? `The animal is bound (the Lab Total beats ${familiarBinding(size, might)}).` : `The Lab Total must beat ${familiarBinding(size, might)} (10 + Size + Might).`;
-    }
-  };
-  // why the season cannot be worked as set, said beside the button
-  const why =
-    sw.busy ? `${sw.season} ${sw.year} is already spent.`
-    : ks.blocked === 'no-dose' ? (src.have ? `Too little vis for a dose and the effect (${(eff?.vis ?? 0) + 1} pawns).` : `No ${artsText(visArts)} vis in ${src.place === 'purse' ? 'the purse' : 'the covenant’s stores'}.`)
-    : ks.blocked === 'no-vis' ? 'It would draw no vis: the Lab Total must be above 0.'
-    : ks.blocked === 'over-limit' ? `It needs ${need} pawns, more than the ${seasonLimit} a season in the kitchen allows (twice Folk Witch Magic Theory).`
-    : w === 'curse' && !target.trim() ? 'Name the target, to whom the witch holds an Arcane Connection.'
-    : need ? src.short(need) : undefined;
-  const doSeason = () =>
-    setLines(
-      sw.work(`Witch's kitchen: ${KITCHEN_TITLES[w]}`, kitchenAbility(w, p?.id) ?? 'folk-witch-magic-theory', (x, cov, entryUid) => {
-        const out = [`${plan()} Lab Total ${lt.total}.`];
-        let spent: Art[] = [];
-        if (need) {
-          const r = spendFrom(x, cov, src.place, src.arts, need);
-          if (!r.ok) return { lines: [], refused: r.text };
-          out.push(r.text);
-          spent = [...new Set(r.taken.map((v) => v.art))];
-        }
-        if (drawn) out.push(putInto(x, cov, dest.place, 'Vi', drawn));
-        const things = [...(x.folkWitch?.things ?? [])];
-        let made: string | undefined;
-        if (w === 'brew' && p && b.doses) {
-          const name = `${p.name} potion${eff ? `: ${eff.label.replace(/ \(.*/, '')}` : what.trim() ? `: ${what.trim()}` : ''}`;
-          things.push({ uid: uid(), kind: 'potion', power: p.id, name, potency: lt.total, doses: b.doses, effect: eff?.label ?? what.trim(), madeYear: sw.year });
-          made = `${b.doses} dose${b.doses === 1 ? '' : 's'} of ${name}`;
-        }
-        if (w === 'fetish' && p) {
-          things.push({ uid: uid(), kind: 'fetish', power: p.id, name: `${WITCH_FETISHES[p.id].name}${what.trim() ? ` (${what.trim()})` : ''}`, madeYear: sw.year });
-          made = WITCH_FETISHES[p.id].name;
-        }
-        if (w === 'longevity') {
-          if (Math.ceil(lt.total / 5) > (x.longevity?.lapsedYear ? 0 : (x.longevity?.bonus ?? 0))) x.longevity = { labTotal: lt.total, bonus: Math.ceil(lt.total / 5), extraVis: 0, createdYear: sw.year, createdBy: x.name };
-          made = 'a longevity ritual';
-        }
-        const bound = lt.total > familiarBinding(size, might);
-        if (w === 'familiar' && bound) made = 'a familiar bound';
-        x.folkWitch = { ...(x.folkWitch ?? {}), things };
-        if (w === 'curse') {
-          x.folkWitch.curse = { name: k.name, ease: k.ease, target: target.trim(), score: curseScore.total, auraBotch: curseScore.auraBotch, penetration: score(d, 'penetration'), year: sw.year, season: sw.season, entryUid };
-          out.push('Roll it in Resolve, at the top of the Seasons page, when the season ends.');
-        }
-        const told = kitchenTold(
-          w === 'brew' ? { work: 'brew', power: p?.name ?? 'witch’s', doses: p ? b.doses : 0, pawns: need, vis: artsText(spent.length ? spent : src.arts) }
-          : w === 'fetish' ? { work: 'fetish', fetish: p ? WITCH_FETISHES[p.id].name : 'a fetish', power: p?.name ?? 'a power' }
-          : w === 'curse' ? { work: 'curse', curse: k.name, target: target.trim() }
-          : w === 'vis' ? { work: 'vis', pawns: drawn }
-          : w === 'longevity' ? { work: 'longevity' }
-          : { work: 'familiar', bound },
-        );
-        return { lines: out, made, told };
-      }),
-    );
+  if (!c || !d || !powers.length || !w || !pick) return null;
+  const { works, pickFrom, p } = pick;
+  const plan = kitchenPlan(c, d, aura, choice, pick, src, sw.year, sw.season, sw.busy);
+  const { fwmt, effects, curse: k, need, why } = plan;
+  const doSeason = () => setLines(sw.work(kitchenTitle(w), kitchenExposure(w, p?.id), kitchenSeasonWork(d, choice, pick, plan, src, dest, sw.year, sw.season)));
   return (
     <Card title="A season in the kitchen" tour="witch-kitchen" fold="witch-kitchen" summary={c.folkWitch?.curse ? `A curse of ${c.folkWitch.curse.name} woven, rolled when the season ends` : `Folk Witch Magic Theory ${fwmt}`}>
       <div className="row">
@@ -329,7 +228,7 @@ export function KitchenCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
         </Field>
       </div>
       <p className="small">
-        Lab Total <Total value={lt.total} parts={lt.parts} notes={lt.notes} label="Kitchen Lab Total" />. {plan()} {src.line(need)}
+        Lab Total <Total value={plan.lt.total} parts={plan.lt.parts} notes={plan.lt.notes} label="Kitchen Lab Total" />. {plan.text} {src.line(need)}
       </p>
       <button onClick={doSeason} disabled={!!why}>
         {KITCHEN_BUTTONS[w]} (a season)
@@ -394,27 +293,13 @@ export function WitchMoonCard({ ed }: { ed: CharEditor }) {
   const month = () => {
     if (!moon) return;
     const r = stressDie(1);
-    const base = witchMoonEnds(d, ws);
-    const total = base + r.value;
-    const months = moon.months + 1;
-    const botches = r.zero ? r.botches : 0;
-    const out = [`Month ${months} of the Witch Moon${wound ? `, a ${wound} Wound of fever (a disease)` : ''}: Stamina − Warping Score ${base} + stress die ${describeStress(r)} = ${total} against 6.`];
-    let gained = moon.pointsGained;
+    const out: string[] = [];
     update((x) => {
-      if (total >= 6 && !botches) {
-        const o = witchMoonOutcome(months, moon.warpingScore, gained);
-        out.push(`It passes. ${o.text}`);
-        x.folkWitch = { ...(x.folkWitch ?? {}), witchMoon: undefined };
-        // settled on the Seasons page's Resolve list too
-        const t = owedReaction(x, 'witch-moon');
-        if (t) settle(x, t.uid);
-      } else {
-        const add = 1 + botches;
-        gained += add;
-        x.warpingPoints += add;
-        out.push(`It goes on another month: ${add} Warping Point${add === 1 ? '' : 's'}${botches ? ` (a botch: ${botches} more)` : ''}.`);
-        x.folkWitch = { ...(x.folkWitch ?? {}), witchMoon: { ...moon, months, pointsGained: gained } };
-      }
+      const m = witchMoonMonth(x, d, r);
+      if (!m) return;
+      out.push(`Month ${m.months} of the Witch Moon${wound ? `, a ${wound} Wound of fever (a disease)` : ''}: Stamina − Warping Score ${m.base} + stress die ${describeStress(r)} = ${m.total} against 6.`);
+      if (m.passed) out.push(`It passes. ${m.outcome.text}`);
+      else out.push(`It goes on another month: ${m.add} Warping Point${m.add === 1 ? '' : 's'}${m.botches ? ` (a botch: ${m.botches} more)` : ''}.`);
     });
     setLines(out);
   };

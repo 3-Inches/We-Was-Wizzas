@@ -6,9 +6,10 @@
 import { useEffect, useState } from 'react';
 import { hasLearnedMagic } from '../../engine/hedgeTraditions';
 import { CHARM_PARAMS, DEVICE_PARAMS, learnedArtName, type LearnedArts } from '../../data/hedgeLearned';
-import { LEARNED_CHARMS, LEARNED_GUIDELINES } from '../../data/learnedCharms';
+import { LEARNED_GUIDELINES } from '../../data/learnedCharms';
 import { LEARNED_TRAINING } from '../../engine/character/derive';
-import { barredPair, charmXp, learnedArts, learnedLevel } from '../../engine/learnedMagic';
+import { charmXp, learnedLevel } from '../../engine/learnedMagic';
+import { bookCharms, charmFromBook, learnedPairs } from '../../engine/learnedWork';
 import type { Character, LearnedCharm } from '../../engine/types';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper } from '../kit';
@@ -20,8 +21,7 @@ export { hasLearnedMagic };
 
 /** The Technique and Form pairs this magician can use: not the one barred by Incompatible Hedge Arts. */
 export function artPairs(c: Character, d: NonNullable<CharEditor['d']>): LearnedArts[] {
-  const a = learnedArts(c, d);
-  return a.techniques.flatMap((t) => a.forms.map((f) => `${t.abbr}${f.abbr}` as LearnedArts)).filter((p) => !barredPair(c, p));
+  return learnedPairs(c, d);
 }
 
 /**
@@ -42,13 +42,12 @@ export function CharmDesigner({ pairs, device, onAdd, label = 'Add the charm', l
   const [name, setName] = useState('');
   const params = device ? DEVICE_PARAMS : CHARM_PARAMS;
   // a device takes only its own parameters: always Touch, and no Diameter
-  const fits = (x: { range: string; duration: string; target: string }) => params.ranges.some((p) => p.name === x.range) && params.durations.some((p) => p.name === x.duration) && params.targets.some((p) => p.name === x.target);
-  const book = LEARNED_CHARMS.filter((x) => pairs.includes(x.tf as LearnedArts) && !x.general && fits(x));
+  const book = bookCharms(pairs, device);
   const guides = LEARNED_GUIDELINES.filter((x) => x.tf === (pairs.includes(tf) ? tf : pairs[0]));
   const guide = guides[Math.min(gi, guides.length - 1)];
   const lv = learnedLevel(guide?.general ? base : (guide?.level ?? 1), { range, duration, target, extra }, !!device);
   const pick = book[Math.min(bi, book.length - 1)];
-  const fromBook = () => pick && onAdd({ uid: uid(), name: pick.name, tf: pick.tf, level: pick.level, range: pick.range, duration: pick.duration, target: pick.target, text: pick.text, source: 'play' });
+  const fromBook = () => pick && onAdd(charmFromBook(pick));
   const liveBook = !!live && from === 'book' && !!pick;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void (liveBook && fromBook()), [liveBook, pick?.name]);

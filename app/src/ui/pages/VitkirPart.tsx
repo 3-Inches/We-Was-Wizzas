@@ -12,13 +12,13 @@ import { describeStress, simpleDie, stressDie } from '../../engine/dice';
 import type { AuraState } from '../../engine/magic';
 import type { Character, RuneScript } from '../../engine/types';
 import {
-  inventedLevels, nattThelAvoid, nattThelDuration, nattThelFollows, runeCast, runePenetration, runeWarps, vitkiBotchDice, vitkiCastingTotal, hideRunesTotal, HIDE_RUNES_EASE, vitkiLabTotal, vitkirRunes, type RuneScore,
+  nattThelAvoid, nattThelDuration, nattThelFollows, runeCast, runePenetration, runeWarps, vitkiBotchDice, vitkiCastingTotal, hideRunesTotal, HIDE_RUNES_EASE, vitkirRunes, type RuneScore,
 } from '../../engine/vitkir';
 import { warpingScoreFromPoints } from '../../engine/xp';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper, Total } from '../kit';
 import type { CharEditor } from '../character/useChar';
-import { vitkiTold } from '../../engine/seasonTold';
+import { VITKI_DEFAULTS, vitkiExposure, vitkiPlan, vitkiSeasonWork, vitkiTitle, withName, type VitkiChoice } from '../../engine/vitkiWork';
 import { useSeasonWork } from '../seasonWork';
 import { settle } from '../../engine/seasonPlan';
 import { gainWarping, nowOf, owedReaction } from '../../engine/warping';
@@ -37,7 +37,6 @@ function Lines({ lines }: { lines: string[] }) {
 export { hasVitki };
 
 /** The book writes the vitki's name as “(the runemaster)”. */
-export const withName = (text: string, name: string) => text.replace(/\(the runemaster\)/gi, name || 'the runemaster');
 const short = (s: RuneScript | { runes: string[]; level: number; method: string }) => `${s.runes.join(' + ')} ${s.level || 'General'}, Method ${s.method}`;
 
 /** Choose a script from the book's samples, or design one from a rune's guideline. */
@@ -339,33 +338,23 @@ export function VitkiCastCard({ ed, aura }: { ed: CharEditor; aura: AuraState })
 
 export function VitkiSeasonCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const { c, d } = ed;
-  const [mode, setMode] = useState<'invent' | 'taught'>('invent');
-  const [effect, setEffect] = useState('');
-  const [target, setTarget] = useState('');
-  const [months, setMonths] = useState(3);
-  const [teacher, setTeacher] = useState(20);
-  const [pending, setPending] = useState<RuneScript[]>([]);
+  const [mode, setMode] = useState<'invent' | 'taught'>(VITKI_DEFAULTS.mode);
+  const [effect, setEffect] = useState(VITKI_DEFAULTS.effect);
+  const [target, setTarget] = useState(VITKI_DEFAULTS.target);
+  const [months, setMonths] = useState(VITKI_DEFAULTS.months);
+  const [teacher, setTeacher] = useState(VITKI_DEFAULTS.teacher);
+  const [pending, setPending] = useState<RuneScript[]>(VITKI_DEFAULTS.pending);
   const [lines, setLines] = useState<string[]>([]);
   const sw = useSeasonWork(ed);
-  if (!c || !d) return null;
-  const runes = vitkirRunes(c, d);
-  if (!runes.length) return null;
+  if (!c || !d || !vitkirRunes(c, d).length) return null;
+  // the work is the engine's (vitkiWork.ts), which the clock does too for a living covenant's people
+  const choice: VitkiChoice = { mode, effect, target, months, teacher, pending };
+  const plan = vitkiPlan(c, d, aura, choice);
+  const { runes, eff, set, lt, levels, used } = plan;
   const { year, season, busy } = sw;
-  const best = runes.reduce((m, r) => (r.score > m.score ? r : m), runes[0]);
-  const eff = runes.some((r) => r.name === effect) ? effect : best.name;
-  const set = [eff, ...(target && target !== eff ? [target] : [])];
-  const lt = vitkiLabTotal(c, d, set, aura);
-  const levels = mode === 'invent' ? inventedLevels(lt.total, months) : Math.max(0, teacher);
-  const used = pending.reduce((s, x) => s + x.level, 0);
   const allowed = (s: RuneScript) => s.runes.every((n) => set.includes(n));
   const doSeason = () => {
-    const text = `${mode === 'invent' ? `Inventing rune scripts with ${set.join(' and ')} (Lab Total ${lt.total}${months < 3 ? `, ${months} month${months === 1 ? '' : 's'}` : ''})` : `Taught rune scripts (the teacher's Lab Total ${teacher})`}: ${pending.map((p) => `${p.name} (${p.level})`).join(', ') || 'none finished'}; ${used} of ${levels} levels.`;
-    setLines(
-      sw.work(`Vitki: ${mode === 'invent' ? 'inventing rune scripts' : 'learning rune scripts'}`, mode === 'invent' ? RUNES.find((r) => r.name === eff)?.id : undefined, (x) => {
-        x.vitki = { ...(x.vitki ?? {}), scripts: [...(x.vitki?.scripts ?? []), ...pending.map((p) => ({ ...p, source: 'play' as const }))] };
-        return { lines: [text], told: vitkiTold(mode, set, pending.map((p) => p.name)), made: pending.length ? 'rune scripts' : undefined };
-      }),
-    );
+    setLines(sw.work(vitkiTitle(choice), vitkiExposure(choice, plan), vitkiSeasonWork(choice, plan)));
     setPending([]);
   };
   return (

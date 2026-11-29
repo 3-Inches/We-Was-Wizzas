@@ -8,7 +8,7 @@ import { SOLOMON_RINGS } from '../data/divine';
 import { ensureAbility } from './character/factory';
 import { rollWovenCurse, witchBotchDice } from './folkWitch';
 import { ringUntil } from './holy';
-import type { Character, Owed, Season } from './types';
+import type { Character, LibraryBook, Owed, Season } from './types';
 import { uid } from '../util/id';
 
 export type SeasonRollKind = Extract<Owed['kind'], 'curse' | 'ring' | 'search'>;
@@ -28,6 +28,15 @@ export const SOLOMON_SEARCH_EASE = 21;
 
 /** The Ease Factor of a ring's first recitation: 6 + 3 × its level + 1 a season it is to last. */
 export const firstRecitationEase = (ring: number, seasons: number) => 6 + 3 * ring + Math.max(1, seasons);
+
+/** A copy of the Book of Solomon a search found, for the covenant's library, as the finder's (RoP: The Divine, Finding a Text). */
+export const SOLOMON_TITLE = 'The Book of Solomon (Ars Notoria)';
+export function solomonCopy(ownerId: string): LibraryBook {
+  return { uid: uid(), title: SOLOMON_TITLE, kind: 'tractatus', subjectType: 'ability', subject: 'dominion-lore', level: 0, quality: 20, language: 'Latin, Greek, Hebrew and Chaldean', ownerId, notes: 'Found by a season’s search. Its subject is Divine Lore to the unGifted; a Gifted reader may learn Ars Notoria from it (RoP: The Divine).' };
+}
+
+/** The season log entry a waiting roll's work was logged under. */
+export const seasonRollEntry = (c: Character, kind: SeasonRollKind) => pending(c, kind)?.entryUid;
 
 function pending(c: Character, kind: SeasonRollKind): { year: number; season: Season; entryUid: string } | undefined {
   if (kind === 'curse') return c.folkWitch?.curse;
@@ -117,7 +126,7 @@ export function seasonRollText(c: Character, kind: SeasonRollKind): string {
  * Make the roll a season left, changing `c`, and say what happened. `found` is set when a search found
  * a copy of the Book of Solomon, for the covenant's library.
  */
-export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDie): { lines: string[]; found?: boolean } {
+export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDie): { lines: string[]; found?: boolean; botched?: boolean } {
   if (kind === 'curse') return { lines: rollWovenCurse(c, die) };
   const botch = die.zero && die.botches > 0;
   if (kind === 'ring') {
@@ -146,5 +155,5 @@ export function rollSeasonRoll(c: Character, kind: SeasonRollKind, die: RolledDi
   else if (found) out.push('A copy found: a tractatus of Quality 20. To the unGifted its subject is Dominion Lore (the book’s Divine Lore); the Gifted may learn Ars Notoria from it, with Latin, Greek, Hebrew, Chaldean and Artes Liberales at 4.');
   else out.push('Not found this season.');
   dropSeasonRoll(c, 'search');
-  return { lines: out, found };
+  return { lines: out, found, botched: botch };
 }

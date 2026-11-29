@@ -178,6 +178,36 @@ export function witchMoonOutcome(months: number, warpingScore: number, pointsGai
 }
 
 /**
+ * A month's end under the Witch Moon (HMRE, The Witch Moon, line 2069): Stamina − Warping Score + a stress
+ * die against 6 ends it; else it goes on another month, with a Warping Point, and one more for each botch.
+ * Rolled on the Witch Moon card, and by the clock for a living covenant's witch (livingReactions.ts). Changes
+ * `x`: the Moon ended, and settled on the Resolve list, or a month more and its points. Undefined with no Moon.
+ */
+export function witchMoonMonth(x: Character, d: DerivedCharacter, die: { value: number; zero: boolean; botches: number }) {
+  const moon = x.folkWitch?.witchMoon;
+  if (!moon) return undefined;
+  const base = witchMoonEnds(d, warpingScoreFromPoints(x.warpingPoints));
+  const total = base + die.value;
+  const months = moon.months + 1;
+  const botches = die.zero ? die.botches : 0;
+  if (total >= 6 && !botches) {
+    const outcome = witchMoonOutcome(months, moon.warpingScore, moon.pointsGained);
+    x.folkWitch = { ...x.folkWitch, witchMoon: undefined };
+    // settled on the Seasons page's Resolve list too (as seasonPlan's settle does)
+    const t = x.owed?.find((o) => o.kind === 'witch-moon');
+    if (t) {
+      x.owed = (x.owed ?? []).filter((o) => o.uid !== t.uid);
+      if (!x.owed.length) delete x.owed;
+    }
+    return { passed: true as const, base, total, months, outcome, add: 0, botches };
+  }
+  const add = 1 + botches;
+  x.warpingPoints += add;
+  x.folkWitch = { ...x.folkWitch, witchMoon: { ...moon, months, pointsGained: moon.pointsGained + add } };
+  return { passed: false as const, base, total, months, add, botches };
+}
+
+/**
  * Warping Points gained by a folk witch: a new Warping Score brings the Witch Moon, whatever the source
  * (HMRE, The Witch Moon, line 2069). It begins at once and is owed on the Seasons page's Resolve list until
  * it passes. Changes `x`; returns the line that says so.
