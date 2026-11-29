@@ -18,10 +18,11 @@ import { differences, sagaFixtures } from './testing/unlogCheck';
 import { isTrade, newWorkshop } from './workshop';
 import { TRADITION_SEASONS } from './livingSeasons';
 import { bestLesson, giveLesson } from './teaching';
+import { LIVING_PEOPLE } from './testing/livingPeople';
 
 const data = buildGameData();
-/** The seasons of a tradition the living reach on the practice sagas and the test saga (livingSeasons.ts), each the start of a season's title. */
-const LIVING_REACHED = ['Learned magic: inventing ', 'Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion', 'Gruagach: a tattoo of ', 'Vitki: inventing rune scripts'];
+/** The seasons of a tradition the living reach on the practice sagas, the test saga and the living people built for it (livingSeasons.ts), each the start of a season's title. */
+const LIVING_REACHED = ['Learned magic: inventing ', 'Holy work: ', 'Building: ', 'Devotion: the search for the Book of Solomon', "Witch's kitchen: a brew of potions", 'Elemental refining: a longevity potion', 'Gruagach: a tattoo of ', 'Vitki: inventing rune scripts'];
 
 /** Each standing activity a character could be set to, filled in from what they have (a workshop for one with a trade). */
 function activities(c: Character, cov: Covenant | undefined): StandingActivity[] {
@@ -130,7 +131,7 @@ function checkLessons(name: string, st: SagaState): { problems: string[]; lesson
 }
 
 describe('every season the clock logs, unlogged, leaves the character and covenant as they were', () => {
-  const sagas: [string, SagaState][] = [...sagaFixtures(), ['test saga', buildTestSaga(data, { seed: 3, allOptional: true })]];
+  const sagas: [string, SagaState][] = [...sagaFixtures(), ['test saga', buildTestSaga(data, { seed: 3, allOptional: true })], ...LIVING_PEOPLE.map(([n, f]): [string, SagaState] => [n, f()])];
 
   it('on each practice saga and a populated test saga', () => {
     const problems: string[] = [];

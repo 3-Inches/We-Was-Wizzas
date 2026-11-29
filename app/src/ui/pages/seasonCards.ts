@@ -12,6 +12,7 @@ import { elementalArts } from '../../engine/elementalMagic';
 import { hasGruagach, hasVitki } from '../../engine/hedgeTraditions';
 import { holyWorksOpen } from '../../engine/holy';
 import { tradeScore } from '../../engine/books';
+import { MASON } from '../../engine/masonWork';
 import { isTrade } from '../../engine/workshop';
 import { mysteryWayIn } from '../../engine/initiation';
 import { neverAges } from '../../engine/longterm';
@@ -36,8 +37,6 @@ export interface SeasonCards {
   /** what is not drawn, and why: a line each, for the reader */
   hidden: { what: string; why: string }[];
 }
-
-const MASON = /mason/i;
 
 /** The highest score among a character's languages, living or dead. */
 const bestLanguage = (d: DerivedCharacter) => d.abilities.filter((a) => a.abilityId === 'living-language' || a.abilityId === 'dead-language').reduce((m, a) => Math.max(m, a.total), 0);
