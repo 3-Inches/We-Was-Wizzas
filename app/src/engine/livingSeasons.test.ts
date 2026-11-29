@@ -1,8 +1,8 @@
 // A living covenant's people work their tradition's seasons on the clock, through the same work the season
 // cards do (livingSeasons.ts; owner.md, Decided; roadmap Batch H, item 1). The devotee's search for the Book
-// of Solomon: "A character who searches for the book for a season makes an Intelligence + Divine Lore stress
-// roll against an Ease Factor of 21" (RoP: The Divine, Finding a Text), Divine Lore being Dominion Lore in
-// the core rules.
+// of Solomon: "you may devote a single season in search of a copy of Ars Notoria. You may make a Intelligence +
+// Divine Lore + a stress die roll against an Ease Factor of 21" (RoP: The Divine, Finding a Text), Divine Lore
+// being Dominion Lore in the core rules. A living person makes it once.
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../data';
 import { SOLOMON_TITLE } from './seasonRolls';
@@ -55,17 +55,17 @@ describe('a living devotee searches for the Book of Solomon on the clock', () =>
     expect(report.lines.some((l) => /Roll it in Resolve/.test(l.text))).toBe(false);
   });
 
-  it('not found: the search is rolled and the library is as it was; the next year they search again', () => {
+  it('not found: the search is rolled and the library is as it was; a living person does not search again', () => {
     // a 5: 15 + 5 = 20, one short of 21
     let x = sagaWith(true);
     const { state } = advanceSeason(x, data, opts(5));
     expect(searches(state.characters[0])).toHaveLength(1);
     expect(state.covenants[0].library.some((b) => b.title === SOLOMON_TITLE)).toBe(false);
     expect(state.characters[0].holy?.search).toBeUndefined();
-    // one season a year: the rest of 1220 goes to their standing activity, and 1221's Spring to the search
+    // "a single season in search of a copy": the rest of 1220 and all of 1221 go to their standing activity
     x = state;
-    for (let i = 0; i < 4; i++) x = advanceSeason(x, data, opts(5)).state;
-    expect(searches(x.characters[0]).map((e) => `${e.season} ${e.year}`)).toEqual(['Spring 1220', 'Spring 1221']);
+    for (let i = 0; i < 8; i++) x = advanceSeason(x, data, opts(5)).state;
+    expect(searches(x.characters[0]).map((e) => `${e.season} ${e.year}`)).toEqual(['Spring 1220']);
   });
 
   it('once a copy is in the library, they search no more', () => {
