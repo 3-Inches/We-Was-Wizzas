@@ -7,7 +7,7 @@ import { deriveCharacter } from './character/derive';
 import { newSeasonEntry, applySeason } from './longterm';
 import { newProject } from './projects';
 import { DEFAULT_HOUSE_RULES } from './types';
-import { canUnlogLinked, labUndo, unlogLinked, unlogSeason } from './unlog';
+import { canUnlogLinked, labUndo, unlogAtTable, unlogLinked, unlogQuestion, unlogSeason } from './unlog';
 import { purseOf } from './vis';
 import { workshopSeason } from './workshop';
 import { newCovenant } from './covenant';
@@ -133,5 +133,68 @@ describe('a season logged with another’s is unlogged with it (owner.md, Decide
     expect(can.why).toMatch(/Flavia’s season/);
     expect(unlogLinked(helper, help.uid, [], [magus, helper]).ok).toBe(false);
     expect(helper.seasonLog).toHaveLength(1);
+  });
+});
+
+// Batch G, item 9 (#90's review, F8): a lesson to several students shares one link
+describe('unlogging one student of a lesson', () => {
+  const lesson = () => {
+    const teacher = newCharacter('companion', 's1');
+    teacher.name = 'Odo';
+    const [ada, bel] = ['Ada', 'Bel'].map((name) => {
+      const s = newCharacter('companion', 's1');
+      s.name = name;
+      return s;
+    });
+    const taught = newSeasonEntry(1220, 'Spring', 'teach', 'Taught Latin to Ada, Bel');
+    taught.link = 'T1';
+    teacher.seasonLog.push(taught);
+    const latin = [ada, bel].map((s) => {
+      const ab = ensureAbility(s, 'dead-language', {}, 'Latin');
+      const e = newSeasonEntry(1220, 'Spring', 'taught', 'Taught by Odo: Latin (+9 xp)', { [`ability:${ab.uid}`]: 9 });
+      e.link = 'T1';
+      applySeason(s, e, 1);
+      s.seasonLog.push(e);
+      return { ab, e };
+    });
+    // Ada logged a later season: she read a book on the same Latin
+    const read = newSeasonEntry(1220, 'Summer', 'study-book', 'Read a Latin grammar (+6 xp)', { [`ability:${latin[0].ab.uid}`]: 6 });
+    applySeason(ada, read, 1);
+    ada.seasonLog.push(read);
+    return { teacher, ada, bel, taught, latin, read };
+  };
+
+  it('asks first, naming the teacher and every other student; a season logged alone asks nothing', () => {
+    const { teacher, ada, bel, latin } = lesson();
+    const can = canUnlogLinked(latin[0].e, ada, [teacher, ada, bel]);
+    expect(can.with).toEqual(['Odo', 'Bel']);
+    expect(unlogQuestion(latin[0].e, ada, can.with)).toBe('Unlog Spring 1220 for Ada? It was logged with Odo and Bel’s seasons, and Unlog takes each of them back too.');
+    expect(unlogQuestion(latin[0].e, ada, ['Odo'])).toMatch(/with Odo’s season, and Unlog takes it back too\.$/);
+    expect(unlogQuestion(latin[0].e, ada, [])).toBeUndefined();
+  });
+
+  it('takes back the teacher’s and both students’ lesson, and leaves the student’s later season', () => {
+    const { teacher, ada, bel, latin, read } = lesson();
+    const r = unlogAtTable(ada, latin[0].e.uid, [], [teacher, ada, bel]);
+    expect(r.ok).toBe(true);
+    expect(r.with).toEqual(['Odo', 'Bel']);
+    const by = (n: string) => r.characters.find((c) => c.name === n)!;
+    expect(by('Odo').seasonLog).toHaveLength(0);
+    expect(by('Bel').seasonLog).toHaveLength(0);
+    expect(by('Ada').seasonLog.map((e) => e.uid)).toEqual([read.uid]);
+    expect(by('Ada').abilities.find((a) => a.uid === latin[0].ab.uid)?.xp.play).toBe(6);
+    // the troupe's own records are copies: nothing changed until they are saved
+    expect(ada.seasonLog).toHaveLength(2);
+  });
+
+  it('checks the linked seasons against the student’s own later seasons too', () => {
+    // no season the toolkit logs today puts a record on both a teacher's lesson and a student's later
+    // season, so the case is made by hand: the teacher's season and Ada's later one hold the same record
+    const { teacher, ada, bel, taught, latin, read } = lesson();
+    taught.undo = { records: [{ field: 'learned', key: 'charm' }] };
+    read.undo = { records: [{ field: 'learned', key: 'charm' }] };
+    const r = unlogAtTable(ada, latin[0].e.uid, [], [teacher, ada, bel]);
+    expect(r.ok).toBe(false);
+    expect(r.why).toMatch(/Odo’s season, which cannot be unlogged yet: .*Ada’s Summer 1220 \(Read a Latin grammar/);
   });
 });
