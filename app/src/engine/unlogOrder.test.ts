@@ -107,6 +107,26 @@ describe('what Unlog gives back, and when', () => {
     expect(cov.specialists[0].taught?.seasons).toBe(2);
     expect(unlogSeason(pupils[0], pupils[0].seasonLog[0].uid, [cov]).ok).toBe(true);
     expect(cov.specialists[0].taught).toMatchObject({ year: 1220, seasons: 1 });
+    // and the other lesson unlogged after it: no season of that year is left taught (the sweep's Unlog
+    // step found the teacher's count left at one)
+    expect(unlogSeason(pupils[1], pupils[1].seasonLog[0].uid, [cov]).ok).toBe(true);
+    expect(cov.specialists[0].taught).toBeUndefined();
+  });
+
+  it('a covenant teacher whose latest lesson is unlogged is as they were before it, the last season taught too', () => {
+    const s = newSaga('T');
+    const cov = newCovenant(s.id, 1220);
+    cov.specialists.push({ uid: 'sp', name: 'Magister', role: 'teacher', teaching: 3, abilities: [{ id: 'area-lore', label: 'Area Lore', score: 5 }] } as never);
+    const c = person();
+    c.covenantId = cov.id;
+    cov.memberIds.push(c.id);
+    const a = ensureAbility(c, 'area-lore', { childhood: 5 });
+    c.standing = { kind: 'taught', teacher: 'spec:sp', target: `ability:${a.uid}` };
+    for (const season of ['Spring', 'Summer'] as const) runStanding(c, deriveCharacter(c, data, s.houseRules), characterContext(c, [cov], data), cov, data, 1220, season, seeded(1), [c]);
+    expect(cov.specialists[0].taught).toEqual({ year: 1220, seasons: 2, season: 'Summer' });
+    const summer = c.seasonLog.find((e) => e.season === 'Summer')!;
+    expect(unlogSeason(c, summer.uid, [cov]).ok).toBe(true);
+    expect(cov.specialists[0].taught).toEqual({ year: 1220, seasons: 1, season: 'Spring' });
   });
 
   it('a save from before the roll’s Resolve line was kept on its season: Unlog takes the line too', () => {
