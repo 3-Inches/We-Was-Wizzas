@@ -3,6 +3,7 @@ import { RECOVERY, SCUFFLE_EFFECTS, allCombatLines, distributeBlows, groupCombat
 import { deriveCharacter } from '../../../engine/character/derive';
 import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
 import { describeStress, stressDie } from '../../../engine/dice';
+import { rollBotchDice } from '../../../engine/magic';
 import { ailmentsOf, condition, spanText } from '../../../engine/recovery';
 import { feedHunger } from '../../../engine/yearEnd';
 import type { WoundState } from '../../../engine/types';
@@ -269,7 +270,9 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   const push = (s: string) => setMsg((m) => [s, ...m].slice(0, 20));
   const qik = mythicBonus(d, mythic, 'Qik');
   const dex = mythicBonus(d, mythic, 'Dex');
-  const roll = (label: string, bonus: number, botch = 1) => {
+  // a stress roll's die, one fewer for a Mythic Quickness or Dexterity that applies (rollBotchDice); Soak is not rolled
+  const roll = (label: string, bonus: number, mythic = 0, rolled = true) => {
+    const botch = rolled ? rollBotchDice(1, mythic, 0) : 0;
     const r = stressDie(botch);
     push(`${label}: ${signed(bonus)} + ${describeStress(r)} = ${r.botches ? 'BOTCH' : bonus + r.value}`);
     setLastRoll(botch ? { id: Date.now(), label, total: bonus + r.value, faces: r.botches ? r.botchFaces : undefined } : null);
@@ -286,10 +289,10 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
               </option>
             ))}
           </select>
-          <button onClick={() => roll(`${line.name} Initiative`, line.init + qik, 1 - qik)}>Initiative {signed(line.init + qik)}</button>
-          {line.atk !== null && <button onClick={() => roll(`${line.name} Attack`, line.atk! + dex, 1 - dex)}>Attack {signed(line.atk + dex)}</button>}
-          <button onClick={() => roll(`${line.name} Defense`, line.dfn + qik, 1 - qik)}>Defense {signed(line.dfn + qik)}</button>
-          <button onClick={() => roll('Soak (fixed)', d.soak, 0)} title="Soak is not rolled; this just logs it">
+          <button onClick={() => roll(`${line.name} Initiative`, line.init + qik, qik)}>Initiative {signed(line.init + qik)}</button>
+          {line.atk !== null && <button onClick={() => roll(`${line.name} Attack`, line.atk! + dex, dex)}>Attack {signed(line.atk + dex)}</button>}
+          <button onClick={() => roll(`${line.name} Defense`, line.dfn + qik, qik)}>Defense {signed(line.dfn + qik)}</button>
+          <button onClick={() => roll('Soak (fixed)', d.soak, 0, false)} title="Soak is not rolled; this just logs it">
             Soak {signed(d.soak)}
           </button>
           {line.dam !== null && <span className="small">Damage on a hit: Attack Advantage + {signed(scuffle ? d.characteristics.Str.value : line.dam)}</span>}

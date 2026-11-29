@@ -9,10 +9,11 @@ import { powerStats } from '../../engine/character/powers';
 import { characterContext } from '../../engine/context';
 import { describeStress, stressDie } from '../../engine/dice';
 import { MENTAL, PHYSICAL, checkPowerUse, payPower } from '../../engine/effects';
-import { castingFatigue, castingOutcome, castingRules, castingScore, magicBotchDice, ritualVis } from '../../engine/magic';
+import { castingBotchDice, castingFatigue, castingOutcome, castingRules, castingScore, ritualVis } from '../../engine/magic';
 import { applyRitual, castCost, casterTally, costText, guidelineLevel, legacyCasts, undoCast, type RitualPlan } from '../../engine/rituals';
-import type { ActiveEffect, CastRecord, Character, Covenant } from '../../engine/types';
-import { purseOf, takeVis, visAvailable, visText } from '../../engine/vis';
+import type { ActiveEffect, CastRecord, Character, Covenant, VisStock } from '../../engine/types';
+import { infernalPawns, purseOf, takeVis, visAvailable, visText } from '../../engine/vis';
+import { masteryScore } from '../character/steps/SpellsStep';
 import { useGameData, useSaga, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { uid } from '../../util/id';
@@ -170,13 +171,16 @@ export function CovenantRitual({ cov, chars }: { cov: Covenant; chars: Character
         lines.push(`Vis: ${visText(paid.taken)}.`);
       }
     } else {
+      let taken: VisStock[] = [];
       if (vis.pawns) {
         const paid = takeVis(stocks, [tech, form], vis.pawns);
         if (!paid.ok) return setResult([`Not enough vis (${vis.pawns} pawns).`]);
+        taken = paid.taken;
         lines.push(`Vis: ${visText(paid.taken)}${vis.wasted ? ` (${vis.wasted} wasted)` : ''}.`);
       }
-      const extra = score?.botchDice ?? 0;
-      const r = stressDie(magicBotchDice(extra + vis.pawns, c.familiar?.golden ?? 0));
+      // the vis's dice (twice for Infernal vis), the cord, Mastery and Unpredictable Magic, as on the Magic tab
+      const dice = castingBotchDice({ extra: score?.botchDice ?? 0, visPawns: vis.pawns, infernalPawns: infernalPawns(taken), golden: c.familiar?.golden ?? 0, mastery: spell ? masteryScore(spell, d) : 0, unpredictable: rules?.unpredictable });
+      const r = stressDie(dice);
       const total = r.botches ? 0 : (score?.total ?? 0) + r.value;
       const out = castingOutcome(ritual ? 'ritual' : 'formulaic', total, lvl);
       lines.push(`Casting: ${score?.total ?? 0} + ${describeStress(r)} = ${total} vs level ${lvl}: ${out.text}`);

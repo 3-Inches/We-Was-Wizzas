@@ -130,6 +130,10 @@ describe('a spell cast from the sheet (DE, Sources of Botch Dice)', () => {
     expect(castingBotchDice({ extra: 0, visPawns: 4, infernalVis: true })).toBe(9);
     // Infernal vis with no pawns spent adds nothing
     expect(castingBotchDice({ extra: 2, infernalVis: true })).toBe(3);
+    // where the vis taken is known (the covenant's Characteristic rituals), only its Infernal pawns count twice
+    expect(castingBotchDice({ extra: 0, visPawns: 4, infernalPawns: 1 })).toBe(6);
+    expect(castingBotchDice({ extra: 0, visPawns: 4, infernalPawns: 9 })).toBe(9);
+    expect(castingBotchDice({ extra: 0, visPawns: 0, infernalPawns: 2 })).toBe(1);
   });
   it('Mythic Stamina takes one die off, and the golden cord and Mastery theirs first', () => {
     expect(castingBotchDice({ extra: 0, visPawns: 4, mythic: 1 })).toBe(4);

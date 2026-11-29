@@ -287,10 +287,12 @@ export function magicBotchDice(extra: number, golden = 0, mastery = 0): number {
  * each pawn of vis, twice that for Infernal vis ("adds twice as many botch dice as usual to spellcasting",
  * DE line 17827), through magicBotchDice; then one fewer for each Mythic Stamina specialty that applies ("you
  * reduce the number of dice by one", HoH: True Lineages, Mythic (Characteristic)); and with Unpredictable
- * Magic "you must always roll at least one botch die" (DE, Unpredictable Magic).
+ * Magic "you must always roll at least one botch die" (DE, Unpredictable Magic). `infernalVis` says all the
+ * vis is Infernal; `infernalPawns`, how many of its pawns are, where the vis taken is known (infernalPawns, vis.ts).
  */
-export function castingBotchDice(o: { extra: number; visPawns?: number; infernalVis?: boolean; golden?: number; mastery?: number; mythic?: number; unpredictable?: boolean }): number {
-  const vis = Math.max(0, o.visPawns ?? 0) * (o.infernalVis ? 2 : 1);
+export function castingBotchDice(o: { extra: number; visPawns?: number; infernalVis?: boolean; infernalPawns?: number; golden?: number; mastery?: number; mythic?: number; unpredictable?: boolean }): number {
+  const pawns = Math.max(0, o.visPawns ?? 0);
+  const vis = pawns + (o.infernalVis ? pawns : Math.min(pawns, Math.max(0, o.infernalPawns ?? 0)));
   return Math.max(o.unpredictable ? 1 : 0, magicBotchDice(o.extra + vis, o.golden ?? 0, o.mastery ?? 0) - (o.mythic ?? 0));
 }
 
