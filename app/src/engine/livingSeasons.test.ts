@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../data';
 import { newSaga } from '../store/store';
-import { ensureAbility, newCharacter } from './character/factory';
+import { addVirtue, ensureAbility, newCharacter } from './character/factory';
 import { newCovenant } from './covenant';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { DEFAULT_ADVANCE, advanceSeason } from './time';
@@ -16,22 +16,27 @@ const data = buildGameData();
 /** Dice that always land on this face (0 to 9). */
 const face = (f: number) => () => (f + 0.5) / 10;
 
-/** A Gifted magus of a living covenant (or a player's), with Int 5 and Dominion Lore 10: 15 to search with. */
-function sagaWith(living: boolean, standing: Character['standing'] = { kind: 'auto' }) {
+/** A saga of one character, of a living covenant (or a player's). */
+function livingSaga(m: Character, living = true, standing: Character['standing'] = { kind: 'auto' }) {
   const s = newSaga('Test');
   s.currentYear = 1220;
   s.currentSeason = 'Spring';
   const cov = newCovenant(s.id, 1220);
   if (living) cov.living = { book: 'gotf', key: 'test', tribunal: 'rhine', addedYear: 1220 } as NonNullable<typeof cov.living>;
-  const m = newCharacter('magus', s.id);
-  m.name = 'Ulla';
   m.creation.finalized = true;
-  m.characteristics = { Int: 5, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
-  ensureAbility(m, 'dominion-lore', { apprenticeship: 275 }); // Dominion Lore 10
   m.covenantId = cov.id;
   m.standing = standing;
   cov.memberIds.push(m.id);
   return { saga: s, characters: [m], covenants: [cov] };
+}
+
+/** A Gifted magus of a living covenant (or a player's), with Int 5 and Dominion Lore 10: 15 to search with. */
+function sagaWith(living: boolean, standing: Character['standing'] = { kind: 'auto' }) {
+  const m = newCharacter('magus', 's1');
+  m.name = 'Ulla';
+  m.characteristics = { Int: 5, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  ensureAbility(m, 'dominion-lore', { apprenticeship: 275 }); // Dominion Lore 10
+  return livingSaga(m, living, standing);
 }
 const opts = (f: number) => ({ ...DEFAULT_ADVANCE, rollAging: false, rng: face(f) });
 const searches = (c: Character) => c.seasonLog.filter((e) => e.summary === 'Devotion: the search for the Book of Solomon');
@@ -85,5 +90,45 @@ describe('a living devotee searches for the Book of Solomon on the clock', () =>
     expect(searches(player.characters[0])).toEqual([]);
     const idle = advanceSeason(sagaWith(true, { kind: 'none' }), data, opts(9)).state;
     expect(searches(idle.characters[0])).toEqual([]);
+  });
+});
+
+/** A folk witch with Healing 4, Folk Witch Magic Theory 4 and Int 2 (HMRE, Folk Witches), and `corpus` pawns of Corpus vis in her purse. */
+function witch(corpus: number) {
+  const c = newCharacter('companion', 's1');
+  c.name = 'Gerda';
+  c.age = 30;
+  addVirtue(c, data, 'folk-witch', 'Free');
+  addVirtue(c, data, 'witch-healing', 'Major');
+  c.characteristics = { Int: 2, Per: 0, Str: 0, Sta: 0, Pre: 0, Com: 0, Dex: 0, Qik: 0 };
+  ensureAbility(c, 'witch-healing', { apprenticeship: 50 });
+  ensureAbility(c, 'folk-witch-magic-theory', { apprenticeship: 50 });
+  c.purse = { pounds: 0, vis: corpus ? [{ art: 'Co', pawns: corpus }] : [] };
+  return livingSaga(c);
+}
+const kitchen = (c: Character) => c.seasonLog.filter((e) => e.summary.startsWith("Witch's kitchen: "));
+
+describe('a living folk witch works a season in the kitchen on the clock', () => {
+  it('with Corpus vis to hand she brews Healing potions, as the card opens: the vis spent, the potion made, the season told', () => {
+    const { state } = advanceSeason(witch(10), data, opts(5));
+    const [w] = state.characters;
+    expect(kitchen(w).map((e) => e.summary)).toEqual(["Witch's kitchen: a brew of potions"]);
+    expect(kitchen(w)[0].told).toMatch(/^brewed .* Healing potion/);
+    expect(w.folkWitch?.things?.some((t) => t.kind === 'potion' && t.power === 'witch-healing')).toBe(true);
+    expect(w.purse?.vis.reduce((n, v) => n + v.pawns, 0)).toBeLessThan(10);
+    expect((state.saga.tribunalNews ?? []).some((n) => n.text.startsWith('Gerda brewed'))).toBe(true);
+  });
+
+  it('with none she draws Vim vis from the aura, put in her purse', () => {
+    const { state } = advanceSeason(witch(0), data, opts(5));
+    const [w] = state.characters;
+    expect(kitchen(w).map((e) => e.summary)).toEqual(["Witch's kitchen: vis from the aura"]);
+    expect(w.purse?.vis.find((v) => v.art === 'Vi')?.pawns).toBeGreaterThan(0);
+  });
+
+  it('one season a year: the rest go to her standing activity', () => {
+    let x = witch(0);
+    for (let i = 0; i < 4; i++) x = advanceSeason(x, data, opts(5)).state;
+    expect(kitchen(x.characters[0])).toHaveLength(1);
   });
 });

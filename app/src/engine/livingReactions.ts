@@ -7,7 +7,7 @@
 import type { DerivedCharacter } from './character/derive';
 import { describeStress, stressDie, simpleDie, type Rng } from './dice';
 import { callingResolveEase, faerieRank } from './faerieWizardry';
-import { witchMoonEnds, witchMoonOutcome } from './folkWitch';
+import { witchMoonMonth } from './folkWitch';
 import { settle } from './seasonPlan';
 import { isSeasonRoll, noteSeasonRoll, rollSeasonRoll, seasonRollBotchDice, seasonRollEntry, solomonCopy } from './seasonRolls';
 import type { Character, Covenant, Season, TribunalNews } from './types';
@@ -50,25 +50,14 @@ export function livingReactions(c: Character, derive: (c: Character) => DerivedC
 
   // the Witch Moon: Stamina − Warping Score + stress die against 6 at each month's end, three in a season;
   // each month it goes on adds a Warping Point, and one more for each botch
-  for (let m = 0; m < 3 && c.folkWitch?.witchMoon && !c.wounds.dead; m++) {
-    const moon = c.folkWitch.witchMoon;
-    const d = derive(c);
+  for (let i = 0; i < 3 && c.folkWitch?.witchMoon && !c.wounds.dead; i++) {
     const r = stressDie(1, rng);
-    const botches = r.zero ? r.botches : 0;
-    const months = moon.months + 1;
-    if (witchMoonEnds(d, warpingScoreFromPoints(c.warpingPoints)) + r.value >= 6 && !botches) {
-      const o = witchMoonOutcome(months, moon.warpingScore, moon.pointsGained);
-      c.folkWitch = { ...c.folkWitch, witchMoon: undefined };
-      const t = c.owed?.find((x) => x.kind === 'witch-moon');
-      if (t) settle(c, t.uid);
-      out.lines.push(`${who}'s Witch Moon passed after ${months} month${months === 1 ? '' : 's'}. ${o.text}`);
-      tell(`${who} came through the Witch Moon after ${months} month${months === 1 ? '' : 's'}, ${o.good ? 'the better for it' : 'the worse for it'}: the storyguide says what it brought (Hedge Magic, The Witch Moon).`);
-    } else {
-      const add = 1 + botches;
-      c.warpingPoints += add;
-      c.folkWitch = { ...c.folkWitch, witchMoon: { ...moon, months, pointsGained: moon.pointsGained + add } };
-      out.lines.push(`${who}'s Witch Moon went on another month: ${add} Warping Point${add === 1 ? '' : 's'}.`);
-    }
+    const m = witchMoonMonth(c, derive(c), r);
+    if (!m) break;
+    if (m.passed) {
+      out.lines.push(`${who}'s Witch Moon passed after ${m.months} month${m.months === 1 ? '' : 's'}. ${m.outcome.text}`);
+      tell(`${who} came through the Witch Moon after ${m.months} month${m.months === 1 ? '' : 's'}, ${m.outcome.good ? 'the better for it' : 'the worse for it'}: the storyguide says what it brought (Hedge Magic, The Witch Moon).`);
+    } else out.lines.push(`${who}'s Witch Moon went on another month: ${m.add} Warping Point${m.add === 1 ? '' : 's'}.`);
   }
 
   // Nátt-thel: Stamina + Concentration + stress die against 3 × Warping Score; lost, the vitki loses The

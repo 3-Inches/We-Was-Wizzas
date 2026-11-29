@@ -6,6 +6,9 @@
 
 import type { DerivedCharacter } from './character/derive';
 import { DEVOTION_DEFAULTS, devotionExposure, devotionPlan, devotionSeason, devotionTitle, devotionWorks } from './devotion';
+import { isFolkWitch } from './folkWitch';
+import { kitchenChosen } from './kitchenWork';
+import type { AuraState } from './magic';
 import { SOLOMON_TITLE } from './seasonRolls';
 import { adopt, workSeason, type SeasonWorkFn } from './seasonWork';
 import type { Character, Covenant, Season, TribunalNews } from './types';
@@ -25,19 +28,22 @@ export interface TraditionSeason {
   /** the titles its seasons are logged under */
   titled: RegExp;
   /** the season's work as a player would choose it, or none this season */
-  choose(c: Character, d: DerivedCharacter, cov: Covenant | undefined, year: number, season: Season): ChosenSeason | undefined;
+  choose(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season): ChosenSeason | undefined;
 }
 
 /** A copy of the Book of Solomon is already to hand: in the covenant's library. */
 const hasSolomon = (cov: Covenant | undefined) => !!cov?.library.some((b) => b.title === SOLOMON_TITLE);
 
+// in the order the season in full draws the cards (seasonCards.ts): hedge magic's, holy work, devotion, a mason's
 export const TRADITION_SEASONS: TraditionSeason[] = [
+  // a season in the kitchen: the work the card opens on, the first she can do with the vis to hand
+  { card: 'hedge', titled: /^Witch's kitchen: /, choose: (c, d, cov, aura, year, season) => (isFolkWitch(c) ? kitchenChosen(c, d, cov, aura, year, season) : undefined) },
   {
     card: 'devotion',
     titled: /^Devotion: /,
     // the card's works in its order, the first that can be done this season, with the card's defaults (the
     // first devotion, Exposure in Dominion Lore, one season for a ring); a search goes on until a copy is found
-    choose(c, d, cov, year, season) {
+    choose(c, d, cov, _aura, year, season) {
       for (const work of devotionWorks(c, d)) {
         if (work === 'search' && hasSolomon(cov)) continue;
         const k = { ...DEVOTION_DEFAULTS, work };
@@ -60,10 +66,10 @@ export const traditionSeasonIn = (c: Character, year: number) => c.seasonLog.som
  * `c` (and its covenant), changed in place. Returns what happened, or undefined to leave the season to
  * their standing activity. The caller has checked the season is free.
  */
-export function livingTraditionSeason(c: Character, d: DerivedCharacter, cov: Covenant | undefined, year: number, season: Season): string[] | undefined {
+export function livingTraditionSeason(c: Character, d: DerivedCharacter, cov: Covenant | undefined, aura: AuraState, year: number, season: Season): string[] | undefined {
   if (!isLiving(c, cov) || c.creature || c.standing?.kind === 'none' || traditionSeasonIn(c, year)) return undefined;
   for (const t of TRADITION_SEASONS) {
-    const s = t.choose(c, d, cov, year, season);
+    const s = t.choose(c, d, cov, aura, year, season);
     if (!s) continue;
     const r = workSeason(c, cov, d, year, season, s.title, s.ability, s.fn);
     if ('refused' in r) continue;
