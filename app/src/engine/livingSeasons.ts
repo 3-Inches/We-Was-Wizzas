@@ -8,7 +8,9 @@ import type { DerivedCharacter } from './character/derive';
 import { DEVOTION_DEFAULTS, devotionExposure, devotionPlan, devotionSeason, devotionTitle, devotionWorks } from './devotion';
 import { isFolkWitch } from './folkWitch';
 import { kitchenChosen } from './kitchenWork';
-import { charmChosen } from './learnedWork';
+import { charmChosen, learnedPairs } from './learnedWork';
+import { elementalArts } from './elementalMagic';
+import { hasGruagach, hasVitki } from './hedgeTraditions';
 import { refiningChosen } from './refiningWork';
 import { gruagachChosen } from './gruagachWork';
 import { vitkiChosen } from './vitkiWork';
@@ -28,10 +30,24 @@ export interface ChosenSeason {
   fn: SeasonWorkFn;
 }
 
+/**
+ * The hedge traditions with a season's work, each with who follows it: the season in full draws the hedge card for
+ * one who follows any (seasonCards.ts), and the clock works a season of each (TRADITION_SEASONS, by `tradition`).
+ */
+export const HEDGE_TRADITIONS = {
+  learned: (c: Character, d: DerivedCharacter) => learnedPairs(c, d).length > 0,
+  witch: (c: Character) => isFolkWitch(c),
+  elementalist: (c: Character, d: DerivedCharacter) => elementalArts(c, d).forms.length > 0,
+  gruagach: (c: Character) => hasGruagach(c),
+  vitki: (c: Character) => hasVitki(c),
+};
+
 /** A tradition's season, as the clock works it for one of the living. */
 export interface TraditionSeason {
   /** the season card (src/ui/pages/seasonCards.ts) whose work this is */
   card: 'devotion' | 'hedge' | 'holy' | 'mason';
+  /** for the hedge card, the tradition whose season this is */
+  tradition?: keyof typeof HEDGE_TRADITIONS;
   /** the titles its seasons are logged under */
   titled: RegExp;
   /** the season's work as a player would choose it, or none this season */
@@ -44,15 +60,15 @@ const hasSolomon = (cov: Covenant | undefined) => !!cov?.library.some((b) => b.t
 // in the order the season in full draws the cards (seasonCards.ts): hedge magic's, holy work, devotion, a mason's
 export const TRADITION_SEASONS: TraditionSeason[] = [
   // a learned magician's season of charms: the charm under way, else the first of the book's they would gain on (learnedWork.ts)
-  { card: 'hedge', titled: /^Learned magic: /, choose: (c, d, _cov, aura) => charmChosen(c, d, aura) },
+  { card: 'hedge', tradition: 'learned', titled: /^Learned magic: /, choose: (c, d, _cov, aura) => charmChosen(c, d, aura) },
   // a season in the kitchen: the work the card opens on, the first she can do with the vis to hand
-  { card: 'hedge', titled: /^Witch's kitchen: /, choose: (c, d, cov, aura, year, season) => (isFolkWitch(c) ? kitchenChosen(c, d, cov, aura, year, season) : undefined) },
+  { card: 'hedge', tradition: 'witch', titled: /^Witch's kitchen: /, choose: (c, d, cov, aura, year, season) => (isFolkWitch(c) ? kitchenChosen(c, d, cov, aura, year, season) : undefined) },
   // a season of Refining: a longevity potion for themselves, else vis drawn from a magical aura (refiningWork.ts, CLOCK_WORKS)
-  { card: 'hedge', titled: /^Elemental refining: /, choose: refiningChosen },
+  { card: 'hedge', tradition: 'elementalist', titled: /^Elemental refining: /, choose: refiningChosen },
   // a gruagach's season: the work the card opens on, with its tattoo as set; a spell under way is continued (gruagachWork.ts)
-  { card: 'hedge', titled: /^Gruagach: /, choose: gruagachChosen },
+  { card: 'hedge', tradition: 'gruagach', titled: /^Gruagach: /, choose: gruagachChosen },
   // a vitki's season: scripts invented with their best rune, the book's that fit the season's levels (vitkiWork.ts)
-  { card: 'hedge', titled: /^Vitki: /, choose: (c, d, cov, aura) => vitkiChosen(c, d, cov, aura) },
+  { card: 'hedge', tradition: 'vitki', titled: /^Vitki: /, choose: (c, d, cov, aura) => vitkiChosen(c, d, cov, aura) },
   // holy work: a work under way, else a Major amulet or a golem begun with the card's defaults (holyWork.ts)
   { card: 'holy', titled: /^Holy work: /, choose: (c, d, _cov, aura, _year, _season, rng) => holyChosen(c, d, aura, rng) },
   {

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../../data';
 import { deriveCharacter } from '../../engine/character/derive';
 import { characterContext, covenantOf } from '../../engine/context';
-import { TRADITION_SEASONS } from '../../engine/livingSeasons';
+import { HEDGE_TRADITIONS, TRADITION_SEASONS } from '../../engine/livingSeasons';
 import { LIVING_PEOPLE } from '../../engine/testing/livingPeople';
 import { sagaFixtures } from '../../engine/testing/unlogCheck';
 import { DEFAULT_ADVANCE, advanceSeason, type SagaState } from '../../engine/time';
@@ -64,10 +64,19 @@ describe('every season card’s kind is worked by the clock for a living person 
     const c = state.characters.find((x) => x.id === c0.id)!;
     const e = c.seasonLog.find((x) => TRADITION_SEASONS.some((t) => t.titled.test(x.summary)));
     expect(e, 'a season of their tradition logged').toBeDefined();
-    expect(cards).toContain(TRADITION_SEASONS.find((t) => t.titled.test(e!.summary))!.card);
+    const t = TRADITION_SEASONS.find((x) => x.titled.test(e!.summary))!;
+    expect(cards).toContain(t.card);
+    // a hedge season is of a tradition they follow
+    if (t.tradition) expect(HEDGE_TRADITIONS[t.tradition](c, deriveCharacter(c, data, state.saga.houseRules)), e!.summary).toBe(true);
     expect(e!.told, e!.summary).toBeTruthy();
     expect((state.saga.tribunalNews ?? []).map((n) => n.text), e!.summary).toContain(`${c.name} ${e!.told}.`);
     expect(covenantOf(c, state.covenants)?.living).toBeDefined();
+  });
+
+  it('the clock works a season of each hedge tradition the hedge card is drawn for', () => {
+    // the hedge card is one card for every tradition (seasonCards.ts draws it for one who follows any of HEDGE_TRADITIONS)
+    expect(Object.keys(HEDGE_TRADITIONS).filter((k) => !TRADITION_SEASONS.some((t) => t.tradition === k))).toEqual([]);
+    expect(TRADITION_SEASONS.filter((t) => t.card === 'hedge' && !t.tradition).map((t) => String(t.titled))).toEqual([]);
   });
 
   it('reaches every season of a tradition the clock works', () => {

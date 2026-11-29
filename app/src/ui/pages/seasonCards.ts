@@ -7,16 +7,13 @@
 import type { DerivedCharacter } from '../../engine/character/derive';
 import type { Character, Covenant, Saga } from '../../engine/types';
 import { optionOn } from '../../engine/optional';
-import { isFolkWitch } from '../../engine/folkWitch';
-import { elementalArts } from '../../engine/elementalMagic';
-import { hasGruagach, hasVitki } from '../../engine/hedgeTraditions';
 import { holyWorksOpen } from '../../engine/holy';
 import { tradeScore } from '../../engine/books';
 import { MASON } from '../../engine/masonWork';
+import { HEDGE_TRADITIONS } from '../../engine/livingSeasons';
 import { isTrade } from '../../engine/workshop';
 import { mysteryWayIn } from '../../engine/initiation';
 import { neverAges } from '../../engine/longterm';
-import { artPairs } from '../character/LearnedCard';
 import { devotionSeasonWorks } from './DevotionSeasonsCard';
 
 export type SeasonCard =
@@ -76,7 +73,7 @@ export function seasonCards(c: Character, d: DerivedCharacter, saga: Saga, cov?:
     add('apprentice', 'own', c.type === 'magus' && c.creation.finalized);
   };
   if (magus) lab();
-  const hedge = artPairs(c, d).length > 0 || isFolkWitch(c) || elementalArts(c, d).forms.length > 0 || hasGruagach(c) || hasVitki(c);
+  const hedge = Object.values(HEDGE_TRADITIONS).some((follows) => follows(c, d));
   add('hedge', 'own', hedge, magus ? undefined : 'Hedge magic’s seasons', 'no hedge tradition with a season’s work');
   add('holy', 'own', holyWorksOpen(d).length > 0, 'Seasons of holy work', 'no Craft Amulets, Kabbalah, Merkavah or Gematria');
   add('devotion', 'own', devotionSeasonWorks(c, d).length > 0, 'Seasons of devotion', 'no Devotion to a saint, spiritual path or Ars Notoria');
