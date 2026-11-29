@@ -6,6 +6,7 @@ import { addVirtue, ensureAbility, newCharacter } from './character/factory';
 import { GRUAGACH_APPRENTICESHIP, deriveCharacter } from './character/derive';
 import { DEFAULT_HOUSE_RULES, type Character } from './types';
 import { validateCharacter } from './character/validate';
+import { vfAvailability } from './character/restrictions';
 import {
   durationProblem, gruagachArtCap, gruagachArts, gruagachCastingScore, gruagachFlex, gruagachLabTotal, gruagachLevel, spontaneousTotal, tattoo, transformationFollows, botchWarpingPoints, gruagachInventSeason,
 } from './gruagach';
@@ -39,6 +40,22 @@ describe('the gruagach Arts', () => {
     expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).map((i) => i.id)).toContain('gruagach-needs');
     addVirtue(c, data, 'large', 'Minor');
     expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).map((i) => i.id)).not.toContain('gruagach-needs');
+  });
+  it('an unGifted gruagach may not take Dwarf or Small Frame; a Gifted one may (HMRE line 2953)', () => {
+    const codes = (c: Character) => validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).map((i) => i.code);
+    for (const flaw of ['dwarf-flaw', 'small-frame-flaw']) {
+      const c = gruagach();
+      // the Virtues step's list refuses it before it is taken (Large would refuse it for its Size)
+      expect(vfAvailability(d(c), data, data.vfById.get(flaw)!)?.code).toBe('gruagach-small');
+      addVirtue(c, data, 'shapeshifter', 'Minor');
+      expect(codes(c)).not.toContain('gruagach-small');
+      addVirtue(c, data, flaw, flaw === 'dwarf-flaw' ? 'Major' : 'Minor');
+      expect(codes(c)).toContain('gruagach-small');
+      const g = gruagach(true);
+      expect(vfAvailability(d(g), data, data.vfById.get(flaw)!)?.code).not.toBe('gruagach-small');
+      addVirtue(g, data, flaw, flaw === 'dwarf-flaw' ? 'Major' : 'Minor');
+      expect(codes(g)).not.toContain('gruagach-small');
+    }
   });
   it('Pictish caps the Arts; known spells vary by 2 magnitudes, 3 Flexible, 1 Inflexible', () => {
     expect([1, 2, 3, 4].map(gruagachArtCap)).toEqual([5, 15, 30, Infinity]);

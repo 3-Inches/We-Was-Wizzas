@@ -7,6 +7,9 @@ export interface SourceRef {
   line?: number;
   anchor?: string;
   page?: number;
+  /** The pointer is to the heading of a section that holds this one with others ("Faerie Powers"),
+   *  or that describes it under another name: that heading, as the book prints it (Batch F, item 3). */
+  group?: string;
 }
 
 export type Technique = 'Cr' | 'In' | 'Mu' | 'Pe' | 'Re';
@@ -195,7 +198,9 @@ export interface VirtueFlawDef {
   categories: VFCategory[];
   tainted: boolean;
   notes?: string | null;
+  /** the book's words; or the toolkit's, when `textIsSummary` (shown marked as a summary) */
   text: string;
+  textIsSummary?: true;
   source: SourceRef;
   alsoIn?: SourceRef[];
   // --- hand-coded / derived mechanics ---

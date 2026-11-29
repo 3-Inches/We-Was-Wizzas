@@ -74,7 +74,7 @@ const RAW_ABILITIES = [...BOOK_ABILITIES, ...tribunalAbilityDefs(BOOK_ABILITY_ID
   .filter((a) => !ABILITY_ALIASES[a.id])
   .map((a) => {
     const others = BOOK_ABILITIES.filter((b) => ABILITY_ALIASES[b.id] === a.id);
-    return others.length ? { ...a, alsoIn: [...(a.alsoIn ?? []), ...others.map((b) => b.source)] } : a;
+    return others.length ? { ...a, alsoIn: [...(a.alsoIn ?? []), ...others.map((b) => (b.name === a.name ? b.source : { ...b.source, group: b.name }))] } : a;
   });
 // the extractor took a few enchanted-item headings for spells ("Invested 2 Herbam vis, took 1 season to enchant");
 // some books set spell names in capitals, shown here in title case
@@ -183,7 +183,7 @@ function autoTags(v: VirtueFlawDef): string[] {
 
 /**
  * Virtues several books give, whose quoted text only points into the book it was taken from: the
- * text a reader of any of them can use.
+ * text a reader of any of them can use. It is in the toolkit's words, so it is shown as a summary.
  */
 const VF_TEXT_FIXES: Record<string, string> = {
   ceremony:
@@ -313,7 +313,7 @@ export function buildGameData(opts: DataOptions = {}): GameData {
     const creatureOnly = mech.creatureOnly ?? (CREATURE_NOTE.test(v.notes ?? '') || (v.source.book.startsWith('RoP') && CREATURE_TEXT.test(v.text)));
     return {
       ...v,
-      ...(VF_TEXT_FIXES[v.id] ? { text: VF_TEXT_FIXES[v.id] } : {}),
+      ...(VF_TEXT_FIXES[v.id] ? { text: VF_TEXT_FIXES[v.id], textIsSummary: true as const } : {}),
       ...mech,
       effects,
       refs: v.refs ?? VF_REFS.refs[v.id],

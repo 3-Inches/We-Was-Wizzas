@@ -157,6 +157,21 @@ const RAW_WARPING: Record<string, string> = {
   'src/ui/pages/holy/HolyPowerCard.tsx': 'a holy power’s botch: the Divine Ascent follows, on its own card',
 };
 
+// a Virtue's Ability matched by hand: `e.ability === `${id}:${param}``, or its kind lowercased (Batch F, Found F6)
+const MATCHES_ABILITY_KIND = /\.ability\??\.toLowerCase\(\)|\.ability\s*===\s*`\$\{[^`]*\}:\$\{/;
+
+describe('an Ability of a kind', () => {
+  it('is matched through namesAbility (engine/abilityRef.ts), one way for every rule', () => {
+    const raw = sources.filter(([path, text]) => !path.endsWith('/abilityRef.ts') && MATCHES_ABILITY_KIND.test(text)).map(([path]) => path.replace(/^\.\//, 'src/'));
+    expect(raw, 'match a Virtue’s Ability with namesAbility').toEqual([]);
+  });
+
+  it('catches each way of matching it by hand', () => {
+    for (const t of ['e.ability === `${abilityId}:${param}`', 'e.ability?.toLowerCase() === x', 'e.ability.toLowerCase()']) expect(MATCHES_ABILITY_KIND.test(t), t).toBe(true);
+    for (const t of ['e.ability === id', "e.ability === '$param'", 'namesAbility(e.ability, id, param)']) expect(MATCHES_ABILITY_KIND.test(t), t).toBe(false);
+  });
+});
+
 // any change to Warping Points: `x.warpingPoints += n`, `= n`, `-= n`, `++`, and a season entry's `e.warpingPoints = n`
 const CHANGES_WARPING = /(?<!(?:let|const|var)\s+)\bwarpingPoints\s*(?:[-+*/]?=(?!=)|\+\+|--)|(?:\+\+|--)\s*[\w.?!]*\bwarpingPoints\b/;
 
@@ -172,5 +187,43 @@ describe('Warping', () => {
       expect(CHANGES_WARPING.test(t), t).toBe(true);
     for (const t of ['const warpingPoints = 0', 'let warpingPoints = 0', 'c.warpingPoints === 2', 'c.warpingPoints >= 5', '{ warpingPoints: 5 }'])
       expect(CHANGES_WARPING.test(t), t).toBe(false);
+  });
+});
+
+// Batch F, item 6: a card rolls the botch dice its engine counts (botchDice.test.ts holds the books' cases).
+// "stressDie(1 + …)" or "stressDie(Math.max(1, …))" in a card is the count worked out there, where a rule
+// for it is missed. Each call's first argument is read to its comma at its own depth, so a sum inside a
+// call of the card's own (Math.max) is found, and one passed to an engine function (riteBotchDice) is not.
+function sumsBotchDice(text: string): boolean {
+  for (const m of text.matchAll(/\bstressDie\(/g)) {
+    let depth = 0;
+    let arg = '';
+    let top = '';
+    for (let i = m.index! + m[0].length; i < text.length; i++) {
+      const ch = text[i];
+      if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) {
+        if (depth === 0) break;
+        depth--;
+      } else if (ch === ',' && depth === 0) break;
+      arg += ch;
+      if (depth === 0) top += ch;
+    }
+    if (/[-+]/.test(top) || (/^\s*(Math\.|\()/.test(arg) && /[-+]|Math\./.test(arg))) return true;
+  }
+  return false;
+}
+
+describe('Botch dice', () => {
+  it('are counted in the engine, not added up in a card', () => {
+    const cards = sources.filter(([path, text]) => /^\.\/ui\//.test(path) && sumsBotchDice(text)).map(([path]) => path.replace(/^\.\//, 'src/'));
+    expect(cards, 'count the botch dice in the system’s engine module, as riteBotchDice does').toEqual([]);
+  });
+
+  it('catches a sum, and passes a count from the engine', () => {
+    for (const t of ['stressDie(1 + tot.auraBotch)', 'stressDie(1 + negBotch.dice + (canVis ? vis : 0))', 'stressDie(1 + called.length)', 'stressDie(n - 1)', 'stressDie(Math.max(1, visPawns))', 'stressDie((a + b))', 'stressDie(f(x) + 1)'])
+      expect(sumsBotchDice(t), t).toBe(true);
+    for (const t of ['stressDie(1)', 'stressDie(0, undefined, true)', 'stressDie(riteBotchDice(c, { auraBotch, vis }))', 'stressDie(magicBotchDice(extra + vis.pawns, 0))', 'stressDie(botchDice)', 'stressDie(canBotch ? botchDice : 0, undefined, !canBotch)', 'stressDie(visStudyBotchDice(visPawns))'])
+      expect(sumsBotchDice(t), t).toBe(false);
   });
 });

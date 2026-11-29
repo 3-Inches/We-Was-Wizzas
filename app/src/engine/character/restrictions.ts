@@ -5,6 +5,7 @@
 
 import { COMPANION_FLAWS, MAGIC_STATUSES } from './magicCharacter';
 import { CHAR_NAMES, type CharType, type GameData, type VFNeed, type VFSize, type VirtueFlawDef } from '../../data';
+import { HEDGE_HERMETIC, HERMETIC_TOO } from '../../data/hedgeTraditionVirtues';
 import { HOUSE_BY_ID } from '../../data/houses';
 import type { CharVirtue, HouseRules } from '../types';
 import type { DerivedCharacter } from './derive';
@@ -239,8 +240,17 @@ export function vfProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawD
   if (def.beings && !cv?.free && !isBeing) {
     push('being', 'error', `For ${def.beings.replace(/ \(.*\)$/, '')} only`, `${def.name} is for ${def.beings}, not for characters built with the normal character-creation rules.`);
   }
-  if (def.tradition && type === 'magus' && !cv?.free) {
+  // a Flaw the book lets a magus take as a Hermetic one is not another tradition's for a magus (HMRE line 1068)
+  if (def.tradition && type === 'magus' && !cv?.free && !HERMETIC_TOO.has(def.id)) {
     push('tradition', 'warning', `${def.tradition.replace(/ \(.*\)$/, '')} tradition`, `${def.name} belongs to the ${def.tradition} tradition; Hermetic magi do not normally take it.`);
+  }
+  // the one suitable list the book words as a limit; the others are a preference (hedgeTraditionVirtues.ts)
+  if (def.categories.includes('Hermetic') && def.id !== 'the-gift' && !cv?.free && others.some((o) => o.defId === 'gruagach' || o.defId === 'gruagach-master') && !HEDGE_HERMETIC.gruagach.ids.includes(def.id)) {
+    push('tradition', 'warning', 'Not on the gruagach’s list', `"Gruagach may only take Hermetic Virtues or Flaws on the above list, unless the troupe decides otherwise" (Hedge Magic, Gruagachan); ${def.name} is not on it.`);
+  }
+  // "Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame" (HMRE line 2953)
+  if ((def.id === 'dwarf-flaw' || def.id === 'small-frame-flaw') && !d.hasGift && others.some((o) => o.defId === 'gruagach' || o.defId === 'gruagach-master')) {
+    push('gruagach-small', 'error', 'Not for an unGifted gruagach', `An unGifted gruagach may not take ${def.name}: “Un-Gifted Gruagachan should never have the Flaws Dwarf or Small Frame, as these Flaws are regarded as antithetical to Gruagach and a sign of his disfavor.”`, { ref: 'Hedge Magic, Gruagachan' });
   }
 
   // ---------------------------------------------------------------- special cases from the text
@@ -338,15 +348,15 @@ const MYSTERY_HOUSES = ['bjornaer', 'criamon', 'merinita', 'verditius'];
 const POWER_ABILITIES = new Set(['penetration', 'finesse', 'concentration']);
 
 /**
- * Arcane Abilities only a House's magi can learn, even with access to Arcane Abilities (DE,
- * Abilities: Heartbeast, Faerie Magic; DE, House Criamon; HoH:MC for Charms and House Merinita
- * Lore). A Virtue that grants one (Gorgiastic magi, say) still allows it.
+ * Arcane Abilities only a House's magi can learn, "even if they have access to Arcane Abilities"
+ * (DE line 7564, Faerie Magic; line 7587, Heartbeast). Charms are made by "all magi who study
+ * Faerie Magic" (HoH: MC line 3327), so they follow it. A Virtue that grants one still allows it.
+ * Not here: House Merinita Lore, which initiates "who have not been apprenticed to a member of the
+ * House" hold (HoH: MC line 201), and Enigmatic Wisdom, which comes by the Enigma, not the House.
  */
 const HOUSE_ABILITIES: Record<string, string[]> = {
   heartbeast: ['bjornaer'],
-  'enigmatic-wisdom': ['criamon'],
   'faerie-magic': ['merinita'],
-  'house-merinita-lore': ['merinita'],
   charms: ['merinita'],
 };
 
@@ -354,7 +364,8 @@ const HOUSE_ABILITIES: Record<string, string[]> = {
  * Can the character learn this Ability at all (DE, Characters chapter: Abilities)? General: anyone.
  * Academic, Arcane and Martial: magi, or a Virtue that gives access. Supernatural: only with the
  * Virtue that grants it (or The Gift, for hedge wizards). Spell Mastery: magi. Mystery Cult Lore:
- * initiates (a Mystery House, or Cabal Legacy). Heartbeast, Enigmatic Wisdom, Faerie Magic: their House.
+ * initiates (a Mystery House, or Cabal Legacy). Heartbeast, Faerie Magic: their House. Enigmatic
+ * Wisdom: the Enigma. Teaching and study add their own conditions (`mayLearn`, teaching.ts).
  */
 export function abilityAvailability(d: DerivedCharacter, data: GameData, abilityId: string, param?: string): { ok: boolean; reason?: string } {
   const def = data.abilityById.get(abilityId);
@@ -367,6 +378,14 @@ export function abilityAvailability(d: DerivedCharacter, data: GameData, ability
   // open for one choice only (a Nephilim's Hebrew): any other choice needs the usual Virtue
   const only = access.onlyAs.get(abilityId);
   if (only && (param === undefined || only.has(param.trim().toLowerCase()))) return { ok: true };
+  // "Characters may not learn Enigmatic Wisdom without being initiated into the mystery of the
+  // Enigma" (DE line 10014); The Enigma grants it (above). Gorgiastic magi "may have Enigmatic
+  // Wisdom and House Criamon Lore scores after character creation" (DE line 4063), not at it; the cap of 4
+  // is checked in validate.ts.
+  if (abilityId === 'enigmatic-wisdom') {
+    if (!d.char.virtues.some((v) => v.defId === 'gorgiastic')) return { ok: false, reason: 'Only one initiated into the Enigma (a magus of House Criamon) can learn it' };
+    return d.char.creation.finalized ? { ok: true } : { ok: false, reason: 'A Gorgiastic magus may have it only after character creation' };
+  }
   const houses = HOUSE_ABILITIES[abilityId];
   if (houses && !(d.isMagus && houses.includes(d.char.house ?? ''))) {
     return { ok: false, reason: `Only magi of House ${houses.map((h) => HOUSE_BY_ID[h]?.name ?? h).join(' or ')} can learn it` };
