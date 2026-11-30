@@ -16,22 +16,16 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch I. Five small findings from Batches G and H
-
-Five entries from Found, each small, together a session. *Mechanical*: each fix is written down. They leave Found with this batch; the sixth, the Book of Solomon's faith, stays there, since a character records no faith to check.
-
-1. **A negative Sympathy Trait's botch dice on every botch roll.** RoP: Faerie, Sympathy Traits: a character with a negative Trait rolls that many more botch dice on every botch roll. `sympathyBotchDice` (`src/engine/faerieWizardry.ts` line 47) is added on Dice's Roll and the faerie cards only. Add it in `castingBotchDice` (`src/engine/magic.ts`), the hedge traditions' botch helpers (`witchBotchDice`, `elementalBotchDice`, `strayBotchDice`, the learned magician's and the vitki's) and the combat card (`src/ui/character/sheet/CombatTab.tsx` line 275, `rollBotchDice(1, mythic, 0)`). Then widen `sumsBotchDice` in `src/quality.test.ts` (line 218) so a card that rolls a botch for a character who may have Sympathy, and leaves it out, fails. Run the new guard first on a card with the Sympathy put back out, where it must fail.
-2. **The same Ability taken twice with Puissant or Affinity is refused.** `puissant-ability` and `affinity-with-ability` are `repeatable: true` (`src/data/mechanics.ts` lines 234 and 235), and the rules check (`src/engine/character/validate.ts`, the `seen` loop) lets one be taken twice for one Ability. Batch G refuses it only for a rune (`runeTwice`, line 271). Read each repeatable Virtue's book line; for every one whose book allows a repeat only "for different" Abilities, Arts or the like, refuse a repeat with the same parameter, in one rule that replaces `runeTwice`.
-3. **The sweep runs one Unlog to the end.** `scripts/qa/sweep.cjs` cancels every dialog, so no page after an Unlog is visited. Add a browser check, or a step of the sweep, that accepts the Unlog of one lesson in the owner's saga, then visits the troupe's pages and finds them clean. First run it on a build where Unlog leaves a fault behind, where it must fail.
-4. **Unlog's question names a character with no name.** `src/engine/unlog.ts` lines 307 and 311 write "another character" for a linked character not yet named. Name them by kind and covenant instead (for example "a grog of the covenant"), with a test.
-5. **Two laboratory Virtues and Flaws are in the data once each.** `labVirtuesFlaws` (`src/data/index.ts` line 352) joins `HP_LAB_VF` and `LAB_FROM_VF`, and both hold `volcanic-spirit-forge` and `hell-portal`. Keep the one that cites the book the lab rule is from, and add a test that every id in `labVirtuesFlaws` is unique.
-
-Big files it touches: check `BIG_FILES` in `src/quality.test.ts` before adding to `magic.ts`, `validate.ts` or `CombatTab.tsx`, and split first.
+No batch is open. The lead writes the next from Found.
 
 ## Found
 
 Findings not yet in a batch.
 
+- **Rolls that take only numbers, so add no Sympathy botch dice** (Batch I). RoP: Faerie, Sympathy Traits: a negative Trait adds its botch dice to every botch roll. These engine rolls are given a count, not the character, and leave it out: the Initiation script's `varyScript`, the workshop's and trade's rolls, a turb's rolls, `staminaCheck` in `src/engine/rolls.ts`, `hookEvents`, and the year's end attendant's roll. Each needs the character passed in, and `characterBotchDice` used.
+- **Repeats the rules check does not hold** (Batch I, `src/data/repeats.ts`). False Power's later copies are Minor (not checked); Worthless Abilities and Increased Faerie Might may be taken again only with the troupe's permission (left not repeatable); Social Contacts and Variable Power must each name another group or power, which the character does not record, so a copy for the same one is not refused; Demonic Might's "no more than half of the character's total Virtues" is not checked.
+- **A practice character holds Regular twice** (Batch I). In `scripts/qa/fixtures/gru.saga.json`, Ida has `regular-flaw` twice; the rules check calls it an error, as it did before Batch I. The generator that made her should not take a Flaw twice.
+- **The laboratory Virtues and Flaws from *Hermetic Projects* are summaries, not marked as such** (Batch I). `HP_LAB_VF` in `src/data/hermeticProjects.ts` gives each a text in the toolkit's words, shown where the book's text is shown. Mark them as summaries, or copy the book's words.
 - **The search for the Book of Solomon asks no faith** (Batch H's review). RoP: The Divine, Ars Notoria: "Ars Notoria is part of a mystical Christian tradition and is only available for Christian believers", and its Finding a Text begins "An interested player". `devotionWorks` (`src/engine/devotion.ts` line 56) offers the search to anyone Gifted, or a magus, with Dominion Lore, and a character has no faith recorded to check. The clock makes the search once in a living person's life, "a single season in search of a copy" (the lead's decision in #96: a search every year, at an Ease Factor of 21, took a season a year from nine of the owner's living magi). A faith to check needs a record of one first.
 
 ## Next: what the other books add
@@ -78,6 +72,9 @@ Out of scope:
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch I** (five small findings from Batches G and H):
+- A negative Sympathy Trait's botch dice on every botch roll the engine and the cards make for a character, with `sumsBotchDice` widened; one rule for a Virtue or Flaw taken more than once (`data/repeats.ts`, each entry on its book's line), in place of `repeatable` flags and `runeTwice`; the sweep unlogs one lesson of the troupe's to the end and visits their pages after it, which found and fixed a teacher's lessons unlogged out of order; Unlog names an unnamed character by kind and covenant; each laboratory Virtue and Flaw held once.
 
 **Batch H** (the living covenants' people work their tradition's seasons, #96):
 - Each season card's work (devotion; the folk witch's kitchen, elemental refining, the gruagach, the vitki and the learned magician's charms; holy work; a mason's building) moved into an engine function the card and the clock both call; the clock works one a year for a living covenant's people, with the card's defaults, and tells it in the Tribunal's news; the Witch Moon's month is one function the card and the clock share; `livingEverySeason.test.ts` holds every season card's kind to the clock, and the Unlog check unlogs each.
