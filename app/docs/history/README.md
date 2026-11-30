@@ -108,7 +108,7 @@ Sweep pages are per width, both widths clean unless said. Before #67 the sweep v
 | 92 | 2026-11-29 | Batch F: checks that hold the rules | 120 s (main 117 s and 122 s, same container) | 1,153 | 2,250 / 0 / 14 | 7 (3 fixed, 1 partly fixed with the rest to Found, 1 not a fault, 1 kept on the book's line, 1 to Found), and the lead fixed the Divine practice character |  |
 | 94 | 2026-11-29 | Batch G: the decided rules, and the checks Batch F left short | 135 s (main 114 s and 117 s, same container) | 1,254 | 2,250 / 0 / 14 | 8 (4 fixed, 1 a question for the lead, 1 to Found, 1 kept on the book's line; of the smaller points 1 fixed, 1 left a warning, 1 to Found) |  |
 | 96 | 2026-11-29 | Batch H: the living covenants' people work their tradition's seasons | 177 s (main 148 s, same container) | 1,293 | 2,250 / 0 / 14 | 5 (3 fixed, 1 test strengthened, 1 a question for the lead and to Found) |  |
-| 98 | | Batch I: five small findings from Batches G and H | 148 s and 163 s (main 140 s and 154 s, same container, run in turn) | 1,347 | 2,495 / 0 / 16 | 6, all fixed (1 in the code only: its commit message cannot be amended), and 3 decisions for the owner |  |
+| 98 | 2026-11-30 | Batch I: five small findings from Batches G and H | 148 s and 163 s (main 140 s and 154 s, same container, run in turn) | 1,347 | 2,495 / 0 / 16 | 6, all fixed (1 in the code only: its commit message cannot be amended), and 3 decisions for the owner |  |
 
 ## Jumps
 
