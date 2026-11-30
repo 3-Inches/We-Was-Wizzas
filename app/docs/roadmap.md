@@ -73,7 +73,7 @@ Out of scope:
 
 One line each, newest first. The pull request has the detail.
 
-**Batch I** (five small findings from Batches G and H):
+**Batch I** (five small findings from Batches G and H, #98):
 - A negative Sympathy Trait's botch dice on every botch roll the engine and the cards make for a character, the rolls a card hands to the engine among them, with `sumsBotchDice` widened and a guard for those; one rule for a Virtue or Flaw taken more than once (`data/repeats.ts`, each entry on its book's line), in place of `repeatable` flags and `runeTwice`; the sweep unlogs one lesson of the troupe's to the end and visits their pages after it, which found and fixed a teacher's lessons unlogged out of order (and the review, a drill unlogged for one grog of several); Unlog names an unnamed character by kind and covenant; each laboratory Virtue and Flaw held once.
 
 **Batch H** (the living covenants' people work their tradition's seasons, #96):
