@@ -293,6 +293,18 @@ describe('death, crises and the care of a physician (DE, Aging)', () => {
     expect(tended.wounds.dead).toBeFalsy();
     expect(out.map((l) => l.text).join(' ')).toMatch(/Brother Anselm tends them \(Int \+ Medicine 11\): \+4\. Survived \(Stamina roll 4 against 3\)/);
   });
+  it('lets a Longevity Ritual carry the character through the crisis, and spends it (DE line 16663: "the ritual assures that the character survives")', () => {
+    // the same dice as the grog alone above, whose survival roll botches; the ritual's +1 takes the aging roll to 22, still a crisis
+    const g = grogAt40();
+    g.longevity = { labTotal: 5, bonus: 1, extraVis: 0 };
+    const lines = ageCharacter(g, deriveCharacter(g, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 0, 0), true);
+    const text = lines.map((l) => l.text).join(' ');
+    expect(text).toMatch(/Crisis.*The Longevity Ritual carries them through\. The crisis ends the Longevity Ritual/);
+    expect(text).not.toMatch(/Stamina roll|Marked dead/);
+    expect(g.wounds.dead).toBeFalsy();
+    expect(g.longevity).toBeUndefined();
+    expect(g.longevityLapsed?.lapsedYear).toBe(1220);
+  });
   it('finds the covenant’s physician among its specialists for the year’s crises', () => {
     const st = saga();
     st.covenants[0].specialists.push({ uid: 'doc', name: 'Brother Anselm', role: 'specialist', abilities: [{ id: 'medicine', score: 5 }], chars: { Int: 1 } } as never);

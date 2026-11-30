@@ -7,6 +7,8 @@ import {
   DIVINE_AID_TABLE, HOLY_METHODS, HOLY_POWERS, HOLY_TRADITIONS, type HolyTradition, HOLY_RITUAL_MAGNITUDES, METHOD_POWERS, SAINT_POWERS, TEMPERS,
   type HolyMethod, type HolyPower, type MethodKind, type Saint, type SaintPower, type TragedyKind,
 } from '../data/divine';
+import { characterBotchDice } from './botchDice';
+import { stressDie } from './dice';
 import type { DerivedCharacter } from './character/derive';
 import { auraModifier, type AuraState, type Part, type TotalResult } from './magic';
 import { DURATIONS, RANGES, TARGETS, addMagnitudes, findOpt } from './spellDesign';
@@ -743,18 +745,10 @@ export function workHolySeason(c: Character, d: DerivedCharacter, uid: string, a
       w.progress += plan.gain;
       out.push(`${w.name}: total ${plan.total.total} against 30, ${plan.gain ? `+${plan.gain}` : 'nothing'} (${w.progress} gathered).`);
       if (opts.finish) {
-        // the last season's stress die, with a botch die for each kabbalist at the work
-        let f = d10();
-        let mult = 1;
-        let botches = 0;
-        if (f === 0) {
-          for (let i = 0; i < 1 + (w.helpers ?? 0); i++) if (d10() === 0) botches++;
-        }
-        while (f === 1) {
-          mult *= 2;
-          f = d10();
-        }
-        const die = f === 0 ? (mult > 1 ? 10 * mult : 0) : f * mult;
+        // the last season's stress die, with a botch die for each kabbalist at the work, and the leader's negative Sympathy Trait's
+        const r = stressDie(characterBotchDice(c, 1 + (w.helpers ?? 0)), rng);
+        const die = r.value;
+        const botches = r.botches;
         if (botches) {
           w.done = true;
           w.result = `BOTCH (${botches}): the awakening fails, and a tragedy of hubris may fall on those who led it.`;
@@ -781,14 +775,9 @@ export function workHolySeason(c: Character, d: DerivedCharacter, uid: string, a
       if (!w.helpers) {
         // studying Merkavah alone: a Disciplined stress roll of 9 or more
         const disciplined = c.personality.find((t) => /disciplined/i.test(t.trait))?.score ?? 0;
-        let f = d10();
-        let mult = 1;
-        while (f === 1) {
-          mult *= 2;
-          f = d10();
-        }
-        const botch = f === 0 && mult === 1 && d10() === 0;
-        const roll = (f === 0 ? (mult > 1 ? 10 * mult : 0) : f * mult) + disciplined;
+        const r = stressDie(characterBotchDice(c, 1), rng);
+        const botch = r.botches > 0;
+        const roll = r.value + disciplined;
         if (botch) out.push('The Disciplined roll botches: Infernal spirits mark the search — the Plagued by Supernatural Entity Story Flaw.');
         else if (roll < 9) {
           if (!w.done) w.obsessed = true;

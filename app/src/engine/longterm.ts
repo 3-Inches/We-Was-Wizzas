@@ -405,7 +405,9 @@ export function ageYears(c: Character, from: number, to: number, plan: AgingPlan
       for (let i = 0; i < need; i++) notes.push(applyAgingPoint(c, any(), 1));
       const crisis = crisisRoll(age, decrepitudeScore(c.decrepitudePoints), rng);
       notes.push(`Crisis ${crisis.roll}: ${crisis.text}`);
-      if (crisis.roll >= 19) dead = 'a terminal illness';
+      // "the ritual assures that the character survives, but its power is spent" (DE line 16663)
+      if (c.longevity) notes.push('The Longevity Ritual carries them through.');
+      else if (crisis.roll >= 19) dead = 'a terminal illness';
       else if (crisis.ease !== undefined) {
         // a Stamina stress roll of a single botch die (DE line 592); a botch makes its total 0 (DE line 584)
         const sr = stressDie(characterBotchDice(c, 1), rng);

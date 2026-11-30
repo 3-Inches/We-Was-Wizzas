@@ -156,6 +156,15 @@ describe('False Power: "once for each appropriate Supernatural Virtue … in eac
     addVirtue(c, data, 'faerie-blood', 'Minor');
     expect(copyLimit(c.virtues, data, 'false-power-flaw')?.most).toBe(1);
   });
+  it('nor a Virtue whose own book ties it to the Infernal: Corruption and Chthonic Magic, but Goetic Summoning counts (Batch J review)', () => {
+    const c = newCharacter('companion', 'c');
+    // Chthonic Magic: "his magic becomes tainted, just as if he had the False Power Flaw" (RoP_I line 6235)
+    for (const id of ['corruption', 'chthonic-magic', 'chthonic-sorginak-magic']) addVirtue(c, data, id, data.vfById.get(id)!.sizes[0]);
+    expect(copyLimit(c.virtues, data, 'false-power-flaw')?.most).toBe(0);
+    // the Goetic Arts are "not inherently evil" (HoH_S line 3943)
+    addVirtue(c, data, 'goetic-summoning', data.vfById.get('goetic-summoning')!.sizes[0]);
+    expect(copyLimit(c.virtues, data, 'false-power-flaw')?.most).toBe(1);
+  });
   it('the first copy is Major and each later one Minor: the picker offers Minor, and a later Major is an error', () => {
     const c = newCharacter('companion', 'c');
     addVirtue(c, data, 'premonitions', 'Minor');
@@ -176,6 +185,16 @@ describe('False Power: "once for each appropriate Supernatural Virtue … in eac
     if (fix.kind === 'apply') fix.apply(c);
     expect(sizeIssues(c)).toEqual([]);
     expect(dups(c)).toEqual([]);
+  });
+  it('one copy Major and the rest Minor, in any order: a save that holds the Minor copy first is right (#3 of the Batch J review)', () => {
+    const c = newCharacter('companion', 'c');
+    addVirtue(c, data, 'premonitions', 'Minor');
+    addVirtue(c, data, 'second-sight', 'Minor');
+    for (const [uid, size] of [['fpMinor', 'Minor'], ['fpMajor', 'Major']] as const) c.virtues.push({ ...c.virtues[0], uid, defId: 'false-power-flaw', size, param: undefined });
+    expect(validateCharacter(d(c), data, DEFAULT_HOUSE_RULES).filter((i) => i.code === 'size' || i.code === 'dup')).toEqual([]);
+    // both Minor: the first is the one that should be Major, a warning as for any Flaw taken at another size
+    c.virtues.find((v) => v.uid === 'fpMajor')!.size = 'Minor';
+    expect(sizeIssues(c).map((i) => [i.vf, i.severity])).toEqual([['fpMinor', 'warning']]);
   });
   it('an old save with three Major copies loads; the sheet names each extra one, with its fix', () => {
     const c = newCharacter('companion', 'c');
@@ -198,9 +217,9 @@ describe(`Demonic Might and Demonic Powers: "no more than half of the character'
     // 3 points of Demonic Might in 6 points of Virtues: half, and no more
     expect(dups(c)).toEqual([]);
     expect(vfProblems(d(c), data, data.vfById.get('demonic-might')!, undefined, {}).filter((p) => p.code === 'taken').map((p) => p.message))
-      .toEqual(['Demonic Might is already taken 3 times: it can be no more than half of the character\'s Virtues (7 points of Virtues in all).']);
+      .toEqual(['Demonic Might is already taken 3 times: it can be no more than half of the character\'s Virtues (7 points of Virtues in all, 4 of them its own), with this copy.']);
     addVirtue(c, data, 'demonic-might', 'Minor');
-    expect(dups(c).map((i) => i.message)).toEqual(['Demonic Might is taken 4 times; it can be no more than half of the character\'s Virtues (7 points of Virtues in all).']);
+    expect(dups(c).map((i) => i.message)).toEqual(['Demonic Might is taken 4 times; it can be no more than half of the character\'s Virtues (7 points of Virtues in all, 4 of them its own).']);
   });
   it('another Virtue makes room for one more; a Flaw does not', () => {
     const c = newCharacter('companion', 'c');
@@ -221,6 +240,15 @@ describe('a choice typed as text', () => {
     expect(choiceKey('Creo', data)).toBe(choiceKey('Cr', data));
     expect(choiceKey('ignem', data)).toBe('art:Ig');
     expect(choiceKey('At night ', data)).toBe('at night');
+  });
+  it('one Ability of a kind as abilityRef reads it, however it is spaced or named (#6 of the Batch J review)', () => {
+    expect(choiceKey('craft-type: Runes', data)).toBe(choiceKey('craft-type:Runes', data));
+    expect(choiceKey('Craft: runes', data)).toBe('ability:craft-type:runes');
+    expect(choiceKey('craft-type:Smith', data)).not.toBe(choiceKey('craft-type:Runes', data));
+    const c = newCharacter('companion', 'c');
+    addVirtue(c, data, 'puissant-ability', 'Minor', 'craft-type:Runes');
+    addVirtue(c, data, 'puissant-ability', 'Minor', 'craft-type: Runes');
+    expect(dups(c)).toHaveLength(1);
   });
   it('so the same Ability typed twice is one Ability (Puissant Ability), and the same Form (Deficient Form)', () => {
     const c = newCharacter('companion', 'c');

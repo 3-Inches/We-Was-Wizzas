@@ -11,6 +11,7 @@ import type { GameData, VirtueFlawDef } from '../../data';
 import { ART_NAMES, ARTS } from '../../data/constants';
 import { runeByName } from '../../data/hedgeVitkir';
 import { REPEATS } from '../../data/repeats';
+import { kindKey, splitAbilityRef } from '../abilityRef';
 import type { CharVirtue } from '../types';
 import type { DerivedCharacter } from './derive';
 import { RUNE_ART_VIRTUES } from './effects';
@@ -34,11 +35,16 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
  * Art or Form it names stands for, so "Brawl" typed is the Ability `brawl` chosen, and "Creo" is `Cr`.
  */
 export function choiceKey(param: string | undefined, data: Pick<GameData, 'abilities'>): string {
-  const t = (param ?? '').trim().toLowerCase();
+  const t = kindKey(param ?? '');
   if (!t) return '';
   const art = ARTS.find((a) => a.toLowerCase() === t || ART_NAMES[a].toLowerCase() === t);
   if (art) return `art:${art}`;
-  const ab = data.abilities.find((a) => a.id.toLowerCase() === t || a.name.toLowerCase() === t);
+  const ability = (s: string) => data.abilities.find((a) => a.id.toLowerCase() === s || kindKey(a.name.replace(/ \(Type\)$/, '')) === s || kindKey(a.name) === s);
+  // one Ability of a kind, as ParamInput writes it (`craft-type:Runes`) or as its name shows (Craft: Runes): abilityRef.ts reads it
+  const { abilityId, kind } = splitAbilityRef(t);
+  const ofKind = kind ? ability(abilityId) : undefined;
+  if (ofKind) return `ability:${ofKind.id}:${kindKey(kind!)}`;
+  const ab = ability(t);
   return ab ? `ability:${ab.id}` : t;
 }
 
@@ -49,14 +55,27 @@ export function choiceKey(param: string | undefined, data: Pick<GameData, 'abili
  * Blood, Diedne Magic, or even The Gift" (line 6166), so those two count though they are not Supernatural.
  * No Virtue records its realm: those of the Infernal are told by DE's mark, "Tainted Virtues and Flaws are
  * associated with the Infernal realm" (line 3084), by needing Demonic Blood, or by their name (Greater and
- * Lesser Infernal Power). "The troupe may not allow it to apply to Virtues derived from the Divine": that is
+ * Lesser Infernal Power), and the few whose own book ties them to the Infernal are named in
+ * INFERNAL_BY_BOOK. "The troupe may not allow it to apply to Virtues derived from the Divine": that is
  * the troupe's, so a Divine Virtue counts, and the troupe that refuses it records a ruling.
  */
 export function falsePowerCanBeFor(def: VirtueFlawDef): boolean {
   if (def.kind !== 'virtue') return false;
   if (!def.categories.includes('Supernatural') && def.id !== 'the-gift' && def.id !== 'diedne-magic') return false;
-  return !def.tainted && !def.requires?.includes('demonic-blood') && !/infernal/.test(def.id);
+  return !def.tainted && !def.requires?.includes('demonic-blood') && !/infernal/.test(def.id) && !INFERNAL_BY_BOOK.includes(def.id);
 }
+
+/**
+ * Supernatural Virtues that are neither Tainted nor named Infernal, but whose book affiliates them to the
+ * Infernal realm already, so False Power cannot apply to them:
+ * - Corruption: "Some infernalists can teach corrupted knowledge, made possible by this Virtue" (RoP_I line 4157).
+ * - Chthonic Magic: the chthonic magus "becomes attuned to both Magical and Infernal auras", and "his magic
+ *   becomes tainted, just as if he had the False Power Flaw" (RoP_I lines 6212, 6235).
+ * - Chthonic Sorginak Magic, its variant: "The sorgina is attuned to both the Magic and Infernal realms" (FF line 3500).
+ * Goetic Summoning is left to count: the Goetic Arts reach "spiritual entities of all realms except the Divine.
+ * While these powers are not inherently evil…" (HoH_S line 3943). A troupe that holds otherwise records a ruling.
+ */
+export const INFERNAL_BY_BOOK = ['corruption', 'chthonic-magic', 'chthonic-sorginak-magic'];
 
 const SIZE_POINTS: Record<string, number> = { Major: 3, Minor: 1, Free: 0 };
 
@@ -64,8 +83,11 @@ const SIZE_POINTS: Record<string, number> = { Major: 3, Minor: 1, Free: 0 };
  * How many copies of a repeatable Virtue the book allows this character, with the reason, for what it
  * holds (`held`, the new copy among them when it is being taken): undefined when the book sets no number.
  * Demonic Might and Demonic Powers: "it can account for no more than half of the character's total Virtues"
- * (DE line 3749), counted in points, as DE reads "no more than half a character's Virtues should be tainted":
- * "That is, no more than five points of Tainted Virtues" (line 3084).
+ * (DE line 3749), counted in points, as DE counts "half a character's Virtues" for Tainted Virtues: "That is, no
+ * more than five points of Tainted Virtues" (line 3084), half the ten points a character may take. That line
+ * halves the most a character may take; this halves the points the character holds ("the character's total
+ * Virtues"), so a build is held to what it has, and the picker counts the copy it is adding. The owner may read
+ * it as the line 3084 budget instead (five points, ten for a Mythic Companion): Batch J's pull request asks.
  */
 export function copyLimit(held: Pick<CharVirtue, 'defId' | 'size'>[], data: Pick<GameData, 'vfById'>, id: string): { most: number; why: string } | undefined {
   const rep = REPEATS[id];
@@ -82,7 +104,7 @@ export function copyLimit(held: Pick<CharVirtue, 'defId' | 'size'>[], data: Pick
     const mine = held.filter((v) => v.defId === id);
     const each = mine.length ? pts(mine) / mine.length : 1;
     const most = each ? Math.floor(all / 2 / each) : mine.length;
-    lims.push({ most, why: `it can be no more than half of the character's Virtues (${all} points of Virtues in all)` });
+    lims.push({ most, why: `it can be no more than half of the character's Virtues (${all} points of Virtues in all, ${pts(mine)} of them its own)` });
   }
   return lims.sort((a, b) => a.most - b.most)[0];
 }

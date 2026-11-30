@@ -290,7 +290,7 @@ export function vfProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawD
     if (!def.repeatable && held) push('taken', 'error', 'Already taken', `${def.name} is already taken.`);
     else if (lim && held + 1 > lim.most) {
       if (REPEATS[def.id]?.most === lim.most) push('taken', 'error', 'Taken as often as allowed', `${def.name} is already taken ${times}, as often as the book allows.`, { ref: `${def.source.book}, ${def.name}` });
-      else push('taken', 'error', held ? 'Taken as often as allowed' : 'Nothing to take it for', `${def.name}${held ? ` is already taken ${times}` : ' cannot be taken'}: ${lim.why}.`, { ref: `${def.source.book}, ${def.name}` });
+      else push('taken', 'error', held ? 'Taken as often as allowed' : 'Nothing to take it for', `${def.name}${held ? ` is already taken ${times}` : ' cannot be taken'}: ${lim.why}${REPEATS[def.id]?.half ? ', with this copy' : ''}.`, { ref: `${def.source.book}, ${def.name}` });
     }
     if (def.categories.includes('Social Status')) statusSwap(d, def, push);
     if (opts.rules && !c.creation.finalized) limitChecks(d, def, opts.size ?? cheapestSize(def), opts.rules, push);

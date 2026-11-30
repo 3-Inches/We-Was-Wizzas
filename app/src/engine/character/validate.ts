@@ -282,10 +282,11 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
     }
     const rune = RUNE_ART_VIRTUES.includes(def.id) && v.cv.param ? runeByName(v.cv.param) : undefined;
     const sizes = vfSizesFor(c, def, v.cv.uid);
-    // a later copy at the size of the first pays the wrong points: the book says which (data/repeats.ts)
+    // a later copy at the size of the first pays the wrong points: the book says which (data/repeats.ts).
+    // False Power alone has a laterSize, and the message quotes its line, so the ref is its own
     const later = REPEATS[def.id]?.laterSize && sizes[0] === REPEATS[def.id]?.laterSize;
     if (!sizes.includes(v.cv.size) && !v.cv.free) add(later
-      ? { id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'error', step: 'virtues', message: `${def.name} after the first is a ${sizes[0]} ${def.kind === 'flaw' ? 'Flaw' : 'Virtue'} ("in each subsequent instance as a Minor Flaw rather than a Major one"), taken as ${v.cv.size}.`, ref: `${def.source.book}, ${def.name}` }
+      ? { id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'error', step: 'virtues', message: `${def.name} after the first is a ${sizes[0]} ${def.kind === 'flaw' ? 'Flaw' : 'Virtue'} ("in each subsequent instance as a Minor Flaw rather than a Major one"), taken as ${v.cv.size}.`, ref: 'DE, False Power' }
       : { id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name} is normally ${sizes.join(' or ')}, taken as ${v.cv.size}.` });
     const spec = paramSpecFor(c, def.id, def.param);
     if (spec && !spec.optional && !v.cv.param) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name}: choose the ${spec.label}.` });

@@ -194,7 +194,9 @@ function ageOnce(c: Character, d: DerivedCharacter, ctx: CharacterContext, rng: 
     // a failed roll, or a terminal illness, kills unless magic saves them: marked dead, to be brought back if it does (DE, Aging)
     const saved = ' Marked dead: settle it on the Seasons page (saved by magic, or not).';
     const dying = () => !ctx.covenant?.living && owe(c, year, 'Winter', 'dying', `An aging crisis: ${who} dies unless magic saves them (a Creo Corpus ritual).`);
-    if (crisis.ease !== undefined) {
+    // "When the crisis occurs, the ritual assures that the character survives, but its power is spent" (DE line 16663)
+    if (c.longevity) text += ' The Longevity Ritual carries them through.';
+    else if (crisis.ease !== undefined) {
       // one attendant's care: Int + Medicine against 6 adds their Medicine; a botch takes 3 off (DE, Aging)
       let care = 0;
       if (attendant) {

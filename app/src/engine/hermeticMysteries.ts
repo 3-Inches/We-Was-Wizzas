@@ -186,7 +186,10 @@ export const secondDivination = (c: Pick<Character, 'virtues'>, defId: string, u
 export const vfSizesFor = <S extends string>(c: Pick<Character, 'virtues'>, def: { id: string; sizes: S[] }, uid?: string): S[] => {
   const later = REPEATS[def.id]?.laterSize;
   if (later) {
-    const first = c.virtues.find((v) => v.defId === def.id);
+    // one copy at the full size, wherever it is in the list, and the others at the later size: a save that holds the
+    // Minor copy first pays what the book asks (Batch J review); with none at the full size, the first is the one
+    const mine = c.virtues.filter((v) => v.defId === def.id);
+    const first = mine.find((v) => v.size !== later && def.sizes.includes(v.size as S)) ?? mine[0];
     return first && first.uid !== uid ? [later as S] : def.sizes;
   }
   return secondDivination(c, def.id, uid) && !def.sizes.includes('Minor' as S) ? [...def.sizes, 'Minor' as S] : def.sizes;

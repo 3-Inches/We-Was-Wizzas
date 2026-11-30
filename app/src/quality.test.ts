@@ -555,6 +555,13 @@ describe('A negative Sympathy Trait’s botch dice in the engine (Batch J)', () 
     expect(Object.keys(ENGINE_OTHER_ROLLS).filter((k) => !seen.has(k)), 'no such roll now: take them off ENGINE_OTHER_ROLLS').toEqual([]);
   });
 
+  it('a stress die is rolled by stressDie, which the guard above reads, and by no hand-made loop (holy.ts rolled two, Batch J review)', () => {
+    // a stress die rolled by hand doubles on a 1 in a loop of its own; dice.ts is where the one loop is
+    const byHand = (text: string) => /while\s*\(\s*\w+\s*===\s*1\s*\)\s*\{[^}]*\*=\s*2/.test(text);
+    expect(sources.filter(([p, t]) => !/\/dice\.ts$/.test(p) && byHand(t)).map(([p]) => p)).toEqual([]);
+    expect(byHand('let f = d10();\n  while (f === 1) {\n    mult *= 2;\n    f = d10();\n  }')).toBe(true);
+  });
+
   it('catches a clock roll that leaves them out, and passes one that takes them', () => {
     const file = (body: string): [string, string][] => [['./engine/clock.ts', body]];
     // the year's end attendant as it was before Batch J (yearEnd.ts, ageOnce)

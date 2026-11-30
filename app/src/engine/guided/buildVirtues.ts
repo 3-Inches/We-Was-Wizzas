@@ -179,7 +179,7 @@ function addMagicalIdentity(
   // Affinity where the House already makes the Art Puissant; else whichever fits the answers better
   const options = (houseFree === art ? ['affinity-with-art'] : ['affinity-with-art', 'puissant-art'])
     .map(scored)
-    .filter((x): x is Scored => !!x && clean(x.def, 'Minor') && !c.virtues.some((v) => v.defId === x.def.id && v.param === art))
+    .filter((x): x is Scored => !!x && clean(x.def, 'Minor') && !c.virtues.some((v) => v.defId === x.def.id && choiceKey(v.param, data) === choiceKey(art, data)))
     .sort((a, b) => b.fit - a.fit);
   const pick = inp.rng && options.length > 1 && Math.abs(options[0].fit - options[1].fit) < 5 ? options[Math.floor(inp.rng() * options.length)] : options[0];
   if (!pick) return;

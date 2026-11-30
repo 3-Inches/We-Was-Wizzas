@@ -176,7 +176,6 @@ const UNPOINTED: [file: string, start: string][] = [
   ['statBlock.ts', 'Compassionate (Major)'],
   ['validate.ts', 'Design this being as a magic character w'],
   ['validate.ts', 'all powers with effects of Level 50 or m'],
-  ['validate.ts', 'in each subsequent instance as a Minor F'],
   ['covenantBoons.ts', 'dim-witted, unskilled, or accident-prone'],
   ['ApprenticeCard.tsx', 'Teach the apprentice'],
   ['BoonMechanics.tsx', 'bonuses for the calculations given in th'],

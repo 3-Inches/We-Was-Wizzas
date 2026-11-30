@@ -12,8 +12,11 @@ export function splitAbilityRef(ref: string): { abilityId: string; kind?: string
   return { abilityId: ref.slice(0, at).trim(), kind: kind || undefined };
 }
 
+/** A kind as a player may type it, for comparing: case and spaces apart do not count. */
+export const kindKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** The same kind, as a player may type it: case and spaces apart do not count. */
-const sameKind = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+const sameKind = (a: string, b: string) => kindKey(a) === kindKey(b);
 
 /**
  * Whether a Virtue's Ability (`ref`) is this one (`abilityId`, of the kind `param`). A Virtue named on
