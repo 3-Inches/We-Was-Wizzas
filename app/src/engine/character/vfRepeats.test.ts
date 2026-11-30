@@ -190,7 +190,7 @@ describe('False Power: "once for each appropriate Supernatural Virtue … in eac
   });
 });
 
-describe('Demonic Might and Demonic Powers: "no more than half of the character\'s total Virtues" (DE lines 3749, 3753)', () => {
+describe(`Demonic Might and Demonic Powers: "no more than half of the character's total Virtues" (DE lines 3749, 3753)`, () => {
   it('counted in points, as DE reads "half a character\'s Virtues" (line 3084): Demonic Blood and three copies, not four', () => {
     const c = newCharacter('companion', 'c');
     addVirtue(c, data, 'demonic-blood', 'Major');

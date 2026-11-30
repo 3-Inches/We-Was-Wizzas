@@ -7,6 +7,7 @@ import { ARTS, type Art, type VFSize, type VirtueFlawDef } from '../../data';
 import type { Character, GuidedState } from '../types';
 import { addVirtue, removeVirtue } from '../character/factory';
 import { vfProblems } from '../character/restrictions';
+import { choiceKey } from '../character/vfRepeats';
 import { HOUSE_ARTS } from '../generate/variety';
 import { isHolyCharacter, suitedTradition } from '../holy';
 import { evaluate, onListFirst, scoreOption, shortlist, tagWeights, traceOf, type Evaluation, type GuidedContext, type Scored } from './score';
@@ -36,7 +37,8 @@ export function buildVirtuesAndFlaws(c: Character, st: GuidedState, inp: BuildIn
   };
   const clean = (def: VirtueFlawDef, size: VFSize) => !vfProblems(get().d, data, def, undefined, { rules, size }).some((p) => p.severity === 'error' || p.code === 'limit-story' || p.code === 'limit-personality' || p.code === 'mystery-init');
   // the same Virtue twice only when it can be repeated with a different choice
-  const dup = (s: Scored) => c.virtues.some((v) => v.defId === s.def.id && (!s.def.repeatable || v.param === paramFor(s)));
+  // a choice compared as the rules check compares it (vfRepeats.ts): "Brawl" and "brawl" are one Ability
+  const dup = (s: Scored) => c.virtues.some((v) => v.defId === s.def.id && (!s.def.repeatable || choiceKey(v.param, data) === choiceKey(paramFor(s), data)));
   // options with a subsystem of their own go into a draft only when the player asked for them
   // holy Methods and Powers are asked for by their own question, whatever was said of complexity
   const wantsHoly = () => c.type !== 'grog' && (tagWeights(st, get())['holy-power'] ?? 0) >= 2;

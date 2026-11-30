@@ -176,6 +176,7 @@ const UNPOINTED: [file: string, start: string][] = [
   ['statBlock.ts', 'Compassionate (Major)'],
   ['validate.ts', 'Design this being as a magic character w'],
   ['validate.ts', 'all powers with effects of Level 50 or m'],
+  ['validate.ts', 'in each subsequent instance as a Minor F'],
   ['covenantBoons.ts', 'dim-witted, unskilled, or accident-prone'],
   ['ApprenticeCard.tsx', 'Teach the apprentice'],
   ['BoonMechanics.tsx', 'bonuses for the calculations given in th'],
@@ -215,6 +216,14 @@ describe('the book’s words, checked', () => {
     expect(data.virtuesFlaws.filter((v) => v.textIsSummary).map((v) => v.id)).toEqual(['ceremony']);
   });
 
+  it('each laboratory Virtue’s, Flaw’s and Feature’s text is in its own book (Hermetic Projects’ among them: Batch J)', () => {
+    const missing = [...data.labVirtuesFlaws, ...data.labFeatures].flatMap((v) => {
+      const own = [v.source, ...(('alsoIn' in v && v.alsoIn) || [])].map((x) => books.get(BOOK_BY_ID[x.book]?.file ?? '')).filter((x): x is string => !!x);
+      return own.length && found(v.text, own) ? [] : [`${v.id} [${v.source.book} line ${v.source.line}]: ${v.text.slice(0, 80)}`];
+    });
+    expect(missing).toEqual([]);
+    expect(data.labVirtuesFlaws.filter((v) => v.source.book === 'HP').length + data.labFeatures.filter((v) => v.source.book === 'HP').length).toBeGreaterThanOrEqual(7);
+  });
   it('each restrictionText and need.quote is in the Virtue’s own book', () => {
     const misses = data.virtuesFlaws.flatMap((v) => {
       const own = [v.source, ...(v.alsoIn ?? [])].map((s) => books.get(BOOK_BY_ID[s.book]?.file ?? '')).filter((x): x is string => !!x);

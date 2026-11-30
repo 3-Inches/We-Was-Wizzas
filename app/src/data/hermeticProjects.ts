@@ -10,22 +10,24 @@ const lab = (id: string, name: string, kind: 'virtue' | 'flaw', size: LabVFDef['
   id, name, kind, size, group, repeatable: false, text, modText, mods: { characteristics, specializations, choicePoints: null, choice: null }, source: src(line, id),
 });
 
+// `text` is the book's, word for word (data/quotations.test.ts holds it to the book); `modText` is the
+// effects line as the extracted lab Virtues write it.
 // The Volcanic Spirit Forge and the Hell Portal are not here: the extraction filed them with the character
 // Virtues, and they come to the lab list from there with the book's own words (LAB_ONLY_VF, data/index.ts).
 export const HP_LAB_VF: LabVFDef[] = [
-  lab('dormant-volcano', 'Dormant Volcano', 'virtue', 'Free', 'Structure', 1185, 'The laboratory is in a dormant volcano’s crater.', '+1 Aesthetics; +1 Ig.', { Aesthetics: 1 }, { Ig: 1 }),
-  lab('active-volcano', 'Active Volcano', 'flaw', 'Major', 'Structure', 1189, 'The laboratory is in an active volcano’s crater (the lab and the magus somehow protected from its catastrophic hazards).', '+2 Upkeep, −2 Safety, −1 Health; +1 Experimentation, +3 Ig.', { Upkeep: 2, Safety: -2, Health: -1 }, { Experimentation: 1, Ig: 3 }),
-  lab('mineral-bath', 'Mineral Bath', 'virtue', 'Minor', 'Outfittings', 1193, 'A mineral bath heated by a volcanic source; the magus takes frequent baths while contemplating the work.', '+2 Health, −1 Safety; +1 Aq, +1 Longevity Rituals.', { Health: 2, Safety: -1 }, { Aq: 1, 'Longevity Rituals': 1 }),
+  lab('dormant-volcano', 'Dormant Volcano', 'virtue', 'Free', 'Structure', 1185, 'The laboratory is located in a dormant volcano crater.', '+1 Aesthetics; +1 Ig.', { Aesthetics: 1 }, { Ig: 1 }),
+  lab('active-volcano', 'Active Volcano', 'flaw', 'Major', 'Structure', 1189, 'The laboratory is located in an active volcanic crater. Note that the Safety, Upkeep, and Health factors here assume that this laboratory and the magus are both somehow protected from the catastrophic hazards of being in an active volcano crater.', '+2 Upkeep, −2 Safety, −1 Health; +1 Experimentation, +3 Ig.', { Upkeep: 2, Safety: -2, Health: -1 }, { Experimentation: 1, Ig: 3 }),
+  lab('mineral-bath', 'Mineral Bath', 'virtue', 'Minor', 'Outfittings', 1193, 'The laboratory contains a mineral bath that is heated by a volcanic source. The magus takes frequent baths while contemplating his work.', '+2 Health, −1 Safety; +1 Aq, +1 Longevity Rituals.', { Health: 2, Safety: -1 }, { Aq: 1, 'Longevity Rituals': 1 }),
 ];
 
 const feature = (id: string, name: string, line: number, text: string, specializations: string[]): LabFeatureDef => ({ id, name, text, specializations, source: src(line, id) });
 
-/** Greater (Major) or Lesser (Minor) Features: a volcanic laboratory’s. */
+/** Greater (Major) or Lesser (Minor) Features: a volcanic laboratory’s, with the book's words. */
 export const HP_LAB_FEATURES: LabFeatureDef[] = [
-  feature('fumes', 'Fumes', 1175, 'A glass sphere on a plinth, swirling with noxious vapors captured from a volcanic vent.', ['Pe', 'Au', 'Ig']),
-  feature('pool-of-lava', 'Pool of Lava', 1177, 'The lab encloses a pool of lava, or a cauldron keeps a sample of lava hot and molten.', ['Ig', 'Te']),
-  feature('thermal-spring', 'Thermal Spring', 1181, 'A volcanically heated spring bubbles up from the center of the lab.', ['Cr', 'Aq', 'Ig']),
-  feature('volcanic-rock', 'Volcanic Rock', 1183, 'A huge slab of volcanic rock at the center of the lab.', ['Mu', 'Ig', 'Te']),
+  feature('fumes', 'Fumes', 1175, 'A sphere of glass rests on plinth in the laboratory. Trapped in the sphere are swirling, noxious vapors captured from a volcanic vent.', ['Pe', 'Au', 'Ig']),
+  feature('pool-of-lava', 'Pool of Lava', 1177, 'The laboratory is either built to enclose a pool of lava or a specially constructed cauldron keeps a sample of lava hot and molten.', ['Ig', 'Te']),
+  feature('thermal-spring', 'Thermal Spring', 1181, 'A volcanically heated spring bubbles up from the center of the laboratory.', ['Cr', 'Aq', 'Ig']),
+  feature('volcanic-rock', 'Volcanic Rock', 1183, 'In the center of the laboratory is a huge slab of volcanic rock.', ['Mu', 'Ig', 'Te']),
 ];
 
 export const HP_SHAPE_MATERIAL: ShapeMaterialDef[] = [
