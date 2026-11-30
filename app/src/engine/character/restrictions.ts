@@ -7,6 +7,7 @@ import { COMPANION_FLAWS, MAGIC_STATUSES } from './magicCharacter';
 import { CHAR_NAMES, type CharType, type GameData, type VFNeed, type VFSize, type VirtueFlawDef } from '../../data';
 import { HEDGE_HERMETIC, HERMETIC_TOO } from '../../data/hedgeTraditionVirtues';
 import { HOUSE_BY_ID } from '../../data/houses';
+import { REPEATS } from '../../data/repeats';
 import type { CharVirtue, HouseRules } from '../types';
 import type { DerivedCharacter } from './derive';
 
@@ -278,7 +279,12 @@ export function vfProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawD
   // ---------------------------------------------------------------- picker-only
   if (adding) {
     if (!data.inBooks(def)) push('book', 'error', 'Book not enabled for this saga', `${def.source.book} is not enabled for this saga.`);
-    if (!def.repeatable && !def.param && c.virtues.some((x) => x.defId === def.id)) push('taken', 'error', 'Already taken', `${def.name} is already taken.`);
+    // once, unless the book allows more (DE line 2898: "Most Virtues and Flaws may only be taken once."), and
+    // no more than it allows (data/repeats.ts); Quick build asks this too, through vfProblems
+    const held = c.virtues.filter((x) => x.defId === def.id).length;
+    const most = REPEATS[def.id]?.most;
+    if (!def.repeatable && held) push('taken', 'error', 'Already taken', `${def.name} is already taken.`);
+    else if (most !== undefined && held >= most) push('taken', 'error', 'Taken as often as allowed', `${def.name} is already taken ${held === 2 ? 'twice' : `${held} times`}, as often as the book allows.`, { ref: `${def.source.book}, ${def.name}` });
     if (def.categories.includes('Social Status')) statusSwap(d, def, push);
     if (opts.rules && !c.creation.finalized) limitChecks(d, def, opts.size ?? cheapestSize(def), opts.rules, push);
   }

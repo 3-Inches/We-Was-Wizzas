@@ -152,12 +152,13 @@ export const TOWN_DISEASES: { id: string; label: string; eases: number[]; wounds
   { id: 'childbed', label: 'Childbed fever (at a birth)', eases: [6], wounds: ['heavy'], resisted: true, hint: 'A demon of Might 10 (Corpus): a Heavy Wound, or Incapacitating after complications.' },
 ];
 
-export function townExposure(stamina: number, id: string, level: number, rng: Rng = defaultRng): { caught: boolean; wound?: WoundKind; text: string } {
+/** A Stamina roll against a town's disease; `botchDice` is the character's (characterBotchDice: a negative Sympathy Trait adds to it). */
+export function townExposure(stamina: number, id: string, level: number, rng: Rng = defaultRng, botchDice = 1): { caught: boolean; wound?: WoundKind; text: string } {
   const t = TOWN_DISEASES.find((x) => x.id === id);
   if (!t) return { caught: false, text: '' };
   const i = Math.max(0, Math.min(t.eases.length - 1, level));
   const ease = t.eases[i];
-  const r = stressDie(1, rng);
+  const r = stressDie(botchDice, rng);
   const total = r.botches ? 0 : r.value + stamina;
   const caught = r.botches > 0 || total < ease;
   const wound = caught ? t.wounds[Math.min(i, t.wounds.length - 1)] : undefined;

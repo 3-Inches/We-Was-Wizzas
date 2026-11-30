@@ -17,7 +17,7 @@ export interface Repeat {
 
 export const REPEATS: Record<string, Repeat> = {
   // ------------------------------------------------------------------ the core rules
-  'affinity-with-ability': { differ: 'Ability' }, // "only once for a given Ability, but may take it again for different Abilities"
+  'affinity-with-ability': { differ: 'Ability' }, // "You may only take this Virtue once for a given Ability, but may take it again for different Abilities."
   'affinity-with-art': { differ: 'Art', most: 2 }, // "You may take this Virtue twice, for two different Arts."
   'careless-with-ability-flaw': { differ: 'Ability' }, // "each time, it applies to a different Ability"
   // DE is silent, but a Fifth Edition book's own magus takes it for two Forms: "Deficient Form (Animal),
@@ -26,6 +26,9 @@ export const REPEATS: Record<string, Repeat> = {
   'demonic-might': {}, // "more than once, though it can account for no more than half of the character's total Virtues"
   'demonic-powers': {}, // the same
   'deteriorating-power-flaw': {}, // "more than once, if the character has more than one Power"
+  // "multiple times, once for each appropriate Supernatural Virtue … but in each subsequent instance as a Minor
+  // Flaw": which Virtue each copy is for is not kept, and the later copies' size is not checked
+  'false-power-flaw': {},
   'extractor-of-form-vis': { differ: 'Form' }, // "multiple times (once for each Form)"
   'flawed-parma-magica-flaw': { differ: 'Form' }, // "more than once for different Forms"
   'focus-power': {}, // "more than once, and the points gained may be combined"
@@ -45,11 +48,12 @@ export const REPEATS: Record<string, Repeat> = {
   'mastered-spells': {}, // "multiple times"
   'mentored-by-demons': {}, // "multiple times, and gain 50 further experience points each time"
   'minor-enchantments': {}, // "more than once: add the total levels together"
+  'necessary-realm-aura-for-ability-flaw': { differ: 'Ability' }, // "A character may take this Flaw once for any particular Ability."
   'performance-magic': { differ: 'Ability' }, // "There are distinct Virtues for each possible Ability"
   'personal-power': {}, // "more than once, and the levels added together"
   'poor-characteristic-flaw': { mostSame: 2 }, // "twice for a single Characteristic, lowering it to —5, and multiple times for different Characteristics"
   'potent-magic': { differ: 'field' }, // "a maga may have more than one area of Potent Magic"
-  'puissant-ability': { differ: 'Ability' }, // "only once for a given Ability, but may take it more than once for different Abilities"
+  'puissant-ability': { differ: 'Ability' }, // "You may only take this Virtue once for a given Ability, but may take it more than once for different Abilities."
   'puissant-art': { differ: 'Art', most: 2 }, // "You may take this Virtue twice, for two different Arts."
   'quiet-magic': { most: 2 }, // "You may take this Virtue twice"
   'restricted-power-flaw': { differ: 'power' }, // "once for each power the character possesses"
@@ -69,6 +73,7 @@ export const REPEATS: Record<string, Repeat> = {
   'withstand-casting': {}, // "more than once, and withstand 1 Fatigue level for each level of the Virtue"
 
   // ------------------------------------------------------------------ the other books
+  'hyperborean-hymnist': {}, // AM, "You may choose this Virtue multiple times to have your character know other hymns."
   'heroes-birthright': {}, // HoH: TL, "more than once to indicate a more powerful birthright"
   'mythic-characteristic': { differ: 'Characteristic' }, // HoH: TL, "more than once, though not for the same Characteristic"
   'elemental-affinity': { differ: 'Ability' }, // HMRE, "as long as a different Ability is chosen each time"

@@ -6,6 +6,7 @@ import { DEFAULT_HOUSE_RULES, type Character } from '../types';
 import { deriveCharacter } from './derive';
 import { addVirtue, newCharacter } from './factory';
 import { fixesFor } from './fixes';
+import { vfProblems } from './restrictions';
 import { validateCharacter } from './validate';
 
 const data = buildGameData();
@@ -38,6 +39,42 @@ describe('a Virtue taken more than once', () => {
     expect(dups(c)).toEqual([]);
     addVirtue(c, data, 'puissant-art', 'Minor', 'Co');
     expect(dups(c).map((i) => [i.other, i.message])).toEqual([['puissant-art', 'Puissant Art is taken 3 times; the book allows it at most twice.']]);
+  });
+  it('a vitki\'s Puissant Art for runes is still Puissant Art, twice at most (#3 of the review)', () => {
+    const c = magus();
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Fehu');
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Uruz');
+    expect(dups(c)).toEqual([]);
+    addVirtue(c, data, 'puissant-art', 'Minor', 'Ansuz');
+    expect(dups(c).map((i) => [i.other, i.message])).toEqual([['puissant-art', 'Puissant Art is taken 3 times; the book allows it at most twice.']]);
+  });
+  it('the three the book allows again that the first list left out (#1 of the review)', () => {
+    const c = newCharacter('companion', 'c');
+    // DE, "A character may take this Flaw once for any particular Ability."
+    addVirtue(c, data, 'necessary-realm-aura-for-ability-flaw', 'Minor', 'Magic: Brawl');
+    addVirtue(c, data, 'necessary-realm-aura-for-ability-flaw', 'Minor', 'Magic: Athletics');
+    // DE, "This Flaw may be taken multiple times, once for each appropriate Supernatural Virtue"
+    addVirtue(c, data, 'false-power-flaw', 'Major');
+    addVirtue(c, data, 'false-power-flaw', 'Minor');
+    // AM, "You may choose this Virtue multiple times to have your character know other hymns."
+    addVirtue(c, data, 'hyperborean-hymnist', 'Minor');
+    addVirtue(c, data, 'hyperborean-hymnist', 'Minor');
+    expect(dups(c)).toEqual([]);
+    addVirtue(c, data, 'necessary-realm-aura-for-ability-flaw', 'Minor', 'Magic: Brawl');
+    expect(dups(c).map((i) => i.other)).toEqual(['necessary-realm-aura-for-ability-flaw|Magic: Brawl']);
+  });
+  it('the picker, and Quick build through it, offer no copy the rules check would refuse (#5 of the review)', () => {
+    const taken = (c: Character, id: string) => vfProblems(d(c), data, data.vfById.get(id)!, undefined, {}).filter((p) => p.code === 'taken').map((p) => p.message);
+    const m = magus();
+    addVirtue(m, data, 'puissant-art', 'Minor', 'Cr');
+    expect(taken(m, 'puissant-art')).toEqual([]);
+    addVirtue(m, data, 'puissant-art', 'Minor', 'Ig');
+    expect(taken(m, 'puissant-art')).toEqual(['Puissant Art is already taken twice, as often as the book allows.']);
+    const c = newCharacter('companion', 'c');
+    addVirtue(c, data, 'cautious-with-ability', 'Minor', 'brawl');
+    expect(taken(c, 'cautious-with-ability')).toEqual(['Cautious with (Ability) is already taken.']);
+    addVirtue(c, data, 'puissant-ability', 'Minor', 'brawl');
+    expect(taken(c, 'puissant-ability')).toEqual([]);
   });
   it('Great Characteristic twice for one Characteristic, not three times (DE, "twice for the same Characteristic")', () => {
     const c = newCharacter('companion', 'c');

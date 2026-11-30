@@ -17,7 +17,14 @@ import { vitkiBotchDice } from './vitkir';
 import { strayBotchDice } from './nightwalker';
 import { seasonRollBotchDice } from './seasonRolls';
 import { experimentBotchDice } from './experiment';
-import { avoidanceRoll } from './disease';
+import { avoidanceRoll, townExposure } from './disease';
+import { communionRoll } from './tribunal';
+import { varyScript } from './initiation';
+import { blockadeRoll, captainsRoll, indirectRoll, proxyRoll, sabotageRoll } from './trade';
+import { rollGroupTraining } from './turb';
+import { boomRoll, rollExertion, sellOpposed } from './workshop';
+import { staminaCheck } from './rolls';
+import type { Rng } from './dice';
 import { rollWound } from './recovery';
 import { botchDiceOf } from './dice';
 import { twilightAvoidance, visForStudy, visStudyBotchDice } from './longterm';
@@ -238,5 +245,35 @@ describe('the engine’s rolls for a character take the trait’s dice too', () 
     };
     expect(roll(0)).toMatch(/no botch \(5\)/);
     expect(roll(-1)).toMatch(/BOTCH/);
+  });
+});
+
+// Batch I's review: the rolls a card hands to the engine take the character's count as `botchDice`
+// (src/quality.test.ts holds each card to passing one from a counter). On a zero, each rolls the dice it is given:
+// two more given, two more dice thrown.
+
+describe('the rolls a card hands to the engine', () => {
+  const rolls: [string, (rng: Rng, botchDice: number) => unknown][] = [
+    ['townExposure', (rng, n) => townExposure(2, 'ague', 1, rng, n)],
+    ['communionRoll', (rng, n) => communionRoll(2, 3, false, rng, n)],
+    ['varyScript', (rng, n) => varyScript(2, 3, 'extend', rng, n)],
+    ['captainsRoll', (rng, n) => captainsRoll(5, 5, rng, n)],
+    ['blockadeRoll', (rng, n) => blockadeRoll(2, 3, rng, n)],
+    ['sabotageRoll', (rng, n) => sabotageRoll(5, 5, 1, 0, rng, n)],
+    ['proxyRoll', (rng, n) => proxyRoll(2, 3, rng, n)],
+    ['indirectRoll', (rng, n) => indirectRoll(2, 3, 9, rng, n)],
+    ['rollGroupTraining', (rng, n) => rollGroupTraining(2, 3, 9, rng, n)],
+    ['sellOpposed', (rng, n) => sellOpposed(2, 3, 5, rng, n)],
+    ['boomRoll', (rng, n) => boomRoll(2, 3, rng, n)],
+    ['rollExertion', (rng, n) => rollExertion(rng, n)],
+    ['staminaCheck', (rng, n) => staminaCheck(2, 9, rng, n)],
+  ];
+  it.each(rolls)('%s rolls the botch dice it is given', (_, roll) => {
+    const thrown = (n: number) => {
+      let calls = 0;
+      roll(() => (calls++, 0), n);
+      return calls;
+    };
+    expect(thrown(3) - thrown(1)).toBe(2);
   });
 });

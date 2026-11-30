@@ -277,7 +277,13 @@ async function sweepSaga(b, width, sagaFile, practice) {
       await button.click();
       await settle(600);
       accept = false;
-      done = { c, e, before, after: await readState(page) };
+      // the store saves a moment after a change (store.ts): read until the entry is gone from the saved log, 5 s at most
+      let after = await readState(page);
+      for (let t = 0; t < 20 && after.characters[c.id]?.seasonLog?.some((x) => x.uid === e.uid); t++) {
+        await page.waitForTimeout(250);
+        after = await readState(page);
+      }
+      done = { c, e, before, after };
       break;
     }
     if (!done) return report.push(`XX unlog: no lesson of the troupe's could be unlogged (${why.join('; ')})`);

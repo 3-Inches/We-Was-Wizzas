@@ -77,9 +77,9 @@ export function initiationTotal(presence: number, lore: number, scriptBonus: num
  * Varying a Script: Intelligence + (House) Lore + stress die against 9 to add a component, 12 to change
  * one. Only one change an Initiation; on a failure the Initiation fails this season, with nothing lost.
  */
-export function varyScript(int: number, lore: number, change: 'extend' | 'change', rng: Rng = defaultRng) {
+export function varyScript(int: number, lore: number, change: 'extend' | 'change', rng: Rng = defaultRng, botchDice = 1) {
   const ease = change === 'extend' ? 9 : 12;
-  const r = stressDie(1, rng);
+  const r = stressDie(botchDice, rng);
   const total = int + lore + r.value;
   const ok = !r.botches && total >= ease;
   return { ok, total, ease, text: `Vary the Script (${change === 'extend' ? 'add a component' : 'change a component'}): Int ${int} + Lore ${lore} + ${describeStress(r)} = ${total} vs ${ease}: ${ok ? 'the variation works' : r.botches ? 'botch: it will not work this season' : 'it will not work this season'}.` };

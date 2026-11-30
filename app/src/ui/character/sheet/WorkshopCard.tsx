@@ -32,6 +32,7 @@ import { FREQUENCY } from '../../../engine/enchant';
 import { uid } from '../../../util/id';
 import { Card, Field, Stepper, Total, signed } from '../../kit';
 import { pct, simpleChance, stressChance, stressContestChance } from '../../../engine/dice';
+import { characterBotchDice } from '../../../engine/botchDice';
 import type { CharEditor } from '../useChar';
 import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
 import { useStore } from '../../../store/store';
@@ -213,7 +214,7 @@ export function WorkshopCard({ ed, where = 'guild' }: { ed: CharEditor; where?: 
   const spendTime = () => {
     if (!time) return;
     if (time.id === 'blockade') {
-      const r = blockadeRoll(d.characteristics.Dex.value, professionScore);
+      const r = blockadeRoll(d.characteristics.Dex.value, professionScore, undefined, characterBotchDice(d.char, 1));
       if (!r.ok) {
         timeSeason(0, 'Running a blockade', r.text);
         return;
@@ -415,7 +416,7 @@ export function WorkshopCard({ ed, where = 'guild' }: { ed: CharEditor; where?: 
         <span className="row tight small" title="An important storyguide character or another player: opposed stress dice; they can push the price down too">
           an important customer&apos;s Com + Bargain
           <Stepper value={buyer} min={-3} max={20} width={30} onChange={setBuyer} />
-          <button className="small ghost" onClick={() => push(sellOpposed(d.characteristics.Pre.value, bargain, buyer).text)}>
+          <button className="small ghost" onClick={() => push(sellOpposed(d.characteristics.Pre.value, bargain, buyer, undefined, characterBotchDice(d.char, 1)).text)}>
             Sell to them: {signed(d.characteristics.Pre.value + bargain)} + stress die against {signed(buyer)} + stress die ({pct(stressContestChance(d.characteristics.Pre.value + bargain, buyer, 1, 'zero'))} to get more)
           </button>
         </span>
@@ -470,7 +471,7 @@ export function WorkshopCard({ ed, where = 'guild' }: { ed: CharEditor; where?: 
           <button className="small ghost" title="Drawings: a sumptuous item of hand-tool size or smaller for a wealth multiple of Labor Points" disabled={w.laborPoints < WEALTH_MULT[wealth]} onClick={() => gain(-WEALTH_MULT[wealth], 'A sumptuous item (Drawings)')}>
             A fine thing (−{WEALTH_MULT[wealth]})
           </button>
-          <button className="small ghost" title="Intelligence + Area Lore + stress die: 15+ puts everything in as the boom starts, 18+ prepared for it for years; below 7 loses 2 of every 10 invested" onClick={() => push(boomRoll(d.characteristics.Int.value, areaLore))}>
+          <button className="small ghost" title="Intelligence + Area Lore + stress die: 15+ puts everything in as the boom starts, 18+ prepared for it for years; below 7 loses 2 of every 10 invested" onClick={() => push(boomRoll(d.characteristics.Int.value, areaLore, undefined, characterBotchDice(d.char, 1)))}>
             Read the market for a boom: Int + Area Lore {signed(d.characteristics.Int.value + areaLore)} + stress die ({pct(stressChance(d.characteristics.Int.value + areaLore, 15, 1).chance)} for 15+)
           </button>
         </div>

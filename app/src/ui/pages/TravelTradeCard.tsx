@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { DerivedCharacter } from '../../engine/character/derive';
 import { abilityTotal } from '../../engine/character/derive';
 import { pct, simpleChance, simpleDie, stressChance, stressContestChance } from '../../engine/dice';
+import { characterBotchDice } from '../../engine/botchDice';
 import { lsd } from '../../engine/economy';
 import {
   AREA_LORE_EASE, CARRIERS, CG_BRIBES, INDIRECT_INTRIGUE, LARGESSE_BUILDINGS, SABOTAGE, SKULLDUGGERY, TRAVEL_MODES, captainsRoll, dowry, festivalXp, indirectRoll, journey, proxyRoll,
@@ -228,7 +229,7 @@ export function TravelTradeCard({ people, derived, home, year, season }: { peopl
             {name} as captain: {signed(captain)} ({prof ? prof.name : 'no Profession'}); the other captain&apos;s
           </span>
           <Stepper value={capB} min={-5} max={25} width={30} onChange={setCapB} />
-          <button className="small" onClick={() => say('travel', [`${name}’s ship against the other: ${captainsRoll(captain, capB).text.replace('the first captain', `${name}`).replace('the second captain', 'the other captain')}`])}>
+          <button className="small" onClick={() => say('travel', [`${name}’s ship against the other: ${captainsRoll(captain, capB, undefined, c ? characterBotchDice(c, 1) : 1).text.replace('the first captain', `${name}`).replace('the second captain', 'the other captain')}`])}>
             Captains roll ({pct(stressContestChance(captain, capB))} {name} wins)
           </button>
         </div>
@@ -283,7 +284,7 @@ export function TravelTradeCard({ people, derived, home, year, season }: { peopl
               </option>
             ))}
           </select>
-          <button className="small" onClick={() => say('crime', [`${crimeDef.label}: ${name}’s ${proxyRoll(ch('Com'), ab('intrigue')).text}`, `The total is the criminals’ roll for whatever the storyguide sets against it. ${crimeDef.hint}`])}>
+          <button className="small" onClick={() => say('crime', [`${crimeDef.label}: ${name}’s ${proxyRoll(ch('Com'), ab('intrigue'), undefined, c ? characterBotchDice(c, 1) : 1).text}`, `The total is the criminals’ roll for whatever the storyguide sets against it. ${crimeDef.hint}`])}>
             Hire them: {name}&apos;s Communication + Intrigue {signed(hirer)} + a stress die
           </button>
           <PayButtons pounds={crimeDef.pounds} what={crimeDef.label} at="crime" />
@@ -303,10 +304,10 @@ export function TravelTradeCard({ people, derived, home, year, season }: { peopl
           <Stepper value={sentries} min={1} max={20} width={30} onChange={setSentries} />
         </div>
         <div className="row tight small" style={{ marginTop: 2 }}>
-          <button className="small" onClick={() => say('crime', [`${name}: ${sabotageRoll(agent, sentry, sentries, SABOTAGE[sab].bonus).text}`])}>
+          <button className="small" onClick={() => say('crime', [`${name}: ${sabotageRoll(agent, sentry, sentries, SABOTAGE[sab].bonus, undefined, c ? characterBotchDice(c, 1) : 1).text}`])}>
             {name} does it: Dexterity + Stealth {signed(agent)} ({pct(stressContestChance(agent, sentry + Math.max(0, sentries - 1) + SABOTAGE[sab].bonus, 1, 'zero'))})
           </button>
-          <button className="small ghost" onClick={() => say('crime', [sabotageRoll(hirer, sentry, sentries, SABOTAGE[sab].bonus).text, `A hired agent: ${name}’s Communication + Intrigue stands in; a pound in advance.`])}>
+          <button className="small ghost" onClick={() => say('crime', [sabotageRoll(hirer, sentry, sentries, SABOTAGE[sab].bonus, undefined, c ? characterBotchDice(c, 1) : 1).text, `A hired agent: ${name}’s Communication + Intrigue stands in; a pound in advance.`])}>
             Hire an agent: Communication + Intrigue {signed(hirer)} ({pct(stressContestChance(hirer, sentry + Math.max(0, sentries - 1) + SABOTAGE[sab].bonus, 1, 'zero'))})
           </button>
         </div>
@@ -339,7 +340,7 @@ export function TravelTradeCard({ people, derived, home, year, season }: { peopl
               </option>
             ))}
           </select>
-          <button className="small" onClick={() => say('intrigue', [`${name}: ${indirectRoll(ch('Int'), ab('intrigue'), ease).text}`])}>
+          <button className="small" onClick={() => say('intrigue', [`${name}: ${indirectRoll(ch('Int'), ab('intrigue'), ease, undefined, c ? characterBotchDice(c, 1) : 1).text}`])}>
             {name}: Intelligence + Intrigue {signed(schemer)} + a stress die vs {ease} ({pct(stressChance(schemer, ease, 1).chance)})
           </button>
           {ease > 6 && <PayButtons pounds={Math.ceil(ease / 3)} what={`Intrigue (Ease ${ease})`} at="intrigue" />}

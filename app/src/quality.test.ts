@@ -54,7 +54,6 @@ const BIG_FILES: Record<string, number> = {
   'src/engine/types.ts': 1869,
   'src/ui/character/sheet/LabProjects.tsx': 828,
   'src/ui/character/sheet/MagicTab.tsx': 1031,
-  'src/ui/covenant/CovenfolkCards.tsx': 820,
   'src/ui/covenant/FinancesTab.tsx': 1191,
   'src/ui/pages/MarketPage.tsx': 916,
   'src/ui/pages/QuickBuildPage.tsx': 823,
@@ -340,6 +339,44 @@ function leavesOutSympathy(text: string): string[] {
   return out;
 }
 
+// Batch I's review: a card that hands its roll to an engine function is held too. An engine function that
+// rolls a stress die of a fixed count (stressDie(1, rng)) takes the character's count as `botchDice`, and every
+// card that calls it passes one from a counter; or it rolls for no one, said here.
+const ENGINE_NO_SYMPATHY: Record<string, string> = {
+  rollIncomeModification: 'the covenant’s Income Modification table, no one’s roll',
+  findLabText: 'a search of the Great Library, with no one’s score in it',
+  findEnchantment: 'a search of the Great Library, with no one’s score in it',
+  breedingRoll: 'breeding beasts',
+  perilDamage: 'the peril’s damage; the Soak roll set against it cannot botch',
+  itemStressCheck: 'an item at risk, not its owner',
+  rollFlawedStory: 'the story’s deciding roll, its total and botch dice entered by hand for no character chosen',
+};
+/** Exported engine functions that roll a stress die of a fixed count, or of a `botchDice` that is 1 when none is given, and whether each takes one. */
+function fixedCountRolls(): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  for (const [path, text] of sources) {
+    if (!/^\.\/engine\//.test(path)) continue;
+    const heads = [...text.matchAll(/^export (?:async )?(?:function\s+([\w$]+)|const\s+([\w$]+)\s*=)/gm)];
+    heads.forEach((h, i) => {
+      const body = text.slice(h.index!, heads[i + 1]?.index ?? text.length);
+      const takes = /\bbotchDice\s*(?::\s*number\s*)?=\s*1\b/.test(body.slice(0, body.indexOf('{')));
+      if ((takes && /\bstressDie\(/.test(body)) || /\bstressDie\(\s*[1-9]\d*\s*(?:\)|,(?![^,()]*,\s*true\s*\)))/.test(body)) out.set(h[1] ?? h[2], takes);
+    });
+  }
+  return out;
+}
+/** A text's calls of these that leave the character's count out: a function that takes none, or a call that passes none from a counter. */
+function handsOffSympathy(text: string, rolls: Map<string, boolean>): string[] {
+  const out: string[] = [];
+  for (const [name, takes] of rolls) {
+    for (const m of text.matchAll(new RegExp(`\\b${escape(name)}\\(`, 'g'))) {
+      if (!takes) out.push(`${name}: takes no botchDice`);
+      else if (!COUNTER_CALL.test(readTo(text, m.index! + m[0].length, '').all)) out.push(`${name}: passes no count from a counter`);
+    }
+  }
+  return out;
+}
+
 describe('A negative Sympathy Trait’s botch dice', () => {
   it('are rolled on every stress roll a card makes for a character', () => {
     const cards = sources
@@ -348,6 +385,24 @@ describe('A negative Sympathy Trait’s botch dice', () => {
     expect(cards, 'take the botch dice from a counter in SYMPATHY_COUNTERS (engine/botchDice.ts), or give the reason in NO_SYMPATHY').toEqual([]);
     const listed = Object.keys(NO_SYMPATHY).filter((p) => !sources.some(([path, text]) => path.replace(/^\.\//, 'src/') === p && leavesOutSympathy(text).length));
     expect(listed, 'these roll no stress die without a character’s Sympathy now: take them off NO_SYMPATHY').toEqual([]);
+  });
+
+  it('are rolled on every stress roll an engine function makes for the card (Batch I\'s review)', () => {
+    const rolls = fixedCountRolls();
+    for (const name of Object.keys(ENGINE_NO_SYMPATHY)) rolls.delete(name);
+    const cards = sources
+      .filter(([path]) => /^\.\/ui\//.test(path) && !NO_SYMPATHY[path.replace(/^\.\//, 'src/')])
+      .flatMap(([path, text]) => handsOffSympathy(text, rolls).map((r) => `${path.replace(/^\.\//, 'src/')}: ${r}`));
+    expect(cards, 'give the engine function a trailing botchDice, and pass characterBotchDice(c, 1); or say in ENGINE_NO_SYMPATHY whose roll it is').toEqual([]);
+    const all = fixedCountRolls();
+    expect(Object.keys(ENGINE_NO_SYMPATHY).filter((n) => !all.has(n)), 'no longer a roll of a fixed count: take them off ENGINE_NO_SYMPATHY').toEqual([]);
+  });
+
+  it('catches a card that hands the roll to an engine function without the count, and passes one that gives it', () => {
+    const rolls = new Map([['townExposure', true], ['communionRoll', false]]);
+    expect(handsOffSympathy('const r = townExposure(sta, town, level);', rolls)).toEqual(['townExposure: passes no count from a counter']);
+    expect(handsOffSympathy('communionRoll(int, lore, false).text', rolls)).toEqual(['communionRoll: takes no botchDice']);
+    expect(handsOffSympathy('const r = townExposure(sta, town, level, undefined, characterBotchDice(d.char, 1));', rolls)).toEqual([]);
   });
 
   it('catches a roll that leaves them out, and passes one that takes them from a counter', () => {

@@ -1,7 +1,8 @@
 // The rules check for a Virtue or Flaw taken more than once. "A Virtue or Flaw may be taken more than once
 // only if the description explicitly allows it." (DE line 2898). Those it allows, and how, are in
-// data/repeats.ts: some only for another choice each time (Puissant Ability, "only once for a given
-// Ability"), some no more than so many times (Puissant Art, "twice, for two different Arts").
+// data/repeats.ts: some only for another choice each time (Puissant Ability, "You may only take this Virtue
+// once for a given Ability"), some no more than so many times (Puissant Art, "twice, for two different Arts").
+// A vitki's Puissant Art for a rune is still Puissant Art, so it counts against that Virtue's own limit too.
 //
 // An old save holding a copy the book does not allow still loads: its effects still count, and the rules
 // check names the copy as an error on the Virtues step, with a button that removes it.
@@ -28,10 +29,12 @@ const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
 
 export function repeatIssues(d: DerivedCharacter, data: GameData): Issue[] {
   const copies = new Map<string, { uid: string; name: string; param: string }[]>();
+  const taken = new Map<string, { uid: string }[]>(); // by the Virtue as taken, a rune's Puissant Art among Puissant Art's
   for (const v of d.virtues) {
     if (!v.def) continue;
     const k = copyOf(v.def.id, v.cv.param);
     copies.set(k.id, [...(copies.get(k.id) ?? []), { uid: v.cv.uid, name: v.name, param: k.param }]);
+    taken.set(v.def.id, [...(taken.get(v.def.id) ?? []), { uid: v.cv.uid }]);
   }
   const out: Issue[] = [];
   for (const [id, all] of copies) {
@@ -57,9 +60,13 @@ export function repeatIssues(d: DerivedCharacter, data: GameData): Issue[] {
       const allowed = rep.differ ? `the book allows it again only for another ${rep.differ}` : `the book allows it at most ${times(most)} for the same one`;
       out.push({ id: `dup-${id}|${param}`, code: 'dup', vf: xs[xs.length - 1].uid, other: `${id}|${param}`, severity: 'error', step: 'virtues', message: `${what}: ${allowed}.`, ref });
     }
-    if (rep.most !== undefined && all.length > rep.most) {
-      out.push({ id: `dup-${id}`, code: 'dup', vf: extra.uid, other: id, severity: 'error', step: 'virtues', message: `${def.name} is taken ${times(all.length)}; the book allows it at most ${times(rep.most)}.`, ref });
-    }
+  }
+  // how many in all, counted by the Virtue taken: three runes' Puissant Art are Puissant Art three times
+  for (const [id, all] of taken) {
+    const def = data.vfById.get(id);
+    const most = REPEATS[id]?.most;
+    if (!def?.repeatable || most === undefined || all.length <= most) continue;
+    out.push({ id: `dup-${id}`, code: 'dup', vf: all[all.length - 1].uid, other: id, severity: 'error', step: 'virtues', message: `${def.name} is taken ${times(all.length)}; the book allows it at most ${times(most)}.`, ref: `${def.source.book}, ${def.name}` });
   }
   return out;
 }

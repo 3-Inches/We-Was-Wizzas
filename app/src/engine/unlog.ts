@@ -251,7 +251,12 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
     if (u.specialist) {
       const cov = covs.find((x) => x.id === u.specialist!.covenantId);
       const sp = cov?.specialists.find((x) => x.uid === u.specialist!.uid);
-      if (cov && sp?.taught?.year === e.year) {
+      // a drill another student of the season still has stands for them (Batch I's review)
+      const others = sp?.taught?.year === e.year && sp.taught.season === e.season ? sp.taught.students?.filter((id) => id !== c.id) : undefined;
+      if (cov && sp?.taught && others?.length) {
+        sp.taught = { ...sp.taught, students: others };
+        if (!changed.includes(cov)) changed.push(cov);
+      } else if (cov && sp?.taught?.year === e.year) {
         // a season fewer taught that year: other lessons the teacher gave since stay counted. The latest
         // lesson unlogged leaves the teacher as before it, its last season too; the last of the year's
         // unlogged leaves none of that year taught (a lesson unlogged before it would otherwise be restored)

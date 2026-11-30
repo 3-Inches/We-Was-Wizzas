@@ -129,6 +129,34 @@ describe('what Unlog gives back, and when', () => {
     expect(cov.specialists[0].taught).toEqual({ year: 1220, seasons: 1, season: 'Spring' });
   });
 
+  it('a drill another grog still has stands when one grog’s is unlogged, in either order (Batch I’s review)', () => {
+    for (const first of [0, 1]) {
+      const s = newSaga('T');
+      const cov = newCovenant(s.id, 1220);
+      cov.specialists.push({ uid: 'sp', name: 'Sergeant', role: 'drill-sergeant', teaching: 3, abilities: [{ id: 'brawl', label: 'Brawl', score: 5 }] } as never);
+      const grogs = [0, 1, 2].map(() => {
+        const g = person();
+        g.covenantId = cov.id;
+        cov.memberIds.push(g.id);
+        const a = ensureAbility(g, 'brawl', { childhood: 5 });
+        g.standing = { kind: 'taught', teacher: 'spec:sp', target: `ability:${a.uid}` };
+        return g;
+      });
+      const drill = (g: Character, season: Season) => runStanding(g, deriveCharacter(g, data, s.houseRules), characterContext(g, [cov], data), cov, data, 1220, season, seeded(1), grogs);
+      drill(grogs[0], 'Spring');
+      drill(grogs[1], 'Spring');
+      expect(cov.specialists[0].taught).toEqual({ year: 1220, seasons: 1, season: 'Spring', students: [grogs[0].id, grogs[1].id] });
+      const [one, other] = first ? [grogs[1], grogs[0]] : [grogs[0], grogs[1]];
+      expect(unlogSeason(one, one.seasonLog[0].uid, [cov]).ok).toBe(true);
+      expect(cov.specialists[0].taught).toEqual({ year: 1220, seasons: 1, season: 'Spring', students: [other.id] });
+      // the drill of the year stands: a third grog is not drilled in another season of it
+      drill(grogs[2], 'Summer');
+      expect(grogs[2].seasonLog.filter((e) => e.activity === 'taught')).toEqual([]);
+      expect(unlogSeason(other, other.seasonLog[0].uid, [cov]).ok).toBe(true);
+      expect(cov.specialists[0].taught).toBeUndefined();
+    }
+  });
+
   it('a save from before the roll’s Resolve line was kept on its season: Unlog takes the line too', () => {
     const c = person();
     const e = logged(c, 'Spring', {});

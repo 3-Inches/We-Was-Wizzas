@@ -112,7 +112,7 @@ export function MysteriesCard({ ed }: { ed: CharEditor }) {
     setOpen(true);
   };
   const doVary = () => {
-    const r = varyScript(int, lore, 'extend');
+    const r = varyScript(int, lore, 'extend', undefined, md ? characterBotchDice(md.char, 1) : 1);
     setVary({ ok: r.ok, text: r.text, key: varyKey });
     setLog((l) => [r.text, ...l].slice(0, 6));
   };
