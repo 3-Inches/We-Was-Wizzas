@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { CHARACTERISTICS, CHAR_NAMES, type Characteristic, type GameData } from '../../data';
 import { abilityTotal, deriveCharacter, type DerivedCharacter } from '../../engine/character/derive';
-import { rollBotchDice } from '../../engine/botchDice';
+import { characterBotchDice, rollBotchDice } from '../../engine/botchDice';
 import { allCombatLines, woundFromDamage } from '../../engine/combat';
 import { COVERAGE, DEPRIVATION, HEAT_SOURCES, IMPACTS, OPPOSED_PRESETS, actionPenalties, deprivationEase, exchange, exchangeOutcome, fallingBonus, opposedOutcome, opposedRoll, penaltyText, perilDamage, staminaCheck, type Exchange, type ExchangeOptions, type SideRoll, type WoundLevel } from '../../engine/rolls';
 import { AfterRoll } from '../AfterRoll';
@@ -135,7 +135,11 @@ export function OpposedCard({ x }: { x: Ctx }) {
     const got = derive(x, s.charId);
     return got ? got.d.characteristics[s.k].value + (s.ability ? abilityTotal(got.d, s.ability) : 0) + actionPenalties(got.d).total + s.mod + mythicBonus(got.d, s.mythic ?? [], s.k) : s.mod;
   };
-  const botchOf = (s: Side) => Math.max(0, s.botch - mythicBonus(derive(x, s.charId)?.d, s.mythic ?? [], s.k));
+  // the dice asked for, less a Mythic Characteristic's, and a negative Sympathy Trait's (botchDice.ts)
+  const botchOf = (s: Side) => {
+    const got = derive(x, s.charId);
+    return rollBotchDice(got?.d.char ?? {}, s.botch, mythicBonus(got?.d, s.mythic ?? [], s.k));
+  };
   const nameOf = (s: Side, n: string) => x.chars.find((c) => c.id === s.charId)?.name || n;
   return (
     <Card title="Opposed roll">
@@ -311,7 +315,7 @@ export function BlowCard({ x }: { x: Ctx }) {
         style={{ marginTop: 6 }}
         onClick={() => {
           const o: ExchangeOptions = { atk, dam, dfn, soak, size: m.size, wound: D ? (e) => woundFromDamage(D.d, e) : undefined };
-          const r = exchange(o);
+          const r = exchange(o, undefined, characterBotchDice(A?.c, 1), characterBotchDice(D?.c, 1));
           const who = `${A?.c.name ?? 'The attacker'} strikes at ${D?.c.name ?? 'the defender'}.`;
           setRes({ id: Date.now(), text: `${who} ${r.text}`, wound: r.wound, to: D?.c.id, ex: r, o, who });
         }}

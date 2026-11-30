@@ -23,12 +23,14 @@ import { varyScript } from './initiation';
 import { blockadeRoll, captainsRoll, indirectRoll, proxyRoll, sabotageRoll } from './trade';
 import { rollGroupTraining } from './turb';
 import { boomRoll, rollExertion, sellOpposed } from './workshop';
-import { staminaCheck } from './rolls';
+import { exchange, staminaCheck } from './rolls';
+import { apprenticePiece, courtDecision, debateAttack, etiquetteRoll, journeymanContract, petitionArgument, type Debater } from './society';
 import type { Rng } from './dice';
 import { rollWound } from './recovery';
 import { botchDiceOf } from './dice';
 import { twilightAvoidance, visForStudy, visStudyBotchDice } from './longterm';
 import { DEFAULT_HOUSE_RULES } from './types';
+import { ageCharacter, covenantAttendants } from './yearEnd';
 import { addVirtue } from './character/factory';
 import { witchCastingScore } from './folkWitch';
 
@@ -237,6 +239,40 @@ describe('the engine’s rolls for a character take the trait’s dice too', () 
     expect(avoidanceRoll(derived(0).d, 0, { stable: 9 }, seq(0, 5, 0, 5)).worse).toBe(false);
     expect(avoidanceRoll(derived(-1).d, 0, { stable: 9 }, seq(0, 5, 0, 5)).worse).toBe(true);
   });
+  // Batch J: the clock's aging crisis. Age 71, an aging die of 5: 13, a crisis; a simple die of 7 with
+  // Decrepitude 1: 16, a serious illness, the Stamina roll against 6 (DE, Aging).
+  const crisis = (sympathy: number, attendantSympathy: number, faces: number[]) => {
+    const { c, d } = derived(sympathy);
+    c.age = 70;
+    const attendant = { name: 'Brother Ansel', int: 1, medicine: 3, ...(attendantSympathy ? { sympathy: [{ uid: 'a', trait: 'Iron', score: attendantSympathy }] } : {}) };
+    return ageCharacter(c, d, { aura: { realm: 'Magic', strength: 0 } }, 1220, seq(...faces), true, attendant).map((l) => l.text).join(' ');
+  };
+  it('the attendant’s care in an aging crisis: the attendant’s own trait', () => {
+    // the care roll: a 0, then botch dice of 5 and 0
+    expect(crisis(0, 0, [5, 7, 0, 5, 0, 5, 9])).toMatch(/Brother Ansel's care does not help/);
+    expect(crisis(0, -1, [5, 7, 0, 5, 0, 5, 9])).toMatch(/Brother Ansel botches the care/);
+    // the patient's trait is not the attendant's
+    expect(crisis(-1, 0, [5, 7, 0, 5, 9])).not.toMatch(/botches the care/);
+  });
+  it('the Stamina roll to survive an aging crisis: one botch die (DE line 592), and the trait’s', () => {
+    // the care roll a 9; the survival roll a 0, then botch dice of 5 and 0
+    expect(crisis(0, 0, [5, 7, 9, 0, 5, 0])).not.toMatch(/Stamina roll botches/);
+    expect(crisis(-1, 0, [5, 7, 9, 0, 5, 0])).toMatch(/The Stamina roll botches\. Stamina roll 0 against 6/);
+  });
+  it('covenantAttendants gives a member their Sympathy Traits', () => {
+    const { c } = derived(-2);
+    c.creation.finalized = true;
+    c.abilities.push({ uid: 'm', abilityId: 'medicine', xp: { laterLife: 15 } });
+    const cov = { specialists: [], memberIds: [c.id] } as unknown as Parameters<typeof covenantAttendants>[0];
+    const [a] = covenantAttendants(cov, [c], (x) => deriveCharacter(x, data, DEFAULT_HOUSE_RULES));
+    expect(characterBotchDice(a, 1)).toBe(3);
+  });
+  it('a trial and an etiquette performance', () => {
+    expect(courtDecision(derived(0).d, { innocent: false, badReputation: false, witnessesAgainst: false }, seq(0, 5, 0, 5)).text).not.toMatch(/BOTCH/);
+    expect(courtDecision(derived(-1).d, { innocent: false, badReputation: false, witnessesAgainst: false }, seq(0, 5, 0, 5)).text).toMatch(/BOTCH/);
+    expect(etiquetteRoll(derived(0).d, 9, 0, 0, seq(0, 5, 0, 5)).botch).toBe(false);
+    expect(etiquetteRoll(derived(-1).d, 9, 0, 0, seq(0, 5, 0, 5)).botch).toBe(true);
+  });
   it('a wound’s recovery roll', () => {
     const roll = (sympathy: number) => {
       const { c, d } = derived(sympathy);
@@ -252,6 +288,7 @@ describe('the engine’s rolls for a character take the trait’s dice too', () 
 // (src/quality.test.ts holds each card to passing one from a counter). On a zero, each rolls the dice it is given:
 // two more given, two more dice thrown.
 
+const debater: Debater = { name: 'X', per: 0, com: 1, int: 1, pre: 0, abilities: {}, resistance: 0, clearThinker: false, giftPenalty: 0, lost: 0 };
 describe('the rolls a card hands to the engine', () => {
   const rolls: [string, (rng: Rng, botchDice: number) => unknown][] = [
     ['townExposure', (rng, n) => townExposure(2, 'ague', 1, rng, n)],
@@ -267,6 +304,14 @@ describe('the rolls a card hands to the engine', () => {
     ['boomRoll', (rng, n) => boomRoll(2, 3, rng, n)],
     ['rollExertion', (rng, n) => rollExertion(rng, n)],
     ['staminaCheck', (rng, n) => staminaCheck(2, 9, rng, n)],
+    // Batch J: the society rolls and a blow in combat
+    ['apprenticePiece', (rng, n) => apprenticePiece(3, 1, rng, n)],
+    ['journeymanContract', (rng, n) => journeymanContract({ com: 1, bargain: 2, age: 25, craft: 5, relationship: 0, fined: false }, rng, n)],
+    ['petitionArgument', (rng, n) => petitionArgument(2, 3, 2, rng, n)],
+    ['exchange, the attacker', (rng, n) => exchange({ atk: 5, dam: 3, dfn: 5, soak: 2 }, rng, n)],
+    ['exchange, the defender', (rng, n) => exchange({ atk: 5, dam: 3, dfn: 5, soak: 2 }, rng, 1, n)],
+    ['debateAttack, the attacker', (rng, n) => debateAttack(debater, debater, 'folk-ken', 'charm', 0, rng, n)],
+    ['debateAttack, the defender', (rng, n) => debateAttack(debater, debater, 'folk-ken', 'charm', 0, rng, 1, n)],
   ];
   it.each(rolls)('%s rolls the botch dice it is given', (_, roll) => {
     const thrown = (n: number) => {

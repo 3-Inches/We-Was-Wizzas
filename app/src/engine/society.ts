@@ -6,6 +6,7 @@ import { abilityTotal, type DerivedCharacter } from './character/derive';
 import { certamenFatigue } from './magic';
 import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import type { Character } from './types';
+import { characterBotchDice } from './botchDice';
 
 const score = abilityTotal;
 const roll = (botch = 1, rng: Rng = defaultRng) => stressDie(botch, rng);
@@ -44,16 +45,16 @@ export function guildLore(d: DerivedCharacter, guild?: string): number {
 }
 
 /** Apprentice piece: Craft + Primary Characteristic + stress die against 9. Failing it at 20 means dismissal (Incompetent 3). */
-export function apprenticePiece(craft: number, primary: number, rng: Rng = defaultRng) {
-  const r = roll(1, rng);
+export function apprenticePiece(craft: number, primary: number, rng: Rng = defaultRng, botchDice = 1) {
+  const r = roll(botchDice, rng);
   const total = craft + primary + r.value;
   const ok = !r.botches && total >= 9;
   return { ok, total, text: `Apprentice piece: Craft ${craft} + Characteristic ${primary} + ${describeStress(r)} = ${total} vs 9: ${ok ? 'passed; a journeyman' : 'not yet (another season)'}.` };
 }
 
 /** A journeyman's contract: Com + Bargain + age/10 (rounded up) + modifiers + stress die; the result sets the Labor Points. */
-export function journeymanContract(o: { com: number; bargain: number; age: number; craft: number; relationship: -1 | 0 | 1; fined: boolean }, rng: Rng = defaultRng) {
-  const r = roll(1, rng);
+export function journeymanContract(o: { com: number; bargain: number; age: number; craft: number; relationship: -1 | 0 | 1; fined: boolean }, rng: Rng = defaultRng, botchDice = 1) {
+  const r = roll(botchDice, rng);
   const mods = o.relationship + (o.craft >= 8 ? 2 : o.craft >= 6 ? 1 : 0) + (o.fined ? -2 : 0);
   const total = o.com + o.bargain + Math.ceil(o.age / 10) + mods + r.value;
   const refused = r.botches > 0;
@@ -107,8 +108,8 @@ export function petitionTotal(d: DerivedCharacter, audience: boolean, support: n
 }
 
 /** An argument for a petition: Int + the Ability + stress die against 9; its bonus counts, or on a botch counts against. */
-export function petitionArgument(int: number, ability: number, bonus: number, rng: Rng = defaultRng) {
-  const r = roll(1, rng);
+export function petitionArgument(int: number, ability: number, bonus: number, rng: Rng = defaultRng, botchDice = 1) {
+  const r = roll(botchDice, rng);
   const total = int + ability + r.value;
   const value = r.botches ? -bonus : total >= 9 ? bonus : 0;
   return { value, text: `Argument: Int ${int} + ${ability} + ${describeStress(r)} = ${total} vs 9: ${r.botches ? `botch, −${bonus}` : value ? `+${bonus}` : 'no help'}.` };
@@ -120,7 +121,7 @@ export function petitionArgument(int: number, ability: number, bonus: number, rn
 export function courtDecision(d: DerivedCharacter, o: { innocent: boolean; badReputation: boolean; witnessesAgainst: boolean; ability?: number }, rng: Rng = defaultRng) {
   const law = o.ability ?? score(d, 'civil-and-canon-law');
   const ease = 6 + (o.innocent ? -3 : 0) + (o.badReputation ? 3 : 0) + (o.witnessesAgainst ? 3 : 0);
-  const r = roll(1, rng);
+  const r = roll(characterBotchDice(d.char, 1), rng);
   const total = d.characteristics.Com.value + law + d.socialPenalty + r.value;
   const ok = !r.botches && total >= ease;
   return { ok, text: `Trial: Com ${d.characteristics.Com.value} + Law ${law}${d.socialPenalty ? ` ${d.socialPenalty}` : ''} + ${describeStress(r)} = ${total} vs ${ease}: ${ok ? 'found innocent' : 'found guilty'}.` };
@@ -132,7 +133,7 @@ export function courtDecision(d: DerivedCharacter, o: { innocent: boolean; badRe
 export function etiquetteRoll(d: DerivedCharacter, ease: number, bonus: number, penalty: number, rng: Rng = defaultRng) {
   const et = score(d, 'etiquette');
   const b = Math.min(bonus, Math.max(et, 0));
-  const r = roll(1, rng);
+  const r = roll(characterBotchDice(d.char, 1), rng);
   const total = d.characteristics.Com.value + et + b - penalty + r.value;
   const ok = !r.botches && total >= ease;
   return { ok, total, botch: r.botches > 0, text: `Etiquette: Com ${d.characteristics.Com.value} + Etiquette ${et}${b ? ` + ${b}` : ''}${penalty ? ` − ${penalty}` : ''} + ${describeStress(r)} = ${total} vs ${ease}: ${r.botches ? 'a serious faux pas' : ok ? 'a fine performance' : 'a poor but forgivable one'}.` };
@@ -184,10 +185,13 @@ export function debatePenalty(x: Debater): number {
   return p < 0 && x.clearThinker ? p + 1 : p;
 }
 
-/** One side's attack: Com + Attack Ability + modifier + testimony + stress die against Int + Defense Ability + stress die. */
-export function debateAttack(a: Debater, b: Debater, att: DebateAttack, def: DebateDefense, testimony = 0, rng: Rng = defaultRng) {
-  const ra = roll(1, rng);
-  const rd = roll(1, rng);
+/**
+ * One side's attack: Com + Attack Ability + modifier + testimony + stress die against Int + Defense Ability + stress die.
+ * `aBotch` and `bBotch` are each side's botch dice, a character's from characterBotchDice.
+ */
+export function debateAttack(a: Debater, b: Debater, att: DebateAttack, def: DebateDefense, testimony = 0, rng: Rng = defaultRng, aBotch = 1, bBotch = 1) {
+  const ra = roll(aBotch, rng);
+  const rd = roll(bBotch, rng);
   const attack = a.com + (a.abilities[att] ?? 0) + MOD[att][def] + testimony + debatePenalty(a) + ra.value;
   const defense = b.int + (b.abilities[def] ?? 0) + b.giftPenalty + debatePenalty(b) + rd.value;
   const adv = attack - defense;

@@ -99,8 +99,9 @@ export interface ExchangeOptions {
   wound?: (excess: number) => WoundLevel;
 }
 
-export function exchange(o: ExchangeOptions, rng: Rng = defaultRng): Exchange {
-  return exchangeOutcome(rollSide(o.atk, 1, false, rng), rollSide(o.dfn, 1, false, rng), o);
+/** One blow: Attack against Defense, each a stress die of the botch dice given, a character's from characterBotchDice. */
+export function exchange(o: ExchangeOptions, rng: Rng = defaultRng, atkBotch = 1, dfnBotch = 1): Exchange {
+  return exchangeOutcome(rollSide(o.atk, atkBotch, false, rng), rollSide(o.dfn, dfnBotch, false, rng), o);
 }
 
 /** A blow from its two rolls (again, once Confidence or All According to Plan changed one). */

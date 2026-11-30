@@ -5,6 +5,7 @@ import { ResultLog } from '../../play';
 import { useState } from 'react';
 import { addVirtue, removeVirtue } from '../../../engine/character/factory';
 import { optionOn } from '../../../engine/optional';
+import { characterBotchDice } from '../../../engine/botchDice';
 import { GUILD_RANKS, apprenticePiece, guildLore, guildRank, journeymanContract, type GuildRank } from '../../../engine/society';
 import { purseOf } from '../../../engine/vis';
 import { isTrade } from '../../../engine/workshop';
@@ -118,7 +119,7 @@ export function GuildCard({ ed }: { ed: CharEditor }) {
       {rank === 'apprentice' && (
         <div className="row">
           <button className="small" onClick={() => {
-            const res = apprenticePiece(craft, primary);
+            const res = apprenticePiece(craft, primary, undefined, characterBotchDice(c, 1));
             note(res.text);
             if (res.ok) promote('journeyman');
             else if (age >= 20) note('Failed at 20 or older: dismissed as incompetent (a bad Reputation, Incompetent 3, in the town).');
@@ -142,7 +143,7 @@ export function GuildCard({ ed }: { ed: CharEditor }) {
               <input type="checkbox" checked={!!g.fined} onChange={(e) => set((x) => void (x.fined = e.target.checked || undefined))} /> fined by the guild (−2)
             </label>
             <button className="small" onClick={() => {
-              const res = journeymanContract({ com: d.characteristics.Com.value, bargain: d.abilities.find((a) => a.abilityId === 'bargain')?.total ?? 0, age, craft, relationship, fined: !!g.fined });
+              const res = journeymanContract({ com: d.characteristics.Com.value, bargain: d.abilities.find((a) => a.abilityId === 'bargain')?.total ?? 0, age, craft, relationship, fined: !!g.fined }, undefined, characterBotchDice(c, 1));
               note(res.text);
               if (res.lp !== null) update((x) => void (x.workshop && (x.workshop.contractLp = res.lp!)));
             }}>
