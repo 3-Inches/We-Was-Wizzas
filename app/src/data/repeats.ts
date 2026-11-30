@@ -8,11 +8,20 @@
 // `differ`: each copy must make another choice: the book allows it again only for a different one, named
 //   here for the message ("Ability", "Form").
 // `most`: no more copies than this in all. `mostSame`: no more copies than this with the same choice.
+// `perSupernatural`: no more copies than the Supernatural Virtues the character holds that it can apply to
+//   (engine/character/vfRepeats.ts says which). `laterSize`: each copy after the first is taken at this size.
+// `half`: the copies can be no more than half of the character's Virtues, by points (vfRepeats.ts says why).
+//
+// A choice is compared as typed but for case and spaces at its ends, and by the id an Ability, Art or Form
+// it names stands for ("Brawl" and "brawl" are one Ability; "Creo" and "Cr" one Art).
 
 export interface Repeat {
   differ?: string;
   most?: number;
   mostSame?: number;
+  perSupernatural?: boolean;
+  laterSize?: 'Minor';
+  half?: boolean;
 }
 
 export const REPEATS: Record<string, Repeat> = {
@@ -23,12 +32,13 @@ export const REPEATS: Record<string, Repeat> = {
   // DE is silent, but a Fifth Edition book's own magus takes it for two Forms: "Deficient Form (Animal),
   // Deficient Form (Ignem)" (GotF line 2185)
   'deficient-form-flaw': { differ: 'Form' },
-  'demonic-might': {}, // "more than once, though it can account for no more than half of the character's total Virtues"
-  'demonic-powers': {}, // the same
+  'demonic-might': { half: true }, // "more than once, though it can account for no more than half of the character's total Virtues"
+  'demonic-powers': { half: true }, // the same
   'deteriorating-power-flaw': {}, // "more than once, if the character has more than one Power"
-  // "multiple times, once for each appropriate Supernatural Virtue … but in each subsequent instance as a Minor
-  // Flaw": which Virtue each copy is for is not kept, and the later copies' size is not checked
-  'false-power-flaw': {},
+  // "multiple times, once for each appropriate Supernatural Virtue that the character possesses, but in each
+  // subsequent instance as a Minor Flaw rather than a Major one" (DE line 6180). Which Virtue each copy is
+  // for is not kept, so the copies are counted against the Virtues it could be for
+  'false-power-flaw': { perSupernatural: true, laterSize: 'Minor' },
   'extractor-of-form-vis': { differ: 'Form' }, // "multiple times (once for each Form)"
   'flawed-parma-magica-flaw': { differ: 'Form' }, // "more than once for different Forms"
   'focus-power': {}, // "more than once, and the points gained may be combined"
@@ -59,13 +69,17 @@ export const REPEATS: Record<string, Repeat> = {
   'restricted-power-flaw': { differ: 'power' }, // "once for each power the character possesses"
   'ritual-power': {}, // "more than once, and the levels added together"
   'slow-power-flaw': { differ: 'power' }, // "not more than once for a single power"
-  'social-contacts': {}, // "each time specifying a different social group" (the group is not kept, so not checked)
+  // "each time specifying a different social group": the character records no group, so the copies are not
+  // checked against one another
+  'social-contacts': {},
   // "you only gain a +3 bonus even if more than one set of circumstances applies"
   'special-circumstances': {},
   'strong-angelic-heritage': {}, // "multiple times"
   'student-of-realm': { differ: 'realm' }, // "multiple times, for a different realm each time"
   'true-faith': {}, // each True Faith Score above 1 is another Major Virtue (RoP: The Divine, Increased Faith)
-  'variable-power': {}, // "more than once, if the character has more than one power, but it only applies once to a single power"
+  // "more than once, if the character has more than one power, but it only applies once to a single power":
+  // the character records no power it applies to, so the copies are not checked against the powers
+  'variable-power': {},
   'vulnerable-casting-flaw': {}, // "more than once, losing 1 extra Fatigue level for each level of this Flaw"
   'vulnerable-magic-flaw': { differ: 'condition' }, // "so long as a different condition is specified for each"
   'ways-of-the-land': { differ: 'terrain' }, // "multiple times, for different types of terrain"
