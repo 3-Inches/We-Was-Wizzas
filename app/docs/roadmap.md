@@ -16,16 +16,26 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-No batch is open. The lead writes the next from Found.
+### Batch J. Four findings from Batch I
+
+Four entries from Found, each small, together a session. *Mechanical*. They leave Found with this batch; the Book of Solomon's faith stays, since a character records no faith to check.
+
+1. **The clock's own botch rolls take a negative Sympathy Trait's dice.** The year's end attendant rolls on `stressDie(1, rng)` (`src/engine/yearEnd.ts` line 198, in `ageOnce`), and an `Attendant` holds no Sympathy. Give it the character's Sympathy, or look the character up, and count its dice with `characterBotchDice` (`src/engine/botchDice.ts`). Then find every other `stressDie(` the engine rolls for a character on the clock (the living's seasons, Twilight, the Witch Moon, the seasons' end rolls) and do the same. Widen the guard in `src/quality.test.ts` so an engine file that rolls a stress die for a character without one of `SYMPATHY_COUNTERS` fails, unless a list names it with its reason. Run the guard first with the attendant's fix taken out, where it must fail.
+2. **The repeats the rules check does not hold.** In `src/data/repeats.ts` and `src/engine/character/vfRepeats.ts`:
+   - False Power: no more copies than the character's appropriate Supernatural Virtues, and each copy after the first a Minor Flaw, as its book says.
+   - Demonic Might: "no more than half of the character's total Virtues".
+   - A choice typed as text is compared as typed. Compare it without case or spaces at the ends, and where it names an Ability, Art or Form, by the id it names.
+
+   Leave Social Contacts and Variable Power unchecked while the character records no group or power: say so in their entries.
+3. **No practice character takes a Flaw twice.** Ida in `scripts/qa/fixtures/gru.saga.json` holds `regular-flaw` twice. Find what built her (the saga generator, or Quick build), make it refuse a copy the rules check refuses (`vfProblems`, as the picker does), and remake the fixture. Then run the rules check over every character of every fixture and the owner's saga (`npm run qa:saga`), and add a test that finds none with an error of `code: 'dup'`.
+4. **The laboratory Virtues and Flaws from *Hermetic Projects* keep the book's words.** `HP_LAB_VF` (`src/data/hermeticProjects.ts` line 15) gives each a text in the toolkit's words, shown where the book's text is shown. Copy each from *Hermetic Projects* word for word, or, where the book's text is too long for the place, mark the text as a summary in the way the design principles say. `quotations.test.ts` should then check them against the book.
+
+Big files it touches: check `BIG_FILES` in `src/quality.test.ts` before adding to `yearEnd.ts` or `validate.ts`, and split first.
 
 ## Found
 
 Findings not yet in a batch.
 
-- **The year's end attendant's roll adds no Sympathy botch dice, and the guard does not reach the clock's own rolls** (Batch I). RoP: Faerie, Sympathy Traits: a negative Trait adds its botch dice to every botch roll. The attendant who tends an aging crisis rolls Int + Medicine on `stressDie(1, rng)` (`src/engine/yearEnd.ts`, `ageOnce`), and an `Attendant` holds only an id and scores, not the character's Sympathy. The guard in `src/quality.test.ts` ("an engine function makes for the card") holds the engine rolls a card calls; a roll the season clock makes inside the engine is not held by it.
-- **Repeats the rules check does not hold** (Batch I, `src/data/repeats.ts`). False Power may be taken "once for each appropriate Supernatural Virtue", "in each subsequent instance as a Minor Flaw": neither the count nor the size of the later copies is checked. Worthless Abilities and Increased Faerie Might may be taken again only with the troupe's permission, and are left not repeatable. Social Contacts and Variable Power must each name another group or power, which the character does not record, so a copy for the same one is not refused. Demonic Might's "no more than half of the character's total Virtues" is not checked. A choice typed as text is compared as typed, so the same Ability written two ways passes.
-- **A practice character holds Regular twice** (Batch I). In `scripts/qa/fixtures/gru.saga.json`, Ida has `regular-flaw` twice; the rules check calls it an error, as it did before Batch I. The generator that made her should not take a Flaw twice.
-- **The laboratory Virtues and Flaws from *Hermetic Projects* are summaries, not marked as such** (Batch I). `HP_LAB_VF` in `src/data/hermeticProjects.ts` gives each a text in the toolkit's words, shown where the book's text is shown. Mark them as summaries, or copy the book's words.
 - **The search for the Book of Solomon asks no faith** (Batch H's review). RoP: The Divine, Ars Notoria: "Ars Notoria is part of a mystical Christian tradition and is only available for Christian believers", and its Finding a Text begins "An interested player". `devotionWorks` (`src/engine/devotion.ts` line 56) offers the search to anyone Gifted, or a magus, with Dominion Lore, and a character has no faith recorded to check. The clock makes the search once in a living person's life, "a single season in search of a copy" (the lead's decision in #96: a search every year, at an Ease Factor of 21, took a season a year from nine of the owner's living magi). A faith to check needs a record of one first.
 
 ## Next: what the other books add
