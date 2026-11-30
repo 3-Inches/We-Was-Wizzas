@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { CHARACTERISTICS, CHAR_NAMES, type Characteristic, type GameData } from '../../data';
 import { abilityTotal, deriveCharacter, type DerivedCharacter } from '../../engine/character/derive';
+import { rollBotchDice } from '../../engine/botchDice';
 import { allCombatLines, woundFromDamage } from '../../engine/combat';
 import { COVERAGE, DEPRIVATION, HEAT_SOURCES, IMPACTS, OPPOSED_PRESETS, actionPenalties, deprivationEase, exchange, exchangeOutcome, fallingBonus, opposedOutcome, opposedRoll, penaltyText, perilDamage, staminaCheck, type Exchange, type ExchangeOptions, type SideRoll, type WoundLevel } from '../../engine/rolls';
 import { AfterRoll } from '../AfterRoll';
@@ -402,7 +403,7 @@ export function PerilsCard({ x }: { x: Ctx }) {
       return setRes({ text: `${IMPACTS[impact].label}: ${r.text}`, wound: r.wound });
     }
     if (peril === 'poison') {
-      const r = staminaCheck(sta, ease, undefined, 1 - mythSta);
+      const r = staminaCheck(sta, ease, undefined, W ? rollBotchDice(W.d.char, 1, mythSta) : 1);
       return setRes({
         text: `Poison or disease (Ease ${ease}): ${r.text}${r.ok ? ' Only minor discomfort.' : ` ${woundText(agentWound)}, treated with Medicine.`}`,
         wound: r.ok ? undefined : agentWound,
@@ -411,7 +412,7 @@ export function PerilsCard({ x }: { x: Ctx }) {
     }
     const d = DEPRIVATION[dep];
     const e = deprivationEase(periods);
-    const r = staminaCheck(sta, e, undefined, 1 - mythSta);
+    const r = staminaCheck(sta, e, undefined, W ? rollBotchDice(W.d.char, 1, mythSta) : 1);
     const fatigue = d.longTerm ? ('long' as const) : ('short' as const);
     setRes({
       text: `Without ${d.label.toLowerCase()} (check ${periods}, each ${d.period}; Ease ${e}): ${r.text}${r.ok ? '' : ` A ${d.longTerm ? 'Long-Term' : 'Short-Term'} Fatigue level is lost (once unconscious, a Light Wound instead).`}`,

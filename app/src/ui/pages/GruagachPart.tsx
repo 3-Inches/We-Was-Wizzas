@@ -27,6 +27,7 @@ import type { CharEditor } from '../character/useChar';
 import { gruagachExposure, gruagachPlan, gruagachSeasonWork, gruagachTitle, gruagachWhy, type GruagachChoice } from '../../engine/gruagachWork';
 import { useSeasonWork, useVisSource } from '../seasonWork';
 import { gainWarping, nowOf } from '../../engine/warping';
+import { characterBotchDice } from '../../engine/botchDice';
 
 function Lines({ lines }: { lines: string[] }) {
   if (!lines.length) return null;
@@ -250,7 +251,7 @@ export function GruagachCastCard({ ed, aura }: { ed: CharEditor; aura: AuraState
   const pj = POETIC_JUSTICE[justice];
   const cast = () => {
     const stress = mode === 'spontaneous' || stressOn || vis > 0;
-    const r = stress ? stressDie(gruagachBotchDice(score, vis)) : simpleDie();
+    const r = stress ? stressDie(gruagachBotchDice(c, score, vis)) : simpleDie();
     const botches = r.kind === 'stress' && r.zero ? r.botches : 0;
     const raw = score.total + r.value + 2 * vis;
     const total = mode === 'spontaneous' ? spontaneousTotal(score.total + 2 * vis, r.value) : raw;
@@ -268,11 +269,11 @@ export function GruagachCastCard({ ed, aura }: { ed: CharEditor; aura: AuraState
     if (botches && transformationFollows(c, points)) {
       const ws = warpingScoreFromPoints(c.warpingPoints + points);
       const t = transformationAvoid(d, ws, points, aura);
-      const mine = stressDie(1);
+      const mine = stressDie(characterBotchDice(c, 1));
       const theirs = stressDie(0, undefined, true);
       if (t.total + mine.value > t.against + theirs.value) avoid = `Transformation avoided (${t.total + mine.value} against ${t.against + theirs.value}).`;
       else {
-        const u = stressDie(1);
+        const u = stressDie(characterBotchDice(c, 1));
         const u2 = stressDie(0, undefined, true);
         const good = understandingTransformation(d) + u.value >= ws + u2.value;
         avoid = `The Curse of Gruagach: the gruagach is transformed (${t.total + mine.value} against ${t.against + theirs.value}). Understanding it: ${understandingTransformation(d) + u.value} against ${ws + u2.value}. ${good ? TRANSFORMATION_GOOD : TRANSFORMATION_BAD}${ws >= 10 ? ' At Warping Score 10 the gruagach becomes a troll.' : ''}`;

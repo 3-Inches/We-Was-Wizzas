@@ -18,6 +18,7 @@ import { useSagaCharacters } from '../../../store/hooks';
 import { Card, Field, Stepper } from '../../kit';
 import { RulesNote } from '../../RulesNote';
 import type { CharEditor } from '../useChar';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 export function MysteriesCard({ ed }: { ed: CharEditor }) {
   const { c, d, data, saga, update, change } = ed;
@@ -111,7 +112,7 @@ export function MysteriesCard({ ed }: { ed: CharEditor }) {
     setOpen(true);
   };
   const doVary = () => {
-    const r = varyScript(int, lore, 'extend');
+    const r = varyScript(int, lore, 'extend', undefined, md ? characterBotchDice(md.char, 1) : 1);
     setVary({ ok: r.ok, text: r.text, key: varyKey });
     setLog((l) => [r.text, ...l].slice(0, 6));
   };
@@ -433,7 +434,7 @@ export function HeartbeastChange({ ed }: { ed: CharEditor }) {
         <button
           className="small"
           onClick={() => {
-            const r = stressDie(1);
+            const r = stressDie(characterBotchDice(c, 1));
             const t = sta + hb + r.value;
             setOut(`Change form: Sta ${sta} + Heartbeast ${hb} + ${describeStress(r)} = ${t} vs ${ease}: ${r.botches ? 'botch' : t >= ease ? 'the change happens, and the other magic ends' : 'no change'}.`);
           }}

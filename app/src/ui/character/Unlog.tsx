@@ -2,7 +2,7 @@
 // (engine/unlog.ts). One button, used wherever a logged season is listed at the table. A roll the season
 // left, once made, stands: the button says so beside it.
 
-import { canUnlogLinked, unlogAtTable, unlogQuestion } from '../../engine/unlog';
+import { canUnlogLinked, unlogAtTable, unlogName, unlogQuestion } from '../../engine/unlog';
 import type { Character } from '../../engine/types';
 import { useSaga, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
@@ -14,7 +14,7 @@ export function Unlog({ c, uid }: { c: Character; uid: string }) {
   const saga = useSaga(c.sagaId);
   const e = c.seasonLog.find((y) => y.uid === uid);
   // a season logged with another's (a lesson, help in the lab) is taken back with it, and the button says whose
-  const can = e ? canUnlogLinked(e, c, troupe) : { ok: false, why: 'Not on the log.', with: [] as string[] };
+  const can = e ? canUnlogLinked(e, c, troupe, covs) : { ok: false, why: 'Not on the log.', with: [] as string[] };
   const withWhom = can.with.length ? ` ${can.with.join(' and ')}’s season${can.with.length > 1 ? 's' : ''} logged with it go${can.with.length > 1 ? '' : 'es'} too.` : '';
   // a roll its work left, already made, stands: Unlog leaves what it did (owner.md, point 2)
   const stands = 'stands' in can ? can.stands : undefined;
@@ -28,7 +28,7 @@ export function Unlog({ c, uid }: { c: Character; uid: string }) {
         const ask = e && unlogQuestion(e, c, can.with);
         if (ask && !window.confirm(ask)) return;
         const r = unlogAtTable(c, uid, covs, troupe, { now: saga ? { year: saga.currentYear, season: saga.currentSeason } : undefined });
-        if (r.ok) putRecords({ characters: r.characters, covenants: r.covenants }, `Unlog ${e?.season ?? ''} ${e?.year ?? ''} for ${c.name || 'a character'}${r.with.length ? `, with ${r.with.join(' and ')}’s` : ''}`);
+        if (r.ok) putRecords({ characters: r.characters, covenants: r.covenants }, `Unlog ${e?.season ?? ''} ${e?.year ?? ''} for ${unlogName(c, covs)}${r.with.length ? `, with ${r.with.join(' and ')}’s` : ''}`);
       }}
     >
       Unlog

@@ -21,6 +21,7 @@ import { Card, Field, Stepper, Total } from '../kit';
 import type { CharEditor } from '../character/useChar';
 import { useSeasonWork, useVisSource } from '../seasonWork';
 import { KITCHEN_DEFAULTS, kitchenExposure, kitchenPick, kitchenPlan, kitchenSeasonWork, kitchenTitle, witchEffects, type KitchenChoice } from '../../engine/kitchenWork';
+import { characterBotchDice } from '../../engine/botchDice';
 
 function Lines({ lines }: { lines: string[] }) {
   if (!lines.length) return null;
@@ -58,7 +59,7 @@ export function WitchPowerCard({ ed, aura }: { ed: CharEditor; aura: AuraState }
   const method = p.methods.filter((m) => m !== 'potion').join(' or ');
   const pen = score(d, 'penetration');
   const cast = () => {
-    const r = stressDie(witchBotchDice(tot, eff?.vis));
+    const r = stressDie(witchBotchDice(c, tot, eff?.vis));
     const botches = r.zero ? r.botches : 0;
     const total = tot.total + r.value;
     const out = [`${p.name} by ${method}: stress die ${describeStress(r)} + ${tot.total} = ${total}, against ${ef}${eff ? ` (${eff.label})` : ''}.`];
@@ -245,7 +246,7 @@ export function WitchThingsCard({ ed }: { ed: CharEditor }) {
   const things = c?.folkWitch?.things ?? [];
   if (!c || !things.length) return null;
   const drink = (t: WitchThing) => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(c, 1));
     const total = (t.potency ?? 0) + r.value;
     const pa = potionAbility(t.potency ?? 0);
     const out = [`${t.name}: Brew Potency ${t.potency} + stress die ${describeStress(r)} = ${total}${r.zero && r.botches ? ': BOTCH' : ''}. It must penetrate the drinker's Magic Resistance (no Penetration bonus).`];
@@ -292,7 +293,7 @@ export function WitchMoonCard({ ed }: { ed: CharEditor }) {
   const owed = owedReaction(c, 'witch-moon');
   const month = () => {
     if (!moon) return;
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(c, 1));
     const out: string[] = [];
     update((x) => {
       const m = witchMoonMonth(x, d, r);

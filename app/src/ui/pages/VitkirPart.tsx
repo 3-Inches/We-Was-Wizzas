@@ -22,6 +22,7 @@ import { VITKI_DEFAULTS, vitkiExposure, vitkiPlan, vitkiSeasonWork, vitkiTitle, 
 import { useSeasonWork } from '../seasonWork';
 import { settle } from '../../engine/seasonPlan';
 import { gainWarping, nowOf, owedReaction } from '../../engine/warping';
+import { characterBotchDice } from '../../engine/botchDice';
 
 function Lines({ lines }: { lines: string[] }) {
   if (!lines.length) return null;
@@ -262,7 +263,7 @@ export function VitkiCastCard({ ed, aura }: { ed: CharEditor; aura: AuraState })
     const ws = warpingScoreFromPoints(c.warpingPoints + botches);
     if (botches && nattThelFollows(c, botches, true)) {
       const a = nattThelAvoid(d, ws);
-      const roll = stressDie(1);
+      const roll = stressDie(characterBotchDice(c, 1));
       if (a.total + roll.value >= a.ease) out.push(`Nátt-thel avoided: Stamina + Concentration ${a.total} + ${describeStress(roll)} against ${a.ease}.`);
       else {
         const dur = nattThelDuration(simpleDie().value + ws, botches);
@@ -432,7 +433,7 @@ export function NattThelCard({ ed }: { ed: CharEditor }) {
   const roll = () => {
     const ws = warpingScoreFromPoints(before + gained);
     const a = nattThelAvoid(d, ws);
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(c, 1));
     const follows = !!owed || nattThelFollows(c, gained);
     const lost = follows && a.total + r.value < a.ease;
     const out = [`${gained} Warping Point${gained === 1 ? '' : 's'} (Warping Score ${ws}): Stamina + Concentration ${a.total} + ${describeStress(r)} = ${a.total + r.value} against ${a.ease}.`];

@@ -12,6 +12,7 @@ import { addMagnitudes } from './spellDesign';
 import type { Character, EnchantedItem, LearnedCharm } from './types';
 import type { Form, Technique } from '../data/types';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 const has = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.some((v) => v.defId === id);
@@ -171,9 +172,10 @@ export function naturalMagicianOffset(c: Character, d: DerivedCharacter, aura: A
  * The botch dice of the entreaty's stress die: one, the aura's, and one for each realm entreated. The
  * book's case: three realms called in an Infernal aura of 4, "he would have rolled eight botch dice — four
  * extra for the Infernal aura and three more because he entreated three separate powers" (HMRE, Mitigation
- * of Realm Interaction Effects).
+ * of Realm Interaction Effects). And a negative Sympathy Trait's, as on every botch roll (characterBotchDice).
  */
-export const entreatyBotchDice = (aura: AuraState | undefined, called: readonly string[]) => 1 + learnedAura(aura).botch + called.length;
+export const entreatyBotchDice = (c: Pick<Character, 'sympathy'>, aura: AuraState | undefined, called: readonly string[]) =>
+  characterBotchDice(c, 1 + learnedAura(aura).botch + called.length);
 
 /**
  * The botch dice of a charm: one, the aura's, from a text one for each point of Latin below 5, and vis as
@@ -181,8 +183,8 @@ export const entreatyBotchDice = (aura: AuraState | undefined, called: readonly 
  * the charm's: Giacomo's eight dice are the entreaty's (HMRE lines 4575 to 4577; the owner's decision of
  * 29 November 2026, `app/docs/owner.md`).
  */
-export function charmBotchDice(o: { auraBotch: number; fromText: boolean; latin: number; vis?: number }): number {
-  return 1 + o.auraBotch + (o.fromText ? Math.max(0, 5 - o.latin) : 0) + (o.vis ?? 0);
+export function charmBotchDice(c: Pick<Character, 'sympathy'>, o: { auraBotch: number; fromText: boolean; latin: number; vis?: number }): number {
+  return characterBotchDice(c, 1 + o.auraBotch + (o.fromText ? Math.max(0, 5 - o.latin) : 0) + (o.vis ?? 0));
 }
 
 /** A double botch brings intervention, a single one for the Intervention Prone. */

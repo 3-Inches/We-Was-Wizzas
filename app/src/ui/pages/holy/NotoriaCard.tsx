@@ -11,6 +11,7 @@ import { Card, Field, Stepper, Total } from '../../kit';
 import type { CharEditor } from '../../character/useChar';
 import { ModList, modParts } from '../holyMods';
 import { score, sum, useLines, Lines } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 /** The Rings of Solomon recited in play: a known ring, in 10 − Ars Notoria days. A ring's first recitation takes a season, on the Seasons page. */
 export function NotoriaCard({ ed }: { ed: CharEditor }) {
@@ -30,7 +31,7 @@ export function NotoriaCard({ ed }: { ed: CharEditor }) {
   const year = saga?.currentYear ?? 1220;
   const parts = recitationParts(d, modParts(ARS_NOTORIA_MODS, mods));
   const recite = () => {
-    const die = stressDie(1);
+    const die = stressDie(characterBotchDice(d.char, 1));
     const tot = sum(parts) + die.value;
     const out = [`${r.name} of Solomon (known: ${Math.max(1, 10 - score(d, 'ars-notoria'))} days): ${sum(parts)} + ${describeStress(die)} = ${die.botches ? 'BOTCH' : tot} against ${ease}.`];
     if (die.botches) out.push('Deemed unworthy: the storyguide may take experience in Ars Notoria (as many as the Ease Factor), give a Minor Flaw until atoned, end the benefits, or forbid orations for a while.');

@@ -3,7 +3,8 @@
 // (opposition). They come from Faerie Sympathy, Antipathy and Background, and from Faerie Calling; the
 // rolls that change them in play are on the Game Table, Dice › Faerie.
 
-import { expectedTraits, faerieRank, hasSympathy, sympathyBotchDice, sympathyCanRise, sympathyCap, sympathyStep } from '../../engine/faerieWizardry';
+import { expectedTraits, faerieRank, hasSympathy, sympathyCanRise, sympathyCap, sympathyStep } from '../../engine/faerieWizardry';
+import { sympathyBotchDice } from '../../engine/botchDice';
 import { uid } from '../../util/id';
 import type { SympathyTrait } from '../../engine/types';
 import { Card, Field, Stepper, signed } from '../kit';

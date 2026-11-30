@@ -10,6 +10,7 @@ import { ARTS, ART_NAMES } from '../data/constants';
 import type { Art } from '../data/types';
 import type { Character } from './types';
 import { warpingScoreFromPoints } from './xp';
+import { characterBotchDice } from './botchDice';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 const has = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.some((v) => v.defId === id);
@@ -67,9 +68,10 @@ export const elementalVisLimit = (d: DerivedCharacter) => ELEMENTS.reduce((t, e)
  * The botch dice of an elemental roll: one, the aura's (a foreign aura's level, DE, Realm Interaction),
  * and one a pawn of vis, up to the limit. The chapter does not say what vis does to the botch dice (HMRE
  * line 900); the owner decided on 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch
- * die per pawn of vis used" (DE line 9313).
+ * die per pawn of vis used" (DE line 9313). And a negative Sympathy Trait's (characterBotchDice).
  */
-export const elementalBotchDice = (t: { auraBotch: number }, vis: number, visMax: number) => 1 + t.auraBotch + Math.max(0, Math.min(vis, visMax));
+export const elementalBotchDice = (c: Pick<Character, 'sympathy'>, t: { auraBotch: number }, vis: number, visMax: number) =>
+  characterBotchDice(c, 1 + t.auraBotch + Math.max(0, Math.min(vis, visMax)));
 
 export interface ElementalTotal {
   total: number;

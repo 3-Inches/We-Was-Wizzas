@@ -6,6 +6,7 @@ import { abilityTotal, type DerivedCharacter } from './character/derive';
 import { defaultRng, describeStress, simpleDie, stressDie, type Rng } from './dice';
 import type { Agent, Season, TribunalNews } from './types';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 const ability = abilityTotal;
 
@@ -63,7 +64,7 @@ export function impressRoll(d: DerivedCharacter, formerBond = 0, rng: Rng = defa
     ...(d.socialPenalty ? [{ label: 'The Gift', value: d.socialPenalty }] : []),
   ];
   const ease = 6 + formerBond;
-  const r = stressDie(1, rng);
+  const r = stressDie(characterBotchDice(d.char, 1), rng);
   const base = parts.reduce((s, p) => s + p.value, 0);
   const total = r.botches ? 0 : r.value + base;
   const ok = !r.botches && total >= ease;
@@ -122,7 +123,7 @@ export function persuasionRoll(d: DerivedCharacter, agent: Agent, task: number, 
     die = r.value;
     dieText = `simple die ${r.value}`;
   } else {
-    const r = stressDie(rk.botch, rng);
+    const r = stressDie(characterBotchDice(d.char, rk.botch), rng);
     die = r.value;
     botch = r.botches > 0;
     if (botch) faces = r.botchFaces;

@@ -1447,7 +1447,7 @@ export interface Specialist {
   goodTeacher?: boolean;
   warpingPoints?: number;
   /** seasons spent teaching this year: a covenant teacher teaches two a year (DE p.180) */
-  taught?: { year: number; seasons: number; /** the last season taught: the drill sergeant drills the turb together in one */ season?: string };
+  taught?: { year: number; seasons: number; /** the last season taught: the drill sergeant drills the turb together in one */ season?: string; /** a drill's: who was drilled in that season */ students?: string[] };
   /** spells and rituals that changed them, for the record */
   history?: { year: number; season: string; text: string }[];
   /** an outside teacher paid to teach (Covenants ch.5): not an inhabitant, leaves at the end of `until` */

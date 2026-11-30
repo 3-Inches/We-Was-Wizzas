@@ -571,7 +571,7 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
             </span>
             <button
               onClick={() => {
-                const r = stressDie(visStudyBotchDice(visPawns));
+                const r = stressDie(visStudyBotchDice(c, visPawns));
                 setVisDie(r.botches ? 0 : r.value);
                 setVisBotch(r.botches ? r.botches : 0);
                 setVisFollows(undefined);

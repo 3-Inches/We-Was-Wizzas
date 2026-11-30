@@ -12,6 +12,7 @@ import index from './data/generated/mechanics/index.json';
 import { TOURS } from './ui/tour/tours';
 import { TOOLKIT_GUIDE } from './data/toolkitGuide';
 import { guideTexts, sentences as guideSentences, words as guideWords } from './data/guideText';
+import { SYMPATHY_COUNTERS } from './engine/botchDice';
 
 const raw = (glob: Record<string, unknown>) => Object.entries(glob as Record<string, string>);
 const readme = raw(import.meta.glob('../README.md', { query: '?raw', import: 'default', eager: true }))[0][1];
@@ -52,8 +53,7 @@ const BIG_FILES: Record<string, number> = {
   'src/engine/projects.ts': 913,
   'src/engine/types.ts': 1869,
   'src/ui/character/sheet/LabProjects.tsx': 828,
-  'src/ui/character/sheet/MagicTab.tsx': 1210,
-  'src/ui/covenant/CovenfolkCards.tsx': 820,
+  'src/ui/character/sheet/MagicTab.tsx': 1031,
   'src/ui/covenant/FinancesTab.tsx': 1191,
   'src/ui/pages/MarketPage.tsx': 916,
   'src/ui/pages/QuickBuildPage.tsx': 823,
@@ -276,5 +276,158 @@ describe('Botch dice', () => {
       "const roll = (label: string, bonus: number, mythic = 0, rolled = true) => {\n  const botch = rolled ? rollBotchDice(1, mythic, 0) : 0;\n  const r = stressDie(botch);\n};\nroll(`${line.name} Attack`, line.atk! + dex, dex);\nroll('Soak', d.soak, 0, false)",
     ])
       expect(sumsBotchDice(t), t).toBe(false);
+  });
+});
+
+// Batch I, item 1: a negative Sympathy Trait adds its dice to every botch roll (RoP: Faerie, Sympathy Traits,
+// "on all botch rolls"). A card's stress roll for a character takes its botch dice from an engine counter
+// that adds them (SYMPATHY_COUNTERS, each tested in engine/botchDice.test.ts): its count, or a name the card
+// sets to one, or its own function's parameter that every call fills with one. A roll that cannot botch
+// (stressDie's `noBotch`, written `true`) is no botch roll. These files roll a stress die for no character.
+const NO_SYMPATHY: Record<string, string> = {
+  'src/ui/pages/DashboardPage.tsx': 'a stress die for no one, from the toolbar',
+  'src/ui/covenant/LibraryTab.tsx': 'a library search, its scores entered by hand for no character chosen',
+  'src/ui/character/sheet/LabItemsTab.tsx': 'the familiar’s roll to free the magus (SilverRescue)',
+  'src/ui/pages/GreatProjectsDicePart.tsx': 'breeding for the best, a roll for the menagerie',
+};
+const COUNTER_CALL = new RegExp(`\\b(?:${SYMPATHY_COUNTERS.join('|')})\\(`);
+const escape = (name: string) => name.replace(/\$/g, '\\$');
+/** Does this argument's count come from a counter: itself, a name every setting of which does, or a parameter every call fills with one? */
+function reachesCounter(text: string, arg: { all: string; top: string }, depth = 0): boolean {
+  if (COUNTER_CALL.test(arg.all)) return true;
+  if (depth > 2) return false;
+  for (const [name] of arg.top.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
+    const sets = [...text.matchAll(new RegExp(`\\b(?:const|let)\\s+${escape(name)}\\s*=(?!=)`, 'g'))].map((m) => readTo(text, m.index! + m[0].length, ';\n'));
+    if (sets.length && sets.every((v) => reachesCounter(text, v, depth + 1))) return true;
+    const calls = paramArgs(text, name);
+    if (calls.length && calls.every((v) => reachesCounter(text, v, depth + 1))) return true;
+  }
+  return false;
+}
+/** Where `name` is a parameter of a function of the card's own, the argument each call of it passes there (a default where a call passes none). */
+function paramArgs(text: string, name: string): { all: string; top: string }[] {
+  const out: { all: string; top: string }[] = [];
+  for (const fn of text.matchAll(/\b(?:const|let)\s+([\w$]+)\s*=\s*\(([^()]*)\)\s*(?::[^=]*)?=>|\bfunction\s+([\w$]+)\s*\(([^()]*)\)/g)) {
+    const params = (fn[2] ?? fn[4]).split(',').map((p) => p.trim());
+    const at = params.map((p) => p.match(/^[\w$]+/)?.[0]).indexOf(name);
+    if (at < 0) continue;
+    const fallback = params[at].match(/=\s*(.+)$/)?.[1] ?? '';
+    for (const call of text.matchAll(new RegExp(`\\b${escape(fn[1] ?? fn[3])}\\(`, 'g'))) {
+      if (call.index === fn.index! + fn[0].indexOf(fn[1] ?? fn[3])) continue;
+      let i = call.index! + call[0].length;
+      let k = 0;
+      for (; k < at && text[i - 1] !== ')'; k++) {
+        const a = readTo(text, i, ',');
+        i += a.all.length + 1;
+        if (text[i - 1] === ')') break;
+      }
+      out.push(k === at && text[i - 1] !== ')' ? readTo(text, i, ',') : { all: fallback, top: fallback });
+    }
+  }
+  return out;
+}
+/** The stress rolls of a text that leave a negative Sympathy Trait's botch dice out, by their first argument. */
+function leavesOutSympathy(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\bstressDie\(/g)) {
+    const start = m.index! + m[0].length;
+    const first = readTo(text, start, ',');
+    const rest = readTo(text, start + first.all.length, '');
+    if (/^,[^,]*,\s*true\s*$/.test(rest.all)) continue;
+    if (!reachesCounter(text, first)) out.push(`stressDie(${first.all.trim()})`);
+  }
+  return out;
+}
+
+// Batch I's review: a card that hands its roll to an engine function is held too. An engine function that
+// rolls a stress die of a fixed count (stressDie(1, rng)) takes the character's count as `botchDice`, and every
+// card that calls it passes one from a counter; or it rolls for no one, said here.
+const ENGINE_NO_SYMPATHY: Record<string, string> = {
+  rollIncomeModification: 'the covenant’s Income Modification table, no one’s roll',
+  findLabText: 'a search of the Great Library, with no one’s score in it',
+  findEnchantment: 'a search of the Great Library, with no one’s score in it',
+  breedingRoll: 'breeding beasts',
+  perilDamage: 'the peril’s damage; the Soak roll set against it cannot botch',
+  itemStressCheck: 'an item at risk, not its owner',
+  rollFlawedStory: 'the story’s deciding roll, its total and botch dice entered by hand for no character chosen',
+};
+/** Exported engine functions that roll a stress die of a fixed count, or of a `botchDice` that is 1 when none is given, and whether each takes one. */
+function fixedCountRolls(): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  for (const [path, text] of sources) {
+    if (!/^\.\/engine\//.test(path)) continue;
+    const heads = [...text.matchAll(/^export (?:async )?(?:function\s+([\w$]+)|const\s+([\w$]+)\s*=)/gm)];
+    heads.forEach((h, i) => {
+      const body = text.slice(h.index!, heads[i + 1]?.index ?? text.length);
+      const takes = /\bbotchDice\s*(?::\s*number\s*)?=\s*1\b/.test(body.slice(0, body.indexOf('{')));
+      if ((takes && /\bstressDie\(/.test(body)) || /\bstressDie\(\s*[1-9]\d*\s*(?:\)|,(?![^,()]*,\s*true\s*\)))/.test(body)) out.set(h[1] ?? h[2], takes);
+    });
+  }
+  return out;
+}
+/** A text's calls of these that leave the character's count out: a function that takes none, or a call that passes none from a counter. */
+function handsOffSympathy(text: string, rolls: Map<string, boolean>): string[] {
+  const out: string[] = [];
+  for (const [name, takes] of rolls) {
+    for (const m of text.matchAll(new RegExp(`\\b${escape(name)}\\(`, 'g'))) {
+      if (!takes) out.push(`${name}: takes no botchDice`);
+      else if (!COUNTER_CALL.test(readTo(text, m.index! + m[0].length, '').all)) out.push(`${name}: passes no count from a counter`);
+    }
+  }
+  return out;
+}
+
+describe('A negative Sympathy Trait’s botch dice', () => {
+  it('are rolled on every stress roll a card makes for a character', () => {
+    const cards = sources
+      .filter(([path]) => /^\.\/ui\//.test(path) && !NO_SYMPATHY[path.replace(/^\.\//, 'src/')])
+      .flatMap(([path, text]) => leavesOutSympathy(text).map((r) => `${path.replace(/^\.\//, 'src/')}: ${r}`));
+    expect(cards, 'take the botch dice from a counter in SYMPATHY_COUNTERS (engine/botchDice.ts), or give the reason in NO_SYMPATHY').toEqual([]);
+    const listed = Object.keys(NO_SYMPATHY).filter((p) => !sources.some(([path, text]) => path.replace(/^\.\//, 'src/') === p && leavesOutSympathy(text).length));
+    expect(listed, 'these roll no stress die without a character’s Sympathy now: take them off NO_SYMPATHY').toEqual([]);
+  });
+
+  it('are rolled on every stress roll an engine function makes for the card (Batch I\'s review)', () => {
+    const rolls = fixedCountRolls();
+    for (const name of Object.keys(ENGINE_NO_SYMPATHY)) rolls.delete(name);
+    const cards = sources
+      .filter(([path]) => /^\.\/ui\//.test(path) && !NO_SYMPATHY[path.replace(/^\.\//, 'src/')])
+      .flatMap(([path, text]) => handsOffSympathy(text, rolls).map((r) => `${path.replace(/^\.\//, 'src/')}: ${r}`));
+    expect(cards, 'give the engine function a trailing botchDice, and pass characterBotchDice(c, 1); or say in ENGINE_NO_SYMPATHY whose roll it is').toEqual([]);
+    const all = fixedCountRolls();
+    expect(Object.keys(ENGINE_NO_SYMPATHY).filter((n) => !all.has(n)), 'no longer a roll of a fixed count: take them off ENGINE_NO_SYMPATHY').toEqual([]);
+  });
+
+  it('catches a card that hands the roll to an engine function without the count, and passes one that gives it', () => {
+    const rolls = new Map([['townExposure', true], ['communionRoll', false]]);
+    expect(handsOffSympathy('const r = townExposure(sta, town, level);', rolls)).toEqual(['townExposure: passes no count from a counter']);
+    expect(handsOffSympathy('communionRoll(int, lore, false).text', rolls)).toEqual(['communionRoll: takes no botchDice']);
+    expect(handsOffSympathy('const r = townExposure(sta, town, level, undefined, characterBotchDice(d.char, 1));', rolls)).toEqual([]);
+  });
+
+  it('catches a roll that leaves them out, and passes one that takes them from a counter', () => {
+    for (const t of [
+      'const r = stressDie(1);',
+      'const r = stress ? stressDie(1) : simpleDie();',
+      'const r = stressDie(botchDiceOf(total));',
+      'const r = stressDie(entreatyBotchDice_old(aura, called));',
+      'const n = 1 + vis;\nstressDie(n)',
+      'const dice = castingBotchDice(c, o);\nconst dice = magicBotchDice(1);\nstressDie(dice)',
+      "const roll = (label: string, botch = 1) => {\n  const r = stressDie(botch);\n};\nroll('Attack')",
+      "const roll = (label: string, botch: number) => {\n  const r = stressDie(botch);\n};\nroll('Attack', characterBotchDice(c, 1));\nroll('Defense', 1)",
+      'const r = stressDie(0);',
+    ])
+      expect(leavesOutSympathy(t).length, t).toBeGreaterThan(0);
+    for (const t of [
+      'const r = stressDie(characterBotchDice(c, 1));',
+      'const theirs = stressDie(0, undefined, true);',
+      'stressDie(0, defaultRng, true).value',
+      'const r = stressDie(characterBotchDice(c, botchDiceOf(total)));',
+      'const botchDice = castingBotchDice(c, { extra });\nconst r = stressDie(canBotch ? botchDice : 0, undefined, !canBotch);',
+      "const roll = (label: string, bonus: number, mythic = 0, rolled = true) => {\n  const botch = rolled ? rollBotchDice(c, 1, mythic) : 0;\n  const r = stressDie(botch);\n};\nroll('Soak', d.soak, 0, false)",
+      "const roll = (label: string, botch: number) => {\n  const r = stressDie(botch);\n};\nroll('Attack', characterBotchDice(c, 1))",
+      'const r = stressDie(strayBotchDice(c, aura));',
+    ])
+      expect(leavesOutSympathy(t), t).toEqual([]);
   });
 });

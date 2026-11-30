@@ -2,6 +2,7 @@
 // against a Craft Level, the quality of a season's goods, workshop exertion, and selling.
 
 import { CHAR_NAMES } from '../data';
+import { characterBotchDice } from './botchDice';
 import { defaultRng, describeStress, simpleDie, stressDie, type Rng } from './dice';
 import type { DerivedCharacter } from './character/derive';
 import { applySeason, newSeasonEntry } from './longterm';
@@ -104,9 +105,9 @@ export function seasonalOutput(per5: number, craft: number): number {
 }
 
 /** Workshop Exertion: a simple die on the Workshop Total, a stress die on the results chart, and an aging roll. */
-export function rollExertion(rng: Rng = defaultRng): { bonus: number; lines: string[]; disaster: boolean; noBenefit: boolean } {
+export function rollExertion(rng: Rng = defaultRng, botchDice = 1): { bonus: number; lines: string[]; disaster: boolean; noBenefit: boolean } {
   const die = simpleDie(rng).value;
-  const r = stressDie(1, rng);
+  const r = stressDie(botchDice, rng);
   const head = `Exertion: Workshop Total +${die}. Results chart: ${describeStress(r)}`;
   let text: string;
   let noBenefit = false;
@@ -142,8 +143,8 @@ export function sellGoods(presence: number, bargain: number, rng: Rng = defaultR
  * Communication + Bargain + stress die. 10% more a point the seller wins by, 10% less a point the buyer wins by, either way
  * at most 50%; a botch sells it for next to nothing.
  */
-export function sellOpposed(presence: number, bargain: number, buyer: number, rng: Rng = defaultRng): { change: number; text: string } {
-  const a = stressDie(1, rng);
+export function sellOpposed(presence: number, bargain: number, buyer: number, rng: Rng = defaultRng, botchDice = 1): { change: number; text: string } {
+  const a = stressDie(botchDice, rng);
   const b = stressDie(1, rng);
   if (a.botches) return { change: -100, text: `Seller ${describeStress(a)}: botch — sold for next to nothing.` };
   const mine = presence + bargain + a.value;
@@ -214,7 +215,7 @@ export function workshopSeason(c: Character, d: DerivedCharacter, year: number, 
   const f = workshopFigures(c, d, o.situation ?? 0, o.traits);
   const w = c.workshop;
   if (!f || !w) return [];
-  const ex = o.exert ? rollExertion(o.rng) : null;
+  const ex = o.exert ? rollExertion(o.rng, characterBotchDice(c, 1)) : null;
   const total = f.total.total + (ex?.bonus ?? 0);
   const res = craftQuality(total, f.baseLevel, f.craft);
   const lines = [`Workshop Total ${total}${ex?.bonus ? ` (with exertion +${ex.bonus})` : ''} vs Craft Level ${f.baseLevel}: ${res.text} +${f.lp} Labor Points.`];
@@ -289,8 +290,8 @@ export const INVESTMENTS: { id: string; label: string; seasons: number; hint: st
 ];
 
 /** Detecting a boom (City & Guild ch.7): Intelligence + Area Lore + a stress die. */
-export function boomRoll(int: number, areaLore: number, rng: Rng = defaultRng): string {
-  const r = stressDie(1, rng);
+export function boomRoll(int: number, areaLore: number, rng: Rng = defaultRng, botchDice = 1): string {
+  const r = stressDie(botchDice, rng);
   const t = r.value + int + areaLore;
   if (r.botches) return `Boom roll: botch — the business is destroyed.`;
   const what =

@@ -7,7 +7,7 @@ import { deriveCharacter } from './character/derive';
 import { newSeasonEntry, applySeason } from './longterm';
 import { newProject } from './projects';
 import { DEFAULT_HOUSE_RULES } from './types';
-import { canUnlogLinked, labUndo, unlogAtTable, unlogLinked, unlogQuestion, unlogSeason } from './unlog';
+import { canUnlogLinked, labUndo, unlogAtTable, unlogLinked, unlogName, unlogQuestion, unlogSeason } from './unlog';
 import { purseOf } from './vis';
 import { workshopSeason } from './workshop';
 import { newCovenant } from './covenant';
@@ -134,6 +134,14 @@ describe('a season logged with another’s is unlogged with it (owner.md, Decide
     expect(unlogLinked(helper, help.uid, [], [magus, helper]).ok).toBe(false);
     expect(helper.seasonLog).toHaveLength(1);
   });
+
+  it('the reason a linked season holds this one names a character not yet named by kind and covenant', () => {
+    const { magus, helper, lab, help } = pair();
+    lab.undo = { final: 'The spell was learned.' };
+    magus.name = '';
+    magus.covenantId = 'cov1';
+    expect(canUnlogLinked(help, helper, [magus, helper], [{ id: 'cov1', name: 'Durenmar' }]).why).toMatch(/^It was logged with a magus of Durenmar’s season, which cannot be unlogged yet/);
+  });
 });
 
 // Batch G, item 9 (#90's review, F8): a lesson to several students shares one link
@@ -171,6 +179,22 @@ describe('unlogging one student of a lesson', () => {
     expect(unlogQuestion(latin[0].e, ada, can.with)).toBe('Unlog Spring 1220 for Ada? It was logged with Odo and Bel’s seasons, and Unlog takes each of them back too.');
     expect(unlogQuestion(latin[0].e, ada, ['Odo'])).toMatch(/with Odo’s season, and Unlog takes it back too\.$/);
     expect(unlogQuestion(latin[0].e, ada, [])).toBeUndefined();
+  });
+
+  it('names a linked character not yet named by kind and covenant, not as “another character”', () => {
+    const { teacher, ada, bel, latin } = lesson();
+    bel.name = '';
+    bel.type = 'grog';
+    bel.covenantId = 'cov1';
+    teacher.name = ' ';
+    const covs = [{ id: 'cov1', name: 'Durenmar' }];
+    const can = canUnlogLinked(latin[0].e, ada, [teacher, ada, bel], covs);
+    expect(can.with).toEqual(['a companion of the troupe', 'a grog of Durenmar']);
+    expect(unlogQuestion(latin[0].e, ada, can.with)).toBe('Unlog Spring 1220 for Ada? It was logged with a companion of the troupe and a grog of Durenmar’s seasons, and Unlog takes each of them back too.');
+    // the covenant not at hand: "of the covenant"
+    expect(canUnlogLinked(latin[0].e, ada, [teacher, ada, bel]).with[1]).toBe('a grog of the covenant');
+    expect(unlogName({ name: '', type: 'mythic', covenantId: 'cov1' }, covs)).toBe('a Mythic Companion of Durenmar');
+    expect(unlogName({ name: 'Bel', type: 'grog' }, covs)).toBe('Bel');
   });
 
   it('takes back the teacher’s and both students’ lesson, and leaves the student’s later season', () => {

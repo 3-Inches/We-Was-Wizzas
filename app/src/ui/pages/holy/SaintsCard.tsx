@@ -10,6 +10,7 @@ import type { CharEditor } from '../../character/useChar';
 import { ModList, modParts } from '../holyMods';
 import { devotionScore, relicDevotionBonus } from '../../../engine/church';
 import { useLines, Lines } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 export function SaintsCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const { c, d, update } = ed;
@@ -52,7 +53,7 @@ export function SaintsCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
     ]);
   };
   const doThreat = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     const tot = threat.total + r.value;
     const res = threatResult(tot, saint, r.botches > 0);
     show([`Threatening ${saint.name}: ${threat.total} + ${describeStress(r)} = ${tot} against ${threatEase(saint)}.`, threatText(res, saint)]);

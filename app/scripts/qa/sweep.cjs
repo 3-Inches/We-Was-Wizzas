@@ -2,7 +2,7 @@
 // errors, a page wider than the screen, and "undefined", "NaN" or "[object Object]" in the text.
 //
 //   npm run build && npm run qa:saga && npm run qa:sweep
-//   node scripts/qa/sweep.cjs [saga.json] [--width 1280,390] [--jobs 3] [--base http://localhost:4173/] [--no-fixtures | --only-fixtures]
+//   node scripts/qa/sweep.cjs [saga.json] [--width 1280,390] [--jobs 3] [--base http://localhost:4173/] [--no-fixtures | --only-fixtures | --only-unlog]
 //
 // One run sweeps the saga (the owner's, from npm run qa:saga) and each practice saga in scripts/qa/fixtures,
 // whose hedge wizards, faerie wizards and Mystery cultists fill the pages the owner's saga holds few of. It
@@ -13,6 +13,11 @@
 // - the Dice page's parts come from DICE_SUBS in src/ui/routes.ts, the hidden ones too;
 // - the Game Table pages a character takes a turn on are those whose page reads ?who=.
 // A character's turn and sheet are visited for each character it chooses (see `chosen`).
+//
+// Every dialog is cancelled, so an Unlog that asks first is not made, but one: on the owner's saga, the
+// latest lesson the troupe took is unlogged and its dialog accepted, what it gave is checked as taken back
+// in the saved saga, and the troupe's pages are visited again after it (unlogLesson; --only-unlog runs that
+// alone).
 //
 // It serves the built app (dist) with `vite preview` unless something already answers at --base.
 // Reports go to scripts/qa/out/sweep-<width>.txt; it exits 1 if any page had a problem. Needs
@@ -33,6 +38,8 @@ try {
 const app = path.resolve(__dirname, '../..');
 const out = path.join(__dirname, 'out');
 const FIX = path.join(__dirname, 'fixtures');
+const readState = require('./idb.cjs');
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
   const i = args.indexOf(`--${name}`);
@@ -44,7 +51,9 @@ const flag = (name) => {
 };
 const widths = opt('width', '1280,390').split(',').map(Number);
 const base = opt('base', 'http://localhost:4173/');
-const noFixtures = flag('no-fixtures');
+// --only-unlog: on the owner's saga, only the one Unlog taken to the end and the pages after it (unlogLesson)
+const onlyUnlog = flag('only-unlog');
+const noFixtures = flag('no-fixtures') || onlyUnlog;
 const onlyFixtures = flag('only-fixtures');
 const jobs = Number(opt('jobs', '3'));
 const file = path.resolve(args[0] ?? path.join(out, 'saga.json'));
@@ -90,7 +99,9 @@ async function sweepSaga(b, width, sagaFile, practice) {
   let errors = [];
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`console error: ${m.text().slice(0, 200)}`));
-  page.on('dialog', (d) => d.dismiss());
+  // every dialog is cancelled, but for the one Unlog the sweep takes to the end (unlogLesson)
+  let accept = false;
+  page.on('dialog', (d) => (accept ? d.accept() : d.dismiss()));
   await page.goto(base);
   await page.waitForSelector('text=Begin a new saga');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Import file…' }).click()]);
@@ -166,8 +177,10 @@ async function sweepSaga(b, width, sagaFile, practice) {
   };
 
   // ---- the Game Table, and each part of Dice, the hidden ones too
-  await crawl('table', `${s}/table`);
-  for (const t of DICE_SUBS) await visit(`table › dice › ${t}`, `${s}/table?tab=dice&sub=${t}`);
+  if (!onlyUnlog) {
+    await crawl('table', `${s}/table`);
+    for (const t of DICE_SUBS) await visit(`table › dice › ${t}`, `${s}/table?tab=dice&sub=${t}`);
+  }
 
   // ---- whose turn the sweep visits
   // who each part of Dice is for, as its own picker lists them
@@ -207,7 +220,7 @@ async function sweepSaga(b, width, sagaFile, practice) {
   report.push(`-- turns and sheets for ${chosen.size} of ${bundle.characters.length}: ${[...chosen.values()].map((x) => `${x.c.name} (${x.c.type}, ${x.why})`).join(', ')}`);
 
   // ---- each chosen character's turn at the table: every part of the pages that read ?who=
-  for (const { c } of chosen.values()) for (const t of TURN_TABS) await crawl(`turn ${c.name} › ${t}`, `${s}/table?tab=${t}&who=${c.id}`, 1);
+  if (!onlyUnlog) for (const { c } of chosen.values()) for (const t of TURN_TABS) await crawl(`turn ${c.name} › ${t}`, `${s}/table?tab=${t}&who=${c.id}`, 1);
 
   // ---- sheets: every character's on the owner's saga, the chosen ones' on a practice saga; and
   // each one still in creation: every step of the wizard, and the guided build
@@ -221,6 +234,100 @@ async function sweepSaga(b, width, sagaFile, practice) {
     }
     await crawl(`${label} guided`, `${s}/character/${id}/guided`);
   };
+  /**
+   * One Unlog taken to the end, on the owner's saga: the latest lesson one of the troupe took is unlogged
+   * at the table (Seasons, its Season log card), the dialog it asks accepted. What it gave is checked as
+   * taken back in the saved saga (the entry, the experience, the teacher's season and the seasons linked
+   * to it), then the troupe's pages are visited again, as after any Unlog a player makes.
+   */
+  const unlogLesson = async () => {
+    const troupe = playing.filter((c) => !living.has(c.covenantId));
+    const lessons = troupe
+      .flatMap((c) => c.seasonLog.filter((e) => e.activity === 'taught').map((e) => ({ c, e })))
+      .sort((a, b) => b.e.year - a.e.year || SEASONS.indexOf(b.e.season) - SEASONS.indexOf(a.e.season));
+    if (!lessons.length) return report.push('XX unlog: the troupe has no lesson logged to unlog');
+    const why = [];
+    let done;
+    for (const { c, e } of lessons) {
+      await visit(`unlog ${c.name} › seasons`, `${s}/table?tab=seasons&who=${c.id}`);
+      // the season in full, and its Season log card, start folded on a phone
+      const unfold = async (card) => {
+        const toggle = card.locator('.fold-toggle').first();
+        if ((await toggle.count()) && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+      };
+      await unfold(page.locator('[data-tour="table-plan"]'));
+      const card = page.locator('[data-tour="season-log"]');
+      if (!(await card.count())) {
+        why.push(`${c.name}: no Season log card`);
+        continue;
+      }
+      await unfold(card);
+      const row = card.locator('.list-row').filter({ has: page.locator('.badge', { hasText: new RegExp(`^${e.season} ${e.year}$`) }) }).filter({ hasText: e.summary });
+      const button = row.getByRole('button', { name: 'Unlog' });
+      if ((await button.count()) !== 1) {
+        why.push(`${c.name}, ${e.season} ${e.year}: ${await button.count()} Unlog buttons`);
+        continue;
+      }
+      if (await button.isDisabled()) {
+        why.push(`${c.name}, ${e.season} ${e.year}: ${await button.getAttribute('title')}`);
+        continue;
+      }
+      const before = await readState(page);
+      accept = true;
+      await button.click();
+      await settle(600);
+      accept = false;
+      // the store saves a moment after a change (store.ts): read until the entry is gone from the saved log, 5 s at most
+      let after = await readState(page);
+      for (let t = 0; t < 20 && after.characters[c.id]?.seasonLog?.some((x) => x.uid === e.uid); t++) {
+        await page.waitForTimeout(250);
+        after = await readState(page);
+      }
+      done = { c, e, before, after };
+      break;
+    }
+    if (!done) return report.push(`XX unlog: no lesson of the troupe's could be unlogged (${why.join('; ')})`);
+    const { c, e, before, after } = done;
+    const label = `unlog ${c.name}'s lesson of ${e.season} ${e.year} ("${e.summary}")`;
+    const was = before.characters[c.id];
+    const now = after.characters[c.id];
+    const wrong = [];
+    if (now.seasonLog.some((x) => x.uid === e.uid)) wrong.push('the season is still on the log');
+    // the experience it gave is taken off
+    const xp = (ch, uid) => Object.values(ch.abilities.find((a) => a.uid === uid)?.xp ?? {}).reduce((a, b) => a + b, 0);
+    for (const [k, v] of Object.entries(e.gains)) {
+      const [kind, uid] = k.split(':');
+      if (kind === 'ability' && xp(now, uid) !== xp(was, uid) - v) wrong.push(`the Ability's experience is ${xp(now, uid)}, not ${xp(was, uid)} - ${v}`);
+    }
+    // the covenant's teacher has the season back: one fewer taught that year (lessons given since stay counted)
+    const sp = e.undo?.specialist;
+    if (sp) {
+      const taught = (st) => {
+        const t = st.covenants[sp.covenantId]?.specialists.find((x) => x.uid === sp.uid)?.taught;
+        return t?.year === e.year ? t.seasons : 0;
+      };
+      if (taught(after) !== taught(before) - 1) wrong.push(`the teacher has ${taught(after)} seasons taught in ${e.year}, not ${taught(before)} - 1`);
+    }
+    // and a season logged with it, on another character, is taken back with it
+    if (e.link) for (const o of Object.values(after.characters)) if (o && o.id !== c.id && o.seasonLog.some((x) => x.link === e.link)) wrong.push(`${o.name}'s season logged with it is still on their log`);
+    report.push(`${wrong.length ? 'XX' : 'ok'} ${label}${wrong.map((x) => `\n   ${x}`).join('')}`);
+    // the troupe's pages after it: the table, each one's turn and sheet, their covenants, the saga
+    seen.clear();
+    await crawl('after unlog › table', `${s}/table`);
+    for (const t of troupe) {
+      const ch = after.characters[t.id] ?? t;
+      for (const tab of TURN_TABS) await crawl(`after unlog › turn ${ch.name} › ${tab}`, `${s}/table?tab=${tab}&who=${t.id}`, 1);
+      await crawl(`after unlog › ${ch.type} ${ch.name}`, `${s}/character/${t.id}`);
+    }
+    for (const cov of bundle.covenants.filter((v) => !v.living)) await crawl(`after unlog › covenant ${cov.name}`, `${s}/covenant/${cov.id}`);
+    await crawl('after unlog › saga', s);
+  };
+  if (onlyUnlog) {
+    await unlogLesson();
+    await ctx.close();
+    return report;
+  }
+
   const sheets = practice ? [...chosen.values()].map((x) => x.c) : bundle.characters.filter((c) => c.creation?.finalized);
   for (const c of sheets) await crawl(`${c.type} ${c.name}`, `${s}/character/${c.id}`);
   for (const c of bundle.characters.filter((c) => !c.creation?.finalized)) await wizard(`${c.type} ${c.name}`, c.id);
@@ -246,6 +353,8 @@ async function sweepSaga(b, width, sagaFile, practice) {
     }
     await crawl('/reference', '/reference');
     await crawl('/help', '/help');
+    // one Unlog accepted, and the troupe's pages after it
+    await unlogLesson();
     // last, since it adds to the saga: a new character of each kind the People page offers, through the wizard
     const card = page.locator('[data-tour="people-create"]');
     const openCard = async () => {

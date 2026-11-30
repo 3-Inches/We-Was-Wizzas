@@ -110,9 +110,9 @@ export function noteSeasonRoll(c: Character, kind: SeasonRollKind, entryUid: str
   (e.undo ??= {}).rolled = STANDS[kind];
 }
 
-/** The botch dice of the roll: one, and a foreign aura's for a curse. */
+/** The botch dice of the roll: one, a foreign aura's for a curse, and a negative Sympathy Trait's. */
 export function seasonRollBotchDice(c: Character, kind: SeasonRollKind): number {
-  return witchBotchDice({ auraBotch: kind === 'curse' ? (c.folkWitch?.curse?.auraBotch ?? 0) : 0 });
+  return witchBotchDice(c, { auraBotch: kind === 'curse' ? (c.folkWitch?.curse?.auraBotch ?? 0) : 0 });
 }
 
 /** What the roll needs, in words: its score and Ease Factor. */

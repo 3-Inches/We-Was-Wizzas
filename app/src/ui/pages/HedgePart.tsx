@@ -35,6 +35,7 @@ import { NightwalkerCard, hasNightwalker } from './NightwalkerPart';
 import { NattThelCard, VitkiCastCard, VitkiSeasonCard, hasVitki } from './VitkirPart';
 import { vitkirRunes } from '../../engine/vitkir';
 import { gainWarping, nowOf } from '../../engine/warping';
+import { characterBotchDice } from '../../engine/botchDice';
 
 /** Someone this page is for: a learned magician or an elementalist. */
 export { hasHedgeMagic } from '../../engine/hedgeTraditions';
@@ -72,7 +73,7 @@ function useEntreaty(ed: CharEditor, aura: AuraState) {
           className="small"
           disabled={!called.length || !ed.d}
           onClick={() => {
-            const r = stressDie(entreatyBotchDice(aura, called));
+            const r = stressDie(entreatyBotchDice(ed.c ?? {}, aura, called));
             const e = entreatTotal(ed.d!, called, aura, r.value);
             const botch = r.zero && r.botches > 0;
             setRoll({ offset: botch ? 0 : e.offset, botch, text: `Entreaty: stress die ${describeStress(r)} + ${e.parts.map((p) => `${p.label} ${p.value}`).join(' + ')}: ${botch ? 'a botch, the powers take offence' : e.text}` });
@@ -231,7 +232,7 @@ function CharmCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pairs
   const cast = () => {
     if (!charm) return;
     const useStress = fromText || stress;
-    const botchDice = charmBotchDice({ auraBotch: score.auraBotch, fromText, latin, vis });
+    const botchDice = charmBotchDice(c, { auraBotch: score.auraBotch, fromText, latin, vis });
     const r = useStress ? stressDie(botchDice) : simpleDie();
     const botches = r.kind === 'stress' && r.zero ? r.botches : 0;
     const sum = score.total + r.value + 2 * vis;
@@ -250,7 +251,7 @@ function CharmCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pairs
     if (intervention) {
       const ws = warpingScoreFromPoints(c.warpingPoints + botches);
       const iv = interventionAvoid(d, ws, botches, aura);
-      const mine = stressDie(1);
+      const mine = stressDie(characterBotchDice(c, 1));
       const theirs = stressDie(0, undefined, true);
       const ok = iv.total + mine.value > iv.against + theirs.value;
       avoid = `Intervention: a power of the ${aura.realm === 'None' ? 'Magic' : aura.realm} realm confronts the magician. Avoiding it: ${iv.parts.map((p) => `${p.label} ${p.value}`).join(' + ')} + ${describeStress(mine)} = ${iv.total + mine.value}, against Warping Score ${ws} + ${botches} gained + aura + ${theirs.value} = ${iv.against + theirs.value}: ${ok ? 'avoided.' : `not avoided. Appease it: Communication + stress die against Warping Score + stress die. ${INTERVENTION_BOONS} ${INTERVENTION_PUNISHMENTS}`}`;
@@ -370,7 +371,7 @@ function ChartaCard({ ed, aura, pairs }: { ed: CharEditor; aura: AuraState; pair
     const out: string[] = [];
     if (horoscope !== 'none') {
       const h = horoscopeRoll(d, horoscope);
-      const r = stressDie(1);
+      const r = stressDie(characterBotchDice(c, 1));
       const ok = !(r.zero && r.botches) && h.total + r.value >= h.ease;
       out.push(`The ${horoscope} horoscope: ${h.total} + ${describeStress(r)} against ${h.ease}: ${ok ? 'cast.' : 'it fails; try again (another hour, or another day).'}`);
       if (!ok) return setLines(out);

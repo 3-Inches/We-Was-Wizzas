@@ -6,6 +6,7 @@ import type { AuraState } from '../../../engine/magic';
 import { Card, Field, Stepper } from '../../kit';
 import type { CharEditor } from '../../character/useChar';
 import { score, useLines, Lines } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 export function RitesCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const { c, d, update } = ed;
@@ -22,7 +23,7 @@ export function RitesCard({ ed, aura }: { ed: CharEditor; aura: AuraState }) {
   const parma = score(d, 'parma-magica');
   const steady = d.characteristics.Sta.value + Math.max(score(d, 'dominion-lore'), parma);
   const roll = (what: 'rite' | 'regio') => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     if (what === 'rite') {
       const t = rite + r.value;
       show([

@@ -12,7 +12,7 @@ import { seasonIndex } from './effects';
 import { applySeason } from './longterm';
 import { dropSeasonRoll, seasonRollOf } from './seasonRolls';
 import { PROJECT_KINDS } from './projects';
-import type { Art } from '../data';
+import type { Art, CharType } from '../data';
 import type { SeasonRecordField } from './seasonLogTypes';
 import type { Character, Covenant, Season, SeasonLogEntry, SeasonUndo, VisStock } from './types';
 import { addVis, purseOf, takeVis, visAvailable } from './vis';
@@ -251,11 +251,19 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
     if (u.specialist) {
       const cov = covs.find((x) => x.id === u.specialist!.covenantId);
       const sp = cov?.specialists.find((x) => x.uid === u.specialist!.uid);
-      if (cov && sp?.taught?.year === e.year) {
-        // a season fewer taught that year: other lessons the teacher gave since stay counted
+      // a drill another student of the season still has stands for them (Batch I's review)
+      const others = sp?.taught?.year === e.year && sp.taught.season === e.season ? sp.taught.students?.filter((id) => id !== c.id) : undefined;
+      if (cov && sp?.taught && others?.length) {
+        sp.taught = { ...sp.taught, students: others };
+        if (!changed.includes(cov)) changed.push(cov);
+      } else if (cov && sp?.taught?.year === e.year) {
+        // a season fewer taught that year: other lessons the teacher gave since stay counted. The latest
+        // lesson unlogged leaves the teacher as before it, its last season too; the last of the year's
+        // unlogged leaves none of that year taught (a lesson unlogged before it would otherwise be restored)
         const was = u.specialist.taught;
-        if (sp.taught.seasons > 1) sp.taught = { ...sp.taught, seasons: sp.taught.seasons - 1 };
-        else if (was) sp.taught = { ...was };
+        const left = sp.taught.seasons - 1;
+        if (left > 0) sp.taught = was?.year === e.year && was.seasons === left && sp.taught.season === e.season ? { ...was } : { ...sp.taught, seasons: left };
+        else if (was && was.year !== e.year) sp.taught = { ...was };
         else delete sp.taught;
         if (!changed.includes(cov)) changed.push(cov);
       }
@@ -290,6 +298,18 @@ export function unlogSeason(c: Character, entryUid: string, covs: Covenant[] = [
   return { ok: true, covenants: changed };
 }
 
+const KIND: Record<CharType, string> = { magus: 'magus', companion: 'companion', grog: 'grog', mythic: 'Mythic Companion' };
+
+/**
+ * A character linked to a season, as Unlog names them: by name, or, not yet named, by kind and covenant ("a
+ * grog of Durenmar"; "of the covenant" when the covenant is not at hand, "of the troupe" for one in none).
+ */
+export function unlogName(t: Pick<Character, 'name' | 'type' | 'covenantId'>, covs: Pick<Covenant, 'id' | 'name'>[] = []): string {
+  if (t.name.trim()) return t.name;
+  const where = t.covenantId ? covs.find((v) => v.id === t.covenantId)?.name.trim() || 'the covenant' : 'the troupe';
+  return `a ${KIND[t.type]} of ${where}`;
+}
+
 /** The seasons logged with this one on other characters (a lesson's teacher and students, a lab's helpers): one `link`. */
 export function linkedSeasons(e: SeasonLogEntry, c: Character, troupe: Character[]): { who: Character; entry: SeasonLogEntry }[] {
   if (!e.link) return [];
@@ -301,14 +321,14 @@ export function linkedSeasons(e: SeasonLogEntry, c: Character, troupe: Character
  * Unlog takes back a linked season with its own, and says whose). A linked one that cannot be unlogged
  * holds this one too.
  */
-export function canUnlogLinked(e: SeasonLogEntry, c: Character, troupe: Character[] = []): { ok: boolean; why?: string; stands?: string; with: string[] } {
+export function canUnlogLinked(e: SeasonLogEntry, c: Character, troupe: Character[] = [], covs: Pick<Covenant, 'id' | 'name'>[] = []): { ok: boolean; why?: string; stands?: string; with: string[] } {
   const own = canUnlog(e, c, troupe);
   const linked = linkedSeasons(e, c, troupe);
-  const names = linked.map((l) => l.who.name || 'another character');
+  const names = linked.map((l) => unlogName(l.who, covs));
   if (!own.ok) return { ...own, with: names };
-  for (const l of linked) {
+  for (const [i, l] of linked.entries()) {
     const can = canUnlog(l.entry, l.who, troupe);
-    if (!can.ok) return { ok: false, why: `It was logged with ${l.who.name || 'another character'}’s season, which cannot be unlogged yet: ${can.why}`, with: names };
+    if (!can.ok) return { ok: false, why: `It was logged with ${names[i]}’s season, which cannot be unlogged yet: ${can.why}`, with: names };
   }
   const stands = [own.stands, ...linked.map((l) => canUnlog(l.entry, l.who, troupe).stands)].filter(Boolean).join(' ');
   return { ok: true, with: names, ...(stands ? { stands } : {}) };
@@ -321,7 +341,7 @@ export function canUnlogLinked(e: SeasonLogEntry, c: Character, troupe: Characte
 export function unlogLinked(c: Character, entryUid: string, covs: Covenant[], troupe: Character[], o: { now?: { year: number; season: Season } } = {}): Unlogged & { characters: Character[]; with: string[] } {
   const e = c.seasonLog.find((x) => x.uid === entryUid);
   if (!e) return { ok: false, why: 'That season is not on the log.', covenants: [], characters: [], with: [] };
-  const can = canUnlogLinked(e, c, troupe);
+  const can = canUnlogLinked(e, c, troupe, covs);
   if (!can.ok) return { ok: false, why: can.why, covenants: [], characters: [], with: can.with };
   const linked = linkedSeasons(e, c, troupe);
   const r = unlogSeason(c, entryUid, covs, { ...o, troupe });

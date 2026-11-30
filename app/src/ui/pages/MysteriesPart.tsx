@@ -16,6 +16,7 @@ import type { DerivedCharacter } from '../../engine/character/derive';
 import type { Character } from '../../engine/types';
 import { Card, Field, Stepper, signed } from '../kit';
 import type { CharEditor } from '../character/useChar';
+import { characterBotchDice } from '../../engine/botchDice';
 
 export { hasTableMystery };
 
@@ -67,7 +68,7 @@ function CelestialCard({ d }: { d: DerivedCharacter }) {
   const [careful, setCareful] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const hour = () => {
-    const r = stressDie(want);
+    const r = stressDie(characterBotchDice(d.char, want));
     const t = base + r.value;
     const ok = !r.botches && t >= 3 * want;
     setLines([
@@ -76,7 +77,7 @@ function CelestialCard({ d }: { d: DerivedCharacter }) {
   };
   const ease = astroDurationEase(n, knows);
   const duration = () => {
-    const r = careful ? simpleDie() : stressDie(1);
+    const r = careful ? simpleDie() : stressDie(characterBotchDice(d.char, 1));
     const t = base + r.value;
     const botched = r.kind === 'stress' && r.botches > 0;
     const label = ASTRO_UNITS.find((u) => u.id === unit)!.label;
@@ -138,7 +139,7 @@ function DivinationCard({ c, d, aura }: { c: Character; d: DerivedCharacter; aur
   const bonus = kind === 'casual' ? omen : ceremonial + sympathy + device;
   const base = ch + score + a + bonus;
   const roll = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     const t = base + r.value;
     const ok = !r.botches && t >= ease;
     const minutes = Math.ceil(ease / 5) * 15;
@@ -213,12 +214,12 @@ function DreamCard({ d, aura }: { d: DerivedCharacter; aura: number }) {
   const score = divinationScore(d, true);
   const [lines, setLines] = useState<string[]>([]);
   const symbolic = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     const t = d.characteristics.Int.value + score + r.value;
     setLines([`Symbolic interpretation: stress die ${describeStress(r)} + Intelligence + Divination ${d.characteristics.Int.value + score} = ${t}. ${r.botches ? 'BOTCH: a reading that misleads.' : dreamReading(t)} Talk it through with the storyguide as a symbolic tale.`]);
   };
   const calling = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     const base = d.characteristics.Pre.value + score + aura;
     const t = base + r.value;
     setLines([`Dream Calling: stress die ${describeStress(r)} + Presence + Divination + aura ${base} = ${t} against 6. ${r.botches ? 'BOTCH.' : t >= 6 ? 'The sleeper will dream of the subject (Penetration as normal, if it is needed).' : 'The dream goes its own way.'}`]);
@@ -395,7 +396,7 @@ function SynthemataCard({ d, aura }: { d: DerivedCharacter; aura: number }) {
   const lv = ls.find((x) => x.id === lore)!;
   const base = d.characteristics.Per.value + lv.score + aura;
   const roll = () => {
-    const r = stressDie(1);
+    const r = stressDie(characterBotchDice(d.char, 1));
     const t = base + r.value;
     setLines([`Intuit Synthemata: stress die ${describeStress(r)} + Perception + ${lv.name} + aura ${base} = ${t} against ${ease}. ${r.botches ? 'BOTCH.' : t >= ease ? 'The spirit’s synthemata are known.' : 'Not this time.'}`]);
   };

@@ -148,10 +148,9 @@ export function fixesFor(issue: Issue, d: DerivedCharacter, data: GameData, rule
     case 'size':
       return def && cv ? [{ kind: 'apply', label: `Take it as ${def.sizes[0]}`, auto: true, apply: (x) => void (x.virtues.find((v) => v.uid === cv.uid)!.size = def.sizes[0]) }] : [];
     case 'dup': {
-      const [defId, param] = (issue.other ?? '').split('|');
-      const dups = c.virtues.filter((v) => v.defId === defId && (v.param ?? '') === (param ?? ''));
-      const last = dups[dups.length - 1];
-      return last ? [remove(last.uid, `the extra ${name(defId)}`)] : [];
+      // the copy the rules check names (vfRepeats.ts)
+      const extra = c.virtues.find((v) => v.uid === issue.vf);
+      return extra ? [remove(extra.uid, `the extra ${name(extra.defId)}`)] : [];
     }
     case 'great': case 'poorchar': {
       const ch = issue.other as Characteristic;

@@ -232,7 +232,7 @@ const EXPLICIT: Record<string, Mechanics> = {
   'hermetic-inclination-in-form': { param: { kind: 'form', label: 'Form', options: ['He', 'Im', 'Me', 'Te'] }, restrictionText: 'A Maestro, and only a maestro, may take this Virtue once, for a single Form.' },
   'mythic-characteristic': { param: { kind: 'characteristic', label: 'Characteristic' } },
   'tragic-characteristic-flaw': { param: { kind: 'characteristic', label: 'Characteristic' } },
-  'vulnerable-to-form-flaw': { param: { kind: 'form', label: 'Form' }, repeatable: true },
+  'vulnerable-to-form-flaw': { param: { kind: 'form', label: 'Form' } },
   'realm-spirit-companion-flaw': { param: { kind: 'realm', label: 'Realm', options: ['Magic', 'Faerie', 'Divine', 'Infernal'] } },
   'magic-being-companion-flaw': { param: { kind: 'text', label: 'Magic being' } },
   'foe-art': { param: { kind: 'text', label: 'Foe' } },

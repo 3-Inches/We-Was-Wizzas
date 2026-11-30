@@ -16,7 +16,7 @@ import { agentReports } from './agency';
 import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import { payAllowance } from './economy';
 import { expireEffects, nextSeason, seasonIndex } from './effects';
-import { applySeason, computeStudy, newSeasonEntry, visForStudy } from './longterm';
+import { applySeason, computeStudy, newSeasonEntry, visForStudy, visStudyBotchDice } from './longterm';
 import { begunUndo, labUndo } from './unlog';
 import { hopedHoroscope, planProject, visShort, workProject } from './projects';
 import { auraOf } from './aura';
@@ -280,7 +280,7 @@ function runActivityIn(c: Character, d: DerivedCharacter, ctx: CharacterContext,
       const from = fromCov ? cov!.visStocks : purseOf(c).vis;
       const paid = takeVis(from, [art], pawns);
       if (!paid.ok) return [`No ${pawns} pawn${pawns > 1 ? 's' : ''} of ${ART_NAMES[art]} vis in ${fromCov ? 'the covenant’s stores' : 'the purse'} to study.`];
-      const r = stressDie(pawns, rng);
+      const r = stressDie(visStudyBotchDice(c, pawns), rng);
       const aura = ctx.aura.realm === 'Magic' ? ctx.aura.strength : 0;
       const spent = { vis: { from: fromCov ? ('covenant' as const) : ('purse' as const), covenantId: fromCov ? cov!.id : undefined, taken: paid.taken } };
       if (r.botches) {
@@ -321,8 +321,12 @@ function runActivityIn(c: Character, d: DerivedCharacter, ctx: CharacterContext,
       const labTeaching = lab ? Math.min(3, deriveLab(lab, data).specializations.Teaching ?? 0) : 0;
       const r = computeStudy(d, { kind: 'teacher', com: specChar(sp, 'Com'), teaching: sp.teaching ?? 0, teacherScore: theirs.score, students: drill ? 3 : 1, goodTeacher: !!sp.goodTeacher, isArt: false, subject: t.label, labTeaching }, { abilityUid: t.abilityUid });
       if (!r.xp && r.capped) return instead(`${sp.name || 'The teacher'} knows no more ${t.label} than ${c.name || 'the student'} does.`, keep);
-      log('taught', `Taught by ${sp.name || 'a teacher'}: ${t.label} (+${r.xp} xp)`, r.xp ? { [s.target!]: r.xp } : {}, 0, sameLesson ? undefined : { specialist: { covenantId: cov!.id, uid: sp.uid, taught: sp.taught && { ...sp.taught } } });
-      if (!sameLesson) sp.taught = { year, seasons: (sp.taught?.year === year ? sp.taught.seasons : 0) + 1, season };
+      // each student of a drill is kept in it, so that Unlog of one leaves the drill standing for the rest (a drill
+      // logged before Batch I kept none, and its later students take nothing back, as then)
+      const joins = sameLesson && !!sp.taught?.students;
+      log('taught', `Taught by ${sp.name || 'a teacher'}: ${t.label} (+${r.xp} xp)`, r.xp ? { [s.target!]: r.xp } : {}, 0, sameLesson && !joins ? undefined : { specialist: { covenantId: cov!.id, uid: sp.uid, taught: sp.taught && structuredClone(sp.taught) } });
+      if (!sameLesson) sp.taught = { year, seasons: (sp.taught?.year === year ? sp.taught.seasons : 0) + 1, season, ...(drill ? { students: [c.id] } : {}) };
+      else if (joins) sp.taught = { ...sp.taught!, students: [...sp.taught!.students!, c.id] };
       return [`Taught ${t.label} by ${sp.name || 'a teacher'}: Quality ${r.sourceQuality}, +${r.xp} xp${r.capped ? ' (as far as the teacher knows)' : ''}.${mightNote(d, r.xp)}`];
     }
     case 'worship': {

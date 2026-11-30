@@ -12,6 +12,7 @@ import type { Character, Season } from './types';
 import { uid } from '../util/id';
 import { warpingScoreFromPoints } from './xp';
 import { bestFirst, firstDoable } from './firstChoice';
+import { characterBotchDice } from './botchDice';
 
 const score = (d: DerivedCharacter, id: string) => d.abilities.filter((a) => a.abilityId === id).reduce((m, a) => Math.max(m, a.total), 0);
 const has = (c: Pick<Character, 'virtues'>, id: string) => c.virtues.some((v) => v.defId === id);
@@ -47,9 +48,11 @@ export interface WitchTotal {
  * a pawn of vis used: those added to the score, and those the effect itself costs (the healing's Corpus vis,
  * which she "must spend", HMRE line 1826). The chapter is silent on vis and botches (HMRE line 1741); the
  * owner decided on 29 November 2026 (`app/docs/owner.md`) to take the core rule, "+1 botch die per pawn of
- * vis used" (DE line 9313), which "includes the pawns used to make a Ritual spell possible".
+ * vis used" (DE line 9313), which "includes the pawns used to make a Ritual spell possible". And a negative
+ * Sympathy Trait's (characterBotchDice).
  */
-export const witchBotchDice = (t: { auraBotch: number; vis?: number }, effectVis = 0) => 1 + t.auraBotch + Math.max(0, t.vis ?? 0) + Math.max(0, effectVis);
+export const witchBotchDice = (c: Pick<Character, 'sympathy'>, t: { auraBotch: number; vis?: number }, effectVis = 0) =>
+  characterBotchDice(c, 1 + t.auraBotch + Math.max(0, t.vis ?? 0) + Math.max(0, effectVis));
 
 /** Casting Score: Characteristic + Ability + aura, −1 for a Flawed Opening's power, + vis (Gifted only, a pawn each), + 5 a Fatigue level with Life-Linked Magic. */
 export function witchCastingScore(c: Character, d: DerivedCharacter, power: string, aura: AuraState | undefined, o: { vis?: number; fatigue?: number } = {}): WitchTotal {

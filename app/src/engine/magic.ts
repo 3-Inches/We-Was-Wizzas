@@ -282,27 +282,6 @@ export function magicBotchDice(extra: number, golden = 0, mastery = 0): number {
   return Math.max(0, corded - mastery);
 }
 
-/**
- * The botch dice of a spell cast from the sheet: the casting's own extra dice (aura, Virtues), and a die for
- * each pawn of vis, twice that for Infernal vis ("adds twice as many botch dice as usual to spellcasting",
- * DE line 17827), through magicBotchDice; then one fewer for each Mythic Stamina specialty that applies ("you
- * reduce the number of dice by one", HoH: True Lineages, Mythic (Characteristic)); and with Unpredictable
- * Magic "you must always roll at least one botch die" (DE, Unpredictable Magic). `infernalVis` says all the
- * vis is Infernal; `infernalPawns`, how many of its pawns are, where the vis taken is known (infernalPawns, vis.ts).
- */
-export function castingBotchDice(o: { extra: number; visPawns?: number; infernalVis?: boolean; infernalPawns?: number; golden?: number; mastery?: number; mythic?: number; unpredictable?: boolean }): number {
-  const pawns = Math.max(0, o.visPawns ?? 0);
-  const vis = pawns + (o.infernalVis ? pawns : Math.min(pawns, Math.max(0, o.infernalPawns ?? 0)));
-  return Math.max(o.unpredictable ? 1 : 0, magicBotchDice(o.extra + vis, o.golden ?? 0, o.mastery ?? 0) - (o.mythic ?? 0));
-}
-
-/**
- * The botch dice of a roll on the Dice page: those asked for, one fewer for a Mythic Characteristic that
- * applies (never below none), and a negative Sympathy Trait's size ("additional botch dice", RoP: Faerie,
- * Sympathy Traits; sympathyBotchDice).
- */
-export const rollBotchDice = (asked: number, mythic: number, sympathy: number) => Math.max(0, asked - mythic) + Math.max(0, sympathy);
-
 /** Spontaneous Casting Total from a Casting Score: ÷5 calm, (score + stress die) ÷ 2 exerted (or Diedne Magic's calm option). */
 export function spontaneousTotal(score: number, fatiguing: boolean, die = 0): number {
   return fatiguing ? (score + die) / 2 : score / 5;

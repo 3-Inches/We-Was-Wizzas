@@ -23,6 +23,7 @@ import { RHINE_RANKS } from './tribunal';
 import type { Character, Covenant, Saga, Season, TribunalNews, TribunalVote } from './types';
 import { addVis, purseOf, takeVis, visText } from './vis';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 type Line = { who: string; text: string; tribunal: string };
 interface State {
@@ -239,15 +240,16 @@ export function certamenDuel(a: Character, da: DerivedCharacter, b: Character, d
   };
   const s = [side(da), side(db)];
   const who = [a, b];
-  const roll = () => stressDie(1, rng).value;
+  // a negative Sympathy Trait's dice are each magus's own (botchDice.ts)
+  const roll = (i: number) => stressDie(characterBotchDice(who[i], 1), rng).value;
   const lost: [number, number] = [0, 0];
   const done = (i: number, how: CertamenResult['how'], rounds: number): CertamenResult => ({ winner: who[i], loser: who[1 - i], technique, form, rounds, how, lost });
-  const order = s[0].init + roll() >= s[1].init + roll() ? [0, 1] : [1, 0];
+  const order = s[0].init + roll(0) >= s[1].init + roll(1) ? [0, 1] : [1, 0];
   for (let round = 1; round <= 30; round++) {
     for (const i of order) {
       const j = 1 - i;
-      const attack = s[i].attack + FATIGUE_PENALTY[Math.min(4, lost[i])] + roll();
-      const defense = s[j].defense + FATIGUE_PENALTY[Math.min(4, lost[j])] + roll();
+      const attack = s[i].attack + FATIGUE_PENALTY[Math.min(4, lost[i])] + roll(i);
+      const defense = s[j].defense + FATIGUE_PENALTY[Math.min(4, lost[j])] + roll(j);
       if (attack > defense) lost[j] += certamenFatigue(s[i].weakening + attack - defense, s[j].resistance);
       if (lost[j] >= 5) return done(i, 'unconscious', round);
       if (lost[j] >= 3 && lost[j] - lost[i] >= 2 && rng() < 0.5) return done(i, 'surrender', round);

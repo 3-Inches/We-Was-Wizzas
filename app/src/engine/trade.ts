@@ -57,8 +57,8 @@ export const AREA_LORE_EASE: { ease: number; what: string }[] = [
 ];
 
 /** A chase, a boarding or a ram at sea: each captain rolls stress die + Intelligence + Profession + up to 3 for an experienced crew (ch.5, Ship Combat). */
-export function captainsRoll(a: number, b: number, rng: Rng = defaultRng): { winner: 'first' | 'second' | 'tie'; text: string } {
-  const ra = stressDie(1, rng);
+export function captainsRoll(a: number, b: number, rng: Rng = defaultRng, botchDice = 1): { winner: 'first' | 'second' | 'tie'; text: string } {
+  const ra = stressDie(botchDice, rng);
   const rb = stressDie(1, rng);
   const ta = ra.botches ? -Infinity : ra.value + a;
   const tb = rb.botches ? -Infinity : rb.value + b;
@@ -136,8 +136,8 @@ export function investmentLp(id: string, worth: number, wealth: Wealth, scores: 
 }
 
 /** Running a blockade: Dexterity + Profession + stress die against 15. */
-export function blockadeRoll(dex: number, profession: number, rng: Rng = defaultRng): { ok: boolean; text: string } {
-  const r = stressDie(1, rng);
+export function blockadeRoll(dex: number, profession: number, rng: Rng = defaultRng, botchDice = 1): { ok: boolean; text: string } {
+  const r = stressDie(botchDice, rng);
   const t = r.botches ? 0 : r.value + dex + profession;
   const ok = !r.botches && t >= 15;
   return { ok, text: `Dexterity + Profession ${dex + profession} + ${describeStress(r)} = ${r.botches ? 'botch' : t} vs 15: ${ok ? 'through the blockade' : 'identified: battle with the blockading ships'}.` };
@@ -181,8 +181,8 @@ export const SABOTAGE: { label: string; bonus: number; example: string }[] = [
 ];
 
 /** Sabotage (ch.7): the agent's Dexterity + Stealth + stress die beats the best sentry's Perception + Awareness + stress die + 1 a further sentry + the table's bonus. Unplayed, the hirer's Communication + Intrigue stands in for the agent. */
-export function sabotageRoll(agent: number, sentry: number, sentries: number, bonus: number, rng: Rng = defaultRng): { ok: boolean; text: string } {
-  const a = stressDie(1, rng);
+export function sabotageRoll(agent: number, sentry: number, sentries: number, bonus: number, rng: Rng = defaultRng, botchDice = 1): { ok: boolean; text: string } {
+  const a = stressDie(botchDice, rng);
   const s = stressDie(1, rng);
   const ta = a.botches ? -Infinity : a.value + agent;
   const ts = (s.botches ? 0 : s.value) + sentry + Math.max(0, sentries - 1) + bonus;
@@ -191,8 +191,8 @@ export function sabotageRoll(agent: number, sentry: number, sentries: number, bo
 }
 
 /** The Communication + Intrigue + stress die a hirer rolls in place of the criminals’ own, for crimes not played out. */
-export function proxyRoll(com: number, intrigue: number, rng: Rng = defaultRng): { total: number; text: string } {
-  const r = stressDie(1, rng);
+export function proxyRoll(com: number, intrigue: number, rng: Rng = defaultRng, botchDice = 1): { total: number; text: string } {
+  const r = stressDie(botchDice, rng);
   const total = r.botches ? 0 : r.value + com + intrigue;
   return { total, text: `Communication + Intrigue ${com + intrigue} + ${describeStress(r)} = ${r.botches ? 'botch: the hirelings bungle it, or betray the hirer' : total}.` };
 }
@@ -207,8 +207,8 @@ export const INDIRECT_INTRIGUE: { ease: number; what: string[] }[] = [
   { ease: 18, what: ['The crimes of the target’s ancestors.', 'What would rouse a defeated enemy.', 'A Story Flaw known only to the loyal.', 'What would turn a friend to conspiracy.', 'A forged Dark Secret (tied to the forger only at 21+).'] },
 ];
 
-export function indirectRoll(int: number, intrigue: number, ease: number, rng: Rng = defaultRng): { ok: boolean; text: string } {
-  const r = stressDie(1, rng);
+export function indirectRoll(int: number, intrigue: number, ease: number, rng: Rng = defaultRng, botchDice = 1): { ok: boolean; text: string } {
+  const r = stressDie(botchDice, rng);
   const t = r.botches ? 0 : r.value + int + intrigue;
   const ok = !r.botches && t >= ease;
   const time = ease > 6 ? ` It takes ${3 * ease} days and at least ${Math.ceil(ease / 3)} £.` : '';

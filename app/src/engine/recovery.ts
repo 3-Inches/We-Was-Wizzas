@@ -12,6 +12,7 @@ import { recoveryRoll as diseaseRoll } from './disease';
 import type { AuraState } from './magic';
 import { specAbilities, specChar } from './covenantRules';
 import type { Character, Covenant, Illness } from './types';
+import { characterBotchDice } from './botchDice';
 
 export const HOUR = 60;
 export const DAY = 24 * HOUR;
@@ -122,7 +123,7 @@ export function rollWound(c: Character, d: DerivedCharacter, level: WoundLevel, 
   const bonuses = stable[level] ?? [];
   const bonus = bonuses[index] ?? 0;
   const parts = [...careParts(d, care), ...(bonus ? [{ label: 'stable', value: bonus }] : [])];
-  const die = stressDie(1, rng);
+  const die = stressDie(characterBotchDice(c, 1), rng);
   const total = die.botches ? 0 : parts.reduce((t, p) => t + p.value, 0) + die.value;
   const head = `${level[0].toUpperCase()}${level.slice(1)} Wound: ${partsText(parts)} + ${describeStress(die)} = ${die.botches ? 'botch, 0' : total} against ${rec.stable}/${rec.improve}`;
   // take this wound off its level, with its bonus
@@ -157,7 +158,7 @@ export function rollIncapacitated(c: Character, d: DerivedCharacter, care: Care,
   const r = c.recovery ?? (c.recovery = {});
   const worse = r.incapacitated ?? 0;
   const parts = [...careParts(d, care), ...(worse ? [{ label: 'worsening', value: worse }] : [])];
-  const die = stressDie(1, rng);
+  const die = stressDie(characterBotchDice(c, 1), rng);
   const total = die.botches ? 0 : parts.reduce((t, p) => t + p.value, 0) + die.value;
   const head = `Incapacitated: ${partsText(parts)} + ${describeStress(die)} = ${die.botches ? 'botch, 0' : total}`;
   if (total <= 0) {

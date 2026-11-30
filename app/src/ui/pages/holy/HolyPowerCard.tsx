@@ -13,6 +13,7 @@ import { Card, Field, HowItWorks, Stepper, Total } from '../../kit';
 import { AfterRoll } from '../../AfterRoll';
 import type { CharEditor } from '../../character/useChar';
 import { type Fellow, useLines, Lines, spendPoint, CeremonyPicker } from './shared';
+import { characterBotchDice } from '../../../engine/botchDice';
 
 export function HolyPowerCard({ ed, aura, fellows, onWarping }: { ed: CharEditor; aura: AuraState; fellows: Fellow[]; onWarping: (n: number) => void }) {
   const { c, d, update, saga } = ed;
@@ -84,7 +85,7 @@ export function HolyPowerCard({ ed, aura, fellows, onWarping }: { ed: CharEditor
     } else if (m.as === 'meditation' && m.id !== 'gematria' && m.id !== 'dream-interpretation') {
       let lost = 0;
       for (let i = 0; i < 6; i++) {
-        const r = stressDie(1);
+        const r = stressDie(characterBotchDice(d.char, 1));
         if (r.botches) {
           update((x) => void (x.fatigueLost = Math.min(5, x.fatigueLost + lost)));
           return show([...out, `${m.name}: a Stamina roll botched (${describeStress(r)}): the ritual is disrupted after ${(i + 1) * 10} minutes${lost ? `, ${lost} Fatigue level${lost > 1 ? 's' : ''} lost` : ''}.`]);
@@ -109,7 +110,7 @@ export function HolyPowerCard({ ed, aura, fellows, onWarping }: { ed: CharEditor
     let faces: number[] | undefined;
     let botches = 0;
     if (stress) {
-      const r = stressDie(botchDiceOf(total));
+      const r = stressDie(characterBotchDice(c, botchDiceOf(total)));
       die = r.value;
       botches = r.botches;
       faces = r.botches ? r.botchFaces : undefined;

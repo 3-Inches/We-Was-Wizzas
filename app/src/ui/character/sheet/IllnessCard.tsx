@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { auraRecovery } from '../../../engine/aura';
 import { immuneToDisease } from '../../../engine/covenantBoons';
 import { DISEASES, STAGES, STAGE_PENALTY, TOWN_DISEASES, avoidanceRoll, currentSeverity, illnessFrom, prognosisTotal, recoveryRoll, townExposure } from '../../../engine/disease';
+import { characterBotchDice } from '../../../engine/botchDice';
 import { livingConditions } from '../../../engine/yearEnd';
 import type { Illness } from '../../../engine/types';
 import { uid } from '../../../util/id';
@@ -173,7 +174,7 @@ export function IllnessCard({ ed }: { ed: CharEditor }) {
             className="small"
             onClick={() => {
               if (resisted && TOWN_DISEASES.find((t) => t.id === town)?.resisted) return note('Magic Resistance turns the demon aside.');
-              const r = townExposure(d.characteristics.Sta.value, town, level);
+              const r = townExposure(d.characteristics.Sta.value, town, level, undefined, characterBotchDice(d.char, 1));
               if (r.wound) update((x) => void (x.wounds[r.wound!] += 1));
               note(r.text + (r.wound ? ' The wound is marked on Combat & Health.' : ''));
             }}

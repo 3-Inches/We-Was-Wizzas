@@ -14,6 +14,7 @@ import { warpingScoreFromPoints } from '../../engine/xp';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper } from '../kit';
 import type { CharEditor } from '../character/useChar';
+import { characterBotchDice } from '../../engine/botchDice';
 
 function Lines({ lines }: { lines: string[] }) {
   if (!lines.length) return null;
@@ -207,7 +208,7 @@ function MysticCard({ ed }: { ed: CharEditor }) {
   const targetPts = sp ? pathTarget(sp.total, pious) : 0;
   const integrate = () => {
     const ws = warpingScoreFromPoints(c.warpingPoints);
-    const mine = stressDie(1);
+    const mine = stressDie(characterBotchDice(c, 1));
     const theirs = stressDie(0, undefined, true);
     const total = monisticIntegration(d) + mine.value;
     const ok = !mine.botches && total >= ws + theirs.value;

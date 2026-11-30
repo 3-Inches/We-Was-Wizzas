@@ -15,6 +15,7 @@ import armorJson from './generated/armor.json';
 import vfRefsJson from './generated/vfRefs.json';
 import { MECHANICS, type Mechanics } from './mechanics';
 import { CROSS_REF_MECHANICS } from './crossRefs';
+import { REPEATS } from './repeats';
 import { LAB_ONLY_VF, NOT_REAL_VF, RESTRICTIONS } from './restrictions';
 import { buildVfTags, vfHouses } from './vfTags';
 import { mysteryVirtueDefs } from './mysteries';
@@ -328,6 +329,8 @@ export function buildGameData(opts: DataOptions = {}): GameData {
       ...v,
       ...(VF_TEXT_FIXES[v.id] ? { text: VF_TEXT_FIXES[v.id], textIsSummary: true as const } : {}),
       ...mech,
+      // taken more than once only where the book says so (data/repeats.ts)
+      repeatable: mech.repeatable ?? (v.id in REPEATS || !!v.repeatable),
       effects,
       refs: v.refs ?? VF_REFS.refs[v.id],
       creatureOnly,

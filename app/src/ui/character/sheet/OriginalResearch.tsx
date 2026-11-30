@@ -41,7 +41,7 @@ export function OriginalResearch({ ed, magicTheory }: { ed: CharEditor; magicThe
 
   const taken = saga ? seasonTaken(c, saga.currentYear, saga.currentSeason) : [];
   const stabilize = () => {
-    const res = rollStabilization({ risk: Math.min(risk, maxRisk), adjust, magnitude, auraStrength: ctx.aura.strength, originalResearch: true, safety: ctx.lab?.characteristics.Safety ?? 0 });
+    const res = rollStabilization({ risk: Math.min(risk, maxRisk), adjust, magnitude, auraStrength: ctx.aura.strength, originalResearch: true, safety: ctx.lab?.characteristics.Safety ?? 0, by: c });
     const lines = [...res.lines];
     let follows: string | undefined;
     update((x) => {

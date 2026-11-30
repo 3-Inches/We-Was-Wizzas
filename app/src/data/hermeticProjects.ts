@@ -10,12 +10,12 @@ const lab = (id: string, name: string, kind: 'virtue' | 'flaw', size: LabVFDef['
   id, name, kind, size, group, repeatable: false, text, modText, mods: { characteristics, specializations, choicePoints: null, choice: null }, source: src(line, id),
 });
 
+// The Volcanic Spirit Forge and the Hell Portal are not here: the extraction filed them with the character
+// Virtues, and they come to the lab list from there with the book's own words (LAB_ONLY_VF, data/index.ts).
 export const HP_LAB_VF: LabVFDef[] = [
   lab('dormant-volcano', 'Dormant Volcano', 'virtue', 'Free', 'Structure', 1185, 'The laboratory is in a dormant volcano’s crater.', '+1 Aesthetics; +1 Ig.', { Aesthetics: 1 }, { Ig: 1 }),
   lab('active-volcano', 'Active Volcano', 'flaw', 'Major', 'Structure', 1189, 'The laboratory is in an active volcano’s crater (the lab and the magus somehow protected from its catastrophic hazards).', '+2 Upkeep, −2 Safety, −1 Health; +1 Experimentation, +3 Ig.', { Upkeep: 2, Safety: -2, Health: -1 }, { Experimentation: 1, Ig: 3 }),
   lab('mineral-bath', 'Mineral Bath', 'virtue', 'Minor', 'Outfittings', 1193, 'A mineral bath heated by a volcanic source; the magus takes frequent baths while contemplating the work.', '+2 Health, −1 Safety; +1 Aq, +1 Longevity Rituals.', { Health: 2, Safety: -1 }, { Aq: 1, 'Longevity Rituals': 1 }),
-  lab('volcanic-spirit-forge', 'Volcanic Spirit Forge', 'virtue', 'Minor', 'Supernatural', 1197, 'A forge heated by a volcanic spirit.', '−1 Upkeep, −1 Safety; +1 Experimentation, +1 Re, +1 Ig.', { Upkeep: -1, Safety: -1 }, { Experimentation: 1, Re: 1, Ig: 1 }),
-  lab('hell-portal', 'Hell Portal', 'flaw', 'Major', 'Supernatural', 1201, 'The laboratory holds a fiery portal to Hell.', '−2 Safety, +2 Warping; +1 Re, +3 Vi.', { Safety: -2, Warping: 2 }, { Re: 1, Vi: 3 }),
 ];
 
 const feature = (id: string, name: string, line: number, text: string, specializations: string[]): LabFeatureDef => ({ id, name, text, specializations, source: src(line, id) });

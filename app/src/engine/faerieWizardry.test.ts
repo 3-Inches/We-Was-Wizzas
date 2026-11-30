@@ -5,8 +5,9 @@ import { addVirtue, newCharacter } from './character/factory';
 import { deriveCharacter } from './character/derive';
 import { DEFAULT_HOUSE_RULES, type Character } from './types';
 import {
-  bargainPenetration, bargainTotal, callingResolveEase, creativityCost, expectedTraits, faerieArts, faerieRank, riteLevel, riteMaxLevel, riteOptions, riteTotal, sympathyBotchDice, sympathyCanRise, sympathyOnRoll, sympathyCap, sympathyStep, sympathyXp,
+  bargainPenetration, bargainTotal, callingResolveEase, creativityCost, expectedTraits, faerieArts, faerieRank, riteLevel, riteMaxLevel, riteOptions, riteTotal, sympathyCanRise, sympathyOnRoll, sympathyCap, sympathyStep, sympathyXp,
 } from './faerieWizardry';
+import { sympathyBotchDice } from './botchDice';
 
 const data = buildGameData();
 const d = (c: Character) => deriveCharacter(c, data, DEFAULT_HOUSE_RULES);

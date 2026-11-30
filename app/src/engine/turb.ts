@@ -74,8 +74,8 @@ export const GROUP_TRAINING: { label: string; ease: number }[] = [
   { label: 'One week', ease: 18 },
 ];
 
-export function rollGroupTraining(com: number, leadership: number, ease: number, rng: Rng = defaultRng): { ok: boolean; text: string } {
-  const r = stressDie(1, rng);
+export function rollGroupTraining(com: number, leadership: number, ease: number, rng: Rng = defaultRng, botchDice = 1): { ok: boolean; text: string } {
+  const r = stressDie(botchDice, rng);
   if (r.botches) return { ok: false, text: `Communication + Leadership ${com + leadership} + ${describeStress(r)}: botch — the season's training is wasted.` };
   const total = r.value + com + leadership;
   const ok = total >= ease;

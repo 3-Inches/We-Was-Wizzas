@@ -16,6 +16,7 @@ import type { ProjectPlan } from './projects';
 import type { Character, Covenant, LabProject, LabVirtueEntry, Laboratory, Season } from './types';
 import { purseOf } from './vis';
 import { uid } from '../util/id';
+import { characterBotchDice } from './botchDice';
 
 const POINTS = { Major: 3, Minor: 1, Free: 0 } as const;
 const pointsOf = (def: LabVFDef) => POINTS[def.size as keyof typeof POINTS] ?? 0;
@@ -133,7 +134,7 @@ export function workLabImprovement(p: LabProject, c: Character, d: DerivedCharac
     } else lines.push(`${lab.name} is set in order; its Refinement stays ${lab.refinement}.`);
     // an Intelligence + Magic Theory stress roll, the lab's Safety off its botch dice (Covenants)
     const int = d.characteristics.Int.value;
-    const r = stressDie(Math.max(0, 1 - before.characteristics.Safety), rng);
+    const r = stressDie(characterBotchDice(c, Math.max(0, 1 - before.characteristics.Safety)), rng);
     const total = int + mt + r.value;
     const roll = `Intelligence + Magic Theory + stress die (${r.faces.join(', ')}${r.botches ? `; ${r.botches} botch${r.botches > 1 ? 'es' : ''}` : ''}) = ${total}`;
     if (r.botches) {

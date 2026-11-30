@@ -2,6 +2,8 @@
 // and the Extraordinary Results Chart with its sub-tables, rolled.
 
 import { defaultRng, describeStress, simpleDie, stressDie, type Rng } from './dice';
+import { characterBotchDice } from './botchDice';
+import type { Character } from './types';
 
 export interface ExperimentOptions {
   /** the risk modifier, 0 to 3 */
@@ -16,6 +18,8 @@ export interface ExperimentOptions {
   safety?: number;
   /** a familiar's golden cord: fewer botch dice, never down to none (DE, The Three Cords) */
   goldenCord?: number;
+  /** the experimenter, whose negative Sympathy Trait adds its dice to every botch roll (characterBotchDice, botchDice.ts) */
+  by: Pick<Character, 'sympathy'>;
 }
 
 export interface ExperimentResult {
@@ -43,10 +47,10 @@ export function researchRiskLimit(magicTheory: number): number {
   return Math.min(3, Math.max(0, Math.ceil(magicTheory / 5)));
 }
 
-/** Botch dice on the Extraordinary Results Chart: one, plus the risk modifier and the aura, less Safety and the golden cord. */
+/** Botch dice on the Extraordinary Results Chart: one, plus the risk modifier and the aura, less Safety and the golden cord; then a negative Sympathy Trait's. */
 export function experimentBotchDice(o: ExperimentOptions): number {
   const n = Math.max(0, 1 + Math.max(0, Math.min(3, o.risk)) + Math.max(0, o.auraStrength) - (o.safety ?? 0));
-  return n > 1 ? Math.max(1, n - (o.goldenCord ?? 0)) : n;
+  return characterBotchDice(o.by, n > 1 ? Math.max(1, n - (o.goldenCord ?? 0)) : n);
 }
 
 const DISASTER = [

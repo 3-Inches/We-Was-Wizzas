@@ -48,10 +48,10 @@ export function forestUnderstanding(score: number, foreign: boolean): string[] {
   return FOREST_LORE.filter((r) => r.home <= s).map((r) => r.text);
 }
 
-/** Communion with the genius locus: Intelligence + Forest Lore + stress die against 9 (12 in a foreign forest), one try a season. */
-export function communionRoll(int: number, forestLore: number, foreign: boolean, rng: Rng = defaultRng) {
+/** Communion with the genius locus: Intelligence + Forest Lore + stress die against 9 (12 in a foreign forest), one try a season; `botchDice` is the character's (characterBotchDice). */
+export function communionRoll(int: number, forestLore: number, foreign: boolean, rng: Rng = defaultRng, botchDice = 1) {
   const ease = foreign ? 12 : 9;
-  const r = stressDie(1, rng);
+  const r = stressDie(botchDice, rng);
   const total = int + forestLore + r.value;
   const ok = !r.botches && total >= ease;
   return { ok, total, ease, text: `Communion: Int ${int} + Forest Lore ${forestLore} + ${describeStress(r)} = ${total} vs ${ease}: ${ok ? 'the spirit answers; a pact can be made' : r.botches ? 'botch: the spirit is offended' : 'no communion this season'}.` };
