@@ -27,10 +27,13 @@ export interface KnightServiceOption {
  * at a basic standard of chivalric living, but many lords pay much more as largesse." (LoM line 3034)
  */
 export const KNIGHT_SERVICE: KnightServiceOption[] = [
+  // "The scutage in England is usually two pounds per knight in 1220. … Under the current king, the scutage
+  // is only levied with the permission of the nobles, and may be lower if only a small force is required.
+  // Similarly, if a lesser lord goes to war, he may demand a scutage from his vassals" (LoM line 943)
   {
-    id: 'scutage', label: 'Scutage', pounds: 3, most: 3,
-    text: 'A fine paid instead of the service: up to 3 £ a year. In England it is usually 2 £ a knight, and only when the king levies it.',
-    source: { book: 'LoM', line: 3034 },
+    id: 'scutage', label: 'Scutage', pounds: 2, most: 3,
+    text: 'A fine paid instead of the service, up to 3 £ a year. In England in 1220 it is usually 2 £ a knight, levied only with the nobles’ consent, or by a lesser lord who goes to war. Set it to 0 £ in a year it is not levied.',
+    source: { book: 'LoM', line: 943 },
   },
   {
     id: 'mercenary', label: 'A mercenary knight', pounds: 2,
@@ -39,7 +42,7 @@ export const KNIGHT_SERVICE: KnightServiceOption[] = [
   },
   {
     id: 'mesnie', label: 'A knight of the mesnie', pounds: 5,
-    text: 'A knight of the household sent to serve: about 5 £ a year to keep at a basic standard, and many lords pay much more.',
+    text: 'A knight of the household sent to serve: about 5 £ a year to keep at a basic standard, and many lords pay much more. Count it only for a knight who is not among the covenfolk, whose keep is in the year’s costs already.',
     source: { book: 'LoM', line: 3034 },
   },
 ];
@@ -47,7 +50,7 @@ export const KNIGHT_SERVICE: KnightServiceOption[] = [
 /** What the book says of a manor that the toolkit leaves to the troupe, with where to read it. */
 export const MANOR_POINTERS: { label: string; source: SourceRef }[] = [
   { label: 'Buying land: thirty to fifty times its income a year', source: { book: 'LoM', line: 3522 } },
-  { label: 'Renting a manor out, which the Code allows', source: { book: 'LoM', line: 3104 } },
+  { label: 'Renting land: paying for its use is not against the Code', source: { book: 'LoM', line: 3102 } },
   { label: 'Allods: land held of no lord, as the oldest covenants are', source: { book: 'LoM', line: 3530 } },
   { label: 'Improving a manor: assarting, conquest, marriage', source: { book: 'LoM', line: 3490 } },
   { label: 'Nothing Grows for the Wicked: good harvests instead of the yearly roll', source: { book: 'LoM', line: 3734 } },

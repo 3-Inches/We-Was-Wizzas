@@ -616,7 +616,7 @@ export function computeFinances(cov: Covenant, members: Character[], labs: Deriv
     { label: 'Weapons & Armor', pounds: round1(weapons) },
     { label: 'Writing Materials', pounds: writers },
     { label: 'Inflation', pounds: cov.finances.inflation },
-    { label: 'Other tithes & taxes', pounds: cov.finances.tithes },
+    { label: 'Other tithes & taxes', pounds: cov.finances.tithes }, ...(income.service ? [{ label: 'Knight service', pounds: income.service }] : []), // a manor's: "taxes to a feudal overlord" (Covenants line 3791)
     ...(income.debt ? [{ label: 'Debt interest (Indebted)', pounds: income.debt }] : []),
     ...(loanInterest(cov) ? [{ label: 'Interest on money owed', pounds: loanInterest(cov) }] : []),
     ...(yearlyTotal ? [{ label: 'Yearly events and guests', pounds: yearlyTotal }] : []),

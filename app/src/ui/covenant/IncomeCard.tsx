@@ -20,7 +20,6 @@ export function IncomeCard({ cov, update, dc, hasMiracles }: Omit<CovTabProps, '
         const i = l.source;
         const set = (fn: (x: IncomeSource) => void) => update((c) => { const y = c.income.find((z) => z.uid === i.uid); if (y) fn(y); });
         const type = INCOME_TYPES.find((t) => t.id === i.type);
-        const service = l.service?.pounds ?? 0;
         return (
           <div key={i.uid} className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <div className="row">
@@ -108,13 +107,12 @@ export function IncomeCard({ cov, update, dc, hasMiracles }: Omit<CovTabProps, '
                   ...(l.gross !== l.base ? [{ label: 'This year / Natural Disaster', value: Math.round((l.gross - l.base) * 10) / 10 }] : []),
                   ...(l.tithe ? [{ label: 'Tithe (a tenth)', value: -Math.round(l.tithe * 10) / 10 }] : []),
                   ...(l.miracle ? [{ label: 'Tithing Miracle', value: Math.round(l.miracle * 10) / 10 }] : []),
-                  ...(l.received + service !== Math.round((l.gross - l.tithe + l.miracle) * 10) / 10 ? [{ label: 'Rounded up', value: Math.round((l.received + service - (l.gross - l.tithe + l.miracle)) * 10) / 10 }] : []),
-                  ...(l.service ? [{ label: 'Knight service', value: -l.service.pounds }] : []),
+                  ...(l.received !== Math.round((l.gross - l.tithe + l.miracle) * 10) / 10 ? [{ label: 'Rounded up', value: Math.round((l.received - (l.gross - l.tithe + l.miracle)) * 10) / 10 }] : []),
                 ]}
                 notes={l.notes}
               />
             </div>
-            {(i.manor || i.type === 'Agriculture') && <ManorRow source={i} set={set} />}
+            {(i.manor || i.type === 'Agriculture') && <ManorRow source={i} level={l.level} set={set} />}
             {l.notes.length > 0 && <div className="small muted">{l.notes.join('; ')}</div>}
           </div>
         );
@@ -154,14 +152,26 @@ export function IncomeCard({ cov, update, dc, hasMiracles }: Omit<CovTabProps, '
 }
 
 /** Whether an Agriculture source is a manor, and the knight service it owes (Lords of Men ch.6). */
-function ManorRow({ source: i, set }: { source: IncomeSource; set: (fn: (x: IncomeSource) => void) => void }) {
+function ManorRow({ source: i, level, set }: { source: IncomeSource; level: IncomeSource['level']; set: (fn: (x: IncomeSource) => void) => void }) {
   const m = i.manor;
   const opt = m ? knightServiceOption(m.way) : undefined;
   return (
     <div className="small">
       <div className="row small">
         <label className="inline" title="A manor: land, its village and the service owed for it (Lords of Men ch.6)">
-          <input type="checkbox" checked={!!m} onChange={(e) => set((x) => void (e.target.checked ? (x.manor = newManor()) : delete x.manor))} /> a manor
+          <input
+            type="checkbox"
+            checked={!!m}
+            onChange={(e) =>
+              set((x) => {
+                if (!e.target.checked) return void delete x.manor;
+                x.manor = newManor();
+                // one manor is a Lesser source (LoM line 3030); a source the Boons set, or the troupe's own figure, keeps its level
+                if (x.inPlay && !x.customPounds) x.level = 'Lesser';
+              })
+            }
+          />{' '}
+          a manor
         </label>
         {m && (
           <Field label="Knights owed" hint="a year; 0 if none">
@@ -179,7 +189,7 @@ function ManorRow({ source: i, set }: { source: IncomeSource; set: (fn: (x: Inco
                 ))}
               </select>
             </Field>
-            <Field label="£ a knight" hint={opt.most !== undefined ? `up to ${opt.most}` : `the book: ${opt.id === 'mesnie' ? 'about ' : ''}${opt.pounds}`}>
+            <Field label="£ a knight" hint={opt.most !== undefined ? `up to ${opt.most}; 0 if not levied` : `the book: ${opt.id === 'mesnie' ? 'about ' : ''}${opt.pounds}`}>
               <Stepper value={poundsPerKnight(m)} min={0} max={opt.most ?? 100} width={40} onChange={(v) => set((x) => void (x.manor!.pounds = v))} />
             </Field>
           </>
@@ -200,7 +210,9 @@ function ManorRow({ source: i, set }: { source: IncomeSource; set: (fn: (x: Inco
             </>
           }
         >
-          One manor that owes no knight service is a Lesser source. Where service is owed, what meeting it costs comes off the manor’s income each year.{opt && m.knights > 0 ? ` ${opt.text}` : ''}
+          One manor that owes no knight service is a Lesser source{level !== 'Lesser' ? `; this one is ${level}, as an estate of several manors may be` : ''}. Where service is owed, what meeting it costs is spent each year with
+          the covenant’s tithes and taxes.{opt && m.knights > 0 ? ` ${opt.text}` : ''}
+          {i.type !== 'Agriculture' ? ' A manor is reckoned as an Agriculture source (line 3436).' : ''}
         </RulesNote>
       )}
     </div>
