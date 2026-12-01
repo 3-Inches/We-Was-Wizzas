@@ -7,6 +7,7 @@ import { type DerivedCharacter } from './character/derive';
 import { covenantAura, type CharacterContext } from './context';
 import { countOf, specAbilities, specChar } from './covenantRules';
 import { stressDie, type Rng } from './dice';
+import { characterBotchDice } from './botchDice';
 import { constantWarping, effectExpiry, seasonIndex } from './effects';
 import { hazardPenalty } from './disease';
 import { agingRoll, applyAgingPoint, crisisRoll, decrepitudeScore, lapseLongevity, neverAges, sparestCharacteristic } from './longterm';
@@ -46,6 +47,8 @@ export interface Attendant {
   name: string;
   int: number;
   medicine: number;
+  /** a member's Sympathy Traits: a negative one adds its botch dice to the care roll (botchDice.ts) */
+  sympathy?: Character['sympathy'];
 }
 
 /** The covenant's specialists and living members with Medicine, the best first. */
@@ -57,7 +60,7 @@ export function covenantAttendants(cov: Covenant, chars: Character[], derive: (c
   }));
   const fromMembers = chars
     .filter((m) => inPlay(m) && cov.memberIds.includes(m.id) && m.abilities.some((a) => a.abilityId === 'medicine'))
-    .map((m) => ({ id: m.id, name: m.name || 'a companion', int: m.characteristics.Int, medicine: Math.max(0, ...derive(m).abilities.filter((a) => a.abilityId === 'medicine').map((a) => a.total)) }));
+    .map((m) => ({ id: m.id, name: m.name || 'a companion', int: m.characteristics.Int, medicine: Math.max(0, ...derive(m).abilities.filter((a) => a.abilityId === 'medicine').map((a) => a.total)), sympathy: m.sympathy }));
   return [...fromSpecs, ...fromMembers].filter((a) => a.medicine > 0).sort((a, b) => b.medicine - a.medicine || b.int - a.int);
 }
 
@@ -191,16 +194,21 @@ function ageOnce(c: Character, d: DerivedCharacter, ctx: CharacterContext, rng: 
     // a failed roll, or a terminal illness, kills unless magic saves them: marked dead, to be brought back if it does (DE, Aging)
     const saved = ' Marked dead: settle it on the Seasons page (saved by magic, or not).';
     const dying = () => !ctx.covenant?.living && owe(c, year, 'Winter', 'dying', `An aging crisis: ${who} dies unless magic saves them (a Creo Corpus ritual).`);
-    if (crisis.ease !== undefined) {
+    // "When the crisis occurs, the ritual assures that the character survives, but its power is spent" (DE line 16663)
+    if (c.longevity) text += ' The Longevity Ritual carries them through.';
+    else if (crisis.ease !== undefined) {
       // one attendant's care: Int + Medicine against 6 adds their Medicine; a botch takes 3 off (DE, Aging)
       let care = 0;
       if (attendant) {
-        const r = stressDie(1, rng);
+        const r = stressDie(characterBotchDice(attendant, 1), rng);
         const t = r.value + attendant.int + attendant.medicine;
         care = r.botches ? -3 : t >= 6 ? attendant.medicine : 0;
         text += r.botches ? ` ${attendant.name} botches the care (−3).` : t >= 6 ? ` ${attendant.name} tends them (Int + Medicine ${t}): +${care}.` : ` ${attendant.name}'s care does not help (Int + Medicine ${t}).`;
       }
-      const save = stressDie(0, rng).value + (c.characteristics.Sta ?? 0) + care;
+      // a Stamina stress roll of a single botch die, "the base for most situations" (DE line 592); a botch makes its total 0 (DE line 584)
+      const sr = stressDie(characterBotchDice(c, 1), rng);
+      const save = sr.botches ? 0 : sr.value + (c.characteristics.Sta ?? 0) + care;
+      if (sr.botches) text += ` The Stamina roll botches.`;
       if (save >= crisis.ease) text += ` Survived (Stamina roll ${save} against ${crisis.ease}).`;
       else {
         text += ` Stamina roll ${save} against ${crisis.ease}: the character dies unless a Creo Corpus ${crisis.crco} ritual saves them.${saved}`;

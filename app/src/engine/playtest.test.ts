@@ -67,6 +67,25 @@ describe('aging before play (DE p.50)', () => {
   });
 });
 
+describe('a crisis in the years aged before play', () => {
+  it('kills without a Longevity Ritual, and with one is survived and spends it (DE line 16663: "the ritual assures that the character survives")', () => {
+    // aging: a 1 then a 9 (18) + 7 (age/10) = 25, less the ritual's 1, a crisis; crisis 9 + 7 + Decrepitude 1 = 17, a major
+    // illness (Ease Factor 9); the survival roll a 0, and its botch die a 0
+    const dice = () => { const f = [1, 9, 9, 0, 0]; let i = 0; return () => ((f[i++] ?? 9) + 0.5) / 10; };
+    const plan = { livingConditions: 0, longevity: 1, extra: 0, anyChar: 'Qik' as const, renewLongevity: false };
+    const bare = magus();
+    bare.age = 70;
+    expect(ageYears(bare, 70, 70, plan, dice()).died?.text).toMatch(/would die of an illness \(Stamina roll botched against 9\)/);
+    const kept = magus();
+    kept.age = 70;
+    kept.longevity = { labTotal: 5, bonus: 1, extraVis: 0 };
+    const r = ageYears(kept, 70, 70, plan, dice());
+    expect(r.died).toBeUndefined();
+    expect(r.years[0].text).toMatch(/The Longevity Ritual carries them through\..*The crisis ended the Longevity Ritual/);
+    expect(kept.longevity).toBeUndefined();
+  });
+});
+
 describe('which Abilities a character can learn', () => {
   it('keeps House Abilities to their House', () => {
     const verd = derive(magus('verditius'));

@@ -13,6 +13,7 @@ import { addVirtue, applyMythicType, MYTHIC_TYPES, removeQualities, removeVirtue
 import { validateCharacter, type Issue, type Step } from './validate';
 import { vfAvailability } from './restrictions';
 import { paramSpecFor } from './effects';
+import { vfSizesFor } from '../hermeticMysteries';
 import { describeChanges, lowerAbilityTo, moveXp, raiseAbilityTo, rawForAbilityScore, trimPool } from './xpops';
 import { POWER_KINDS } from './powers';
 import { MAGIC_QUALITY_BY_ID } from './magicCharacter';
@@ -145,8 +146,11 @@ export function fixesFor(issue: Issue, d: DerivedCharacter, data: GameData, rule
         { kind: 'param', label: `Choose the ${paramSpecFor(c, def.id, def.param)!.label}`, spec: paramSpecFor(c, def.id, def.param)!, apply: (x, val) => void (x.virtues.find((v) => v.uid === cv.uid)!.param = val || undefined) },
       );
     }
-    case 'size':
-      return def && cv ? [{ kind: 'apply', label: `Take it as ${def.sizes[0]}`, auto: true, apply: (x) => void (x.virtues.find((v) => v.uid === cv.uid)!.size = def.sizes[0]) }] : [];
+    case 'size': {
+      // a later False Power is Minor (vfSizesFor)
+      const to = def && cv ? vfSizesFor(c, def, cv.uid)[0] : undefined;
+      return def && cv && to ? [{ kind: 'apply', label: `Take it as ${to}`, auto: true, apply: (x) => void (x.virtues.find((v) => v.uid === cv.uid)!.size = to) }] : [];
+    }
     case 'dup': {
       // the copy the rules check names (vfRepeats.ts)
       const extra = c.virtues.find((v) => v.uid === issue.vf);

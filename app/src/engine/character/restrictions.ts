@@ -8,6 +8,8 @@ import { CHAR_NAMES, type CharType, type GameData, type VFNeed, type VFSize, typ
 import { HEDGE_HERMETIC, HERMETIC_TOO } from '../../data/hedgeTraditionVirtues';
 import { HOUSE_BY_ID } from '../../data/houses';
 import { REPEATS } from '../../data/repeats';
+import { vfSizesFor } from '../hermeticMysteries';
+import { copyLimit } from './vfRepeats';
 import type { CharVirtue, HouseRules } from '../types';
 import type { DerivedCharacter } from './derive';
 
@@ -282,9 +284,14 @@ export function vfProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawD
     // once, unless the book allows more (DE line 2898: "Most Virtues and Flaws may only be taken once."), and
     // no more than it allows (data/repeats.ts); Quick build asks this too, through vfProblems
     const held = c.virtues.filter((x) => x.defId === def.id).length;
-    const most = REPEATS[def.id]?.most;
+    const size = vfSizesFor(c, def)[0] ?? def.sizes[0];
+    const lim = def.repeatable ? copyLimit([...c.virtues, { defId: def.id, size: opts.size ?? size }], data, def.id) : undefined;
+    const times = held === 1 ? 'once' : held === 2 ? 'twice' : `${held} times`;
     if (!def.repeatable && held) push('taken', 'error', 'Already taken', `${def.name} is already taken.`);
-    else if (most !== undefined && held >= most) push('taken', 'error', 'Taken as often as allowed', `${def.name} is already taken ${held === 2 ? 'twice' : `${held} times`}, as often as the book allows.`, { ref: `${def.source.book}, ${def.name}` });
+    else if (lim && held + 1 > lim.most) {
+      if (REPEATS[def.id]?.most === lim.most) push('taken', 'error', 'Taken as often as allowed', `${def.name} is already taken ${times}, as often as the book allows.`, { ref: `${def.source.book}, ${def.name}` });
+      else push('taken', 'error', held ? 'Taken as often as allowed' : 'Nothing to take it for', `${def.name}${held ? ` is already taken ${times}` : ' cannot be taken'}: ${lim.why}${REPEATS[def.id]?.half ? ', with this copy' : ''}.`, { ref: `${def.source.book}, ${def.name}` });
+    }
     if (def.categories.includes('Social Status')) statusSwap(d, def, push);
     if (opts.rules && !c.creation.finalized) limitChecks(d, def, opts.size ?? cheapestSize(def), opts.rules, push);
   }
@@ -346,7 +353,7 @@ export function vfAvailability(d: DerivedCharacter, data: GameData, def: VirtueF
 /** Problems per size, for the picker's "+ Major" / "+ Minor" buttons. */
 export function vfSizeProblems(d: DerivedCharacter, data: GameData, def: VirtueFlawDef, rules?: HouseRules): Partial<Record<VFSize, VFProblem[]>> {
   const out: Partial<Record<VFSize, VFProblem[]>> = {};
-  for (const size of def.sizes) out[size] = vfProblems(d, data, def, undefined, { rules, size });
+  for (const size of vfSizesFor(d.char, def)) out[size] = vfProblems(d, data, def, undefined, { rules, size });
   return out;
 }
 

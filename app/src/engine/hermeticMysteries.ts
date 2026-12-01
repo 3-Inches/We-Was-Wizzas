@@ -4,6 +4,7 @@
 // Interpretation, Theurgy's invoked spirits, Hermetic Empowerment, Numerology's rotes and Synthemata.
 
 import type { Form } from '../data';
+import { REPEATS } from '../data/repeats';
 import type { DerivedCharacter } from './character/derive';
 import { describeStress, simpleDie, stressDie, defaultRng, type Rng } from './dice';
 import type { Character, LabProject, LongevityRitual } from './types';
@@ -174,12 +175,25 @@ export const AUGURY_METHODS: { name: string; seen: string; uses: string }[] = [
 
 /** The second method of Hermetic divination is a Minor Virtue: "If she has the Virtue Divination, she may Initiate into Dream Interpretation as an additional method as a Minor Virtue, and vice versa" (TMRE line 2493). True when the character holds the other of the pair at Major (`uid`, the Virtue's own, is not counted): both cannot be the second. */
 export const DIVINATION_PAIR = ['divination-and-augury', 'hermetic-dream-interpreter'];
-export const secondDivination = (c: Character, defId: string, uid?: string) =>
+export const secondDivination = (c: Pick<Character, 'virtues'>, defId: string, uid?: string) =>
   DIVINATION_PAIR.includes(defId) && c.virtues.some((v) => v.uid !== uid && v.defId !== defId && DIVINATION_PAIR.includes(v.defId) && v.size !== 'Minor');
 
-/** The sizes a Virtue may be taken at by this character: its own, and Minor for the second divination method. */
-export const vfSizesFor = <S extends string>(c: Character, def: { id: string; sizes: S[] }, uid?: string): S[] =>
-  secondDivination(c, def.id, uid) && !def.sizes.includes('Minor' as S) ? [...def.sizes, 'Minor' as S] : def.sizes;
+/**
+ * The sizes a Virtue may be taken at by this character: its own, Minor for the second divination method,
+ * and the size the book gives a later copy (False Power, "in each subsequent instance as a Minor Flaw rather
+ * than a Major one", DE line 6180: data/repeats.ts). `uid` is the copy asked about; without it, a new one.
+ */
+export const vfSizesFor = <S extends string>(c: Pick<Character, 'virtues'>, def: { id: string; sizes: S[] }, uid?: string): S[] => {
+  const later = REPEATS[def.id]?.laterSize;
+  if (later) {
+    // one copy at the full size, wherever it is in the list, and the others at the later size: a save that holds the
+    // Minor copy first pays what the book asks (Batch J review); with none at the full size, the first is the one
+    const mine = c.virtues.filter((v) => v.defId === def.id);
+    const first = mine.find((v) => v.size !== later && def.sizes.includes(v.size as S)) ?? mine[0];
+    return first && first.uid !== uid ? [later as S] : def.sizes;
+  }
+  return secondDivination(c, def.id, uid) && !def.sizes.includes('Minor' as S) ? [...def.sizes, 'Minor' as S] : def.sizes;
+};
 
 export const divines = (c: Character) => holds(c, 'divination-and-augury') || holds(c, 'hermetic-dream-interpreter');
 

@@ -405,10 +405,14 @@ export function ageYears(c: Character, from: number, to: number, plan: AgingPlan
       for (let i = 0; i < need; i++) notes.push(applyAgingPoint(c, any(), 1));
       const crisis = crisisRoll(age, decrepitudeScore(c.decrepitudePoints), rng);
       notes.push(`Crisis ${crisis.roll}: ${crisis.text}`);
-      if (crisis.roll >= 19) dead = 'a terminal illness';
+      // "the ritual assures that the character survives, but its power is spent" (DE line 16663)
+      if (c.longevity) notes.push('The Longevity Ritual carries them through.');
+      else if (crisis.roll >= 19) dead = 'a terminal illness';
       else if (crisis.ease !== undefined) {
-        const save = stressDie(0, rng).value + (c.characteristics.Sta ?? 0);
-        if (save < crisis.ease) dead = `an illness (Stamina roll ${save} against ${crisis.ease})`;
+        // a Stamina stress roll of a single botch die (DE line 592); a botch makes its total 0 (DE line 584)
+        const sr = stressDie(characterBotchDice(c, 1), rng);
+        const save = sr.botches ? 0 : sr.value + (c.characteristics.Sta ?? 0);
+        if (save < crisis.ease) dead = `an illness (Stamina roll ${sr.botches ? 'botched' : save} against ${crisis.ease})`;
         else notes.push(`Survived (Stamina roll ${save} against ${crisis.ease}).`);
       }
       if (c.longevity && !dead) {

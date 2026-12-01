@@ -296,7 +296,9 @@ const escape = (name: string) => name.replace(/\$/g, '\\$');
 function reachesCounter(text: string, arg: { all: string; top: string }, depth = 0): boolean {
   if (COUNTER_CALL.test(arg.all)) return true;
   if (depth > 2) return false;
-  for (const [name] of arg.top.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
+  // an object or array written in place ({ mod, botch: botchOf(a) }) has no name at its own depth: follow those inside it
+  const names = /[A-Za-z_$]/.test(arg.top) ? arg.top : arg.all;
+  for (const [name] of names.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
     const sets = [...text.matchAll(new RegExp(`\\b(?:const|let)\\s+${escape(name)}\\s*=(?!=)`, 'g'))].map((m) => readTo(text, m.index! + m[0].length, ';\n'));
     if (sets.length && sets.every((v) => reachesCounter(text, v, depth + 1))) return true;
     const calls = paramArgs(text, name);
@@ -429,5 +431,155 @@ describe('A negative Sympathy Trait’s botch dice', () => {
       'const r = stressDie(strayBotchDice(c, aura));',
     ])
       expect(leavesOutSympathy(t), t).toEqual([]);
+  });
+});
+
+// Batch J, item 1: the engine's own stress rolls for a character take a negative Sympathy Trait's dice too: the
+// clock's (the year's end attendant, the living's seasons, Twilight, the Witch Moon) as well as those a card
+// hands it. Each stressDie in an engine file takes its count from a counter, or from a parameter of the
+// function it is in; every call of such a function, in the engine or a card, fills that parameter from a
+// counter or from a parameter of its own, followed until it does. ENGINE_NO_SYMPATHY names the functions
+// that roll for no character, with the reason.
+// The rolls in the engine made for no character, or for the other side of a contest the sheet does not keep, by
+// function and roll. A function rolling only for no one is in ENGINE_NO_SYMPATHY above.
+const ENGINE_OTHER_ROLLS: Record<string, string> = {
+  'rollAuraYear: stressDie(t.botchDice)': 'the aura’s own roll on the Strengthening or Weakening table, its botch dice the aura’s',
+  'twilightComprehension: stressDie(botchDice)': 'Twilight’s roll against the magus (DE, Comprehending Twilight); the magus’s own takes their Sympathy',
+  'captainsRoll: stressDie(1)': 'the other captain, whose scores are entered by hand',
+  'sabotageRoll: stressDie(1)': 'the sentries, entered by hand',
+  'sellOpposed: stressDie(1)': 'the customer, entered by hand',
+};
+interface TopFunction { name: string; path: string; params: string[]; at: number; body: string }
+/** A file's top-level functions (function declarations and arrow constants), each with its parameters and body. */
+function topFunctions(path: string, text: string): TopFunction[] {
+  const heads = [...text.matchAll(/^(?:export )?(?:async )?(?:function\s+([\w$]+)\s*(?:<[^>]*>)?\(|const\s+([\w$]+)\s*(?::[^=\n]*)?=\s*(?:async\s*)?(?:<[^>]*>)?\()|^(?:export )?(?:const|let|interface|type|class|enum)\b|^\}/gm)];
+  const out: TopFunction[] = [];
+  heads.forEach((h, i) => {
+    const name = h[1] ?? h[2];
+    if (!name) return;
+    const open = h.index! + h[0].length;
+    const raw = readTo(text, open, '').all;
+    const params: string[] = [];
+    for (let j = 0; j <= raw.length; ) {
+      const p = readTo(raw, j, ',').all;
+      params.push(p.trim());
+      j += p.length + 1;
+    }
+    const end = heads.slice(i + 1).find((n) => (n[1] ?? n[2]) || /^(?:export )?(?:const|let|interface|type|class|enum)\b/.test(n[0]))?.index ?? text.length;
+    out.push({ name, path, params, at: h.index!, body: text.slice(h.index!, end) });
+  });
+  return out;
+}
+const paramName = (p: string) => p.match(/^[\w$]+/)?.[0];
+/** The index of the parameter of `fn` that an argument's count comes from, if any. */
+function fromParam(fn: TopFunction, arg: { all: string; top: string }, depth = 0): number | undefined {
+  const names = fn.params.map(paramName);
+  for (const [name] of arg.top.matchAll(/\b[A-Za-z_$][\w$]*\b/g)) {
+    const at = names.indexOf(name);
+    if (at >= 0) return at;
+    if (depth > 2) continue;
+    for (const set of fn.body.matchAll(new RegExp(`\\b(?:const|let)\\s+${escape(name)}\\s*=(?!=)`, 'g'))) {
+      const via = fromParam(fn, readTo(fn.body, set.index! + set[0].length, ';\n'), depth + 1);
+      if (via !== undefined) return via;
+    }
+  }
+  return undefined;
+}
+/** The argument a call passes at `index`, or the parameter's default where it passes none. */
+function argAt(text: string, open: number, index: number, fallback: string): { all: string; top: string } {
+  let i = open;
+  for (let k = 0; k < index; k++) {
+    const a = readTo(text, i, ',');
+    i += a.all.length;
+    if (text[i] !== ',') return { all: fallback, top: fallback };
+    i++;
+  }
+  const a = readTo(text, i, ',');
+  return a.all.trim() && a.all.trim() !== 'undefined' ? a : { all: fallback, top: fallback };
+}
+/** The engine's stress rolls for a character that leave a negative Sympathy Trait's botch dice out. */
+function engineLeavesOutSympathy(files: [string, string][], noOne: Record<string, string>, others: Record<string, string> = {}, seen = new Set<string>()): string[] {
+  const out: string[] = [];
+  const fns = files.flatMap(([path, text]) => topFunctions(path.replace(/^\.\//, 'src/'), text));
+  const takers = new Map<string, { fn: TopFunction; index: number }>();
+  for (const fn of fns) {
+    if (!/^src\/engine\//.test(fn.path) || fn.path === 'src/engine/dice.ts' || noOne[fn.name]) continue;
+    for (const m of fn.body.matchAll(/\bstressDie\(/g)) {
+      const start = m.index! + m[0].length;
+      const first = readTo(fn.body, start, ',');
+      if (/^,[^,]*,\s*true\s*$/.test(readTo(fn.body, start + first.all.length, '').all)) continue;
+      if (reachesCounter(fn.body, first)) continue;
+      const key = `${fn.name}: stressDie(${first.all.trim()})`;
+      if (others[key]) {
+        seen.add(key);
+        continue;
+      }
+      const index = fromParam(fn, first);
+      if (index !== undefined) takers.set(`${fn.path}#${fn.name}`, { fn, index });
+      else out.push(`${fn.path}: ${fn.name}: stressDie(${first.all.trim()})`);
+    }
+  }
+  const done = new Set<string>();
+  for (const [key, { fn, index }] of takers) {
+    if (done.has(key)) continue;
+    done.add(key);
+    const exported = /^export /.test(fn.body);
+    for (const [p, text] of files) {
+      const path = p.replace(/^\.\//, 'src/');
+      if (!exported && path !== fn.path) continue;
+      if (/^src\/ui\//.test(path) && NO_SYMPATHY[path]) continue;
+      if (exported && path !== fn.path && !new RegExp(`\\b${escape(fn.name)}\\b`).test(text.match(/^import[^;]*;/gm)?.join('\n') ?? '')) continue;
+      for (const call of text.matchAll(new RegExp(`(?<![.\\w$])${escape(fn.name)}\\(`, 'g'))) {
+        if (path === fn.path && call.index === fn.at + fn.body.indexOf(fn.name)) continue;
+        const caller = fns.find((f) => f.path === path && f.at <= call.index! && call.index! < f.at + f.body.length);
+        if (caller && noOne[caller.name]) continue;
+        const arg = argAt(text, call.index! + call[0].length, index, (fn.params[index].match(/=\s*(.+)$/)?.[1] ?? '').trim());
+        if (reachesCounter(caller?.body ?? text, arg) || reachesCounter(text, arg)) continue;
+        const via = caller && /^src\/engine\//.test(path) ? fromParam(caller, arg) : undefined;
+        if (via !== undefined) {
+          const k = `${caller!.path}#${caller!.name}`;
+          if (!takers.has(k)) takers.set(k, { fn: caller!, index: via });
+          continue;
+        }
+        out.push(`${path}: ${caller?.name ?? '(top level)'} calls ${fn.name} with ${arg.all.trim() || 'no count'}`);
+      }
+    }
+  }
+  return out;
+}
+
+describe('A negative Sympathy Trait’s botch dice in the engine (Batch J)', () => {
+  it('are rolled on every stress roll the engine makes for a character, the clock’s among them', () => {
+    const seen = new Set<string>();
+    expect(engineLeavesOutSympathy(sources, ENGINE_NO_SYMPATHY, ENGINE_OTHER_ROLLS, seen), 'count the dice with a counter in SYMPATHY_COUNTERS, take them as a parameter every caller fills from one, or say in ENGINE_OTHER_ROLLS whose roll it is').toEqual([]);
+    expect(Object.keys(ENGINE_OTHER_ROLLS).filter((k) => !seen.has(k)), 'no such roll now: take them off ENGINE_OTHER_ROLLS').toEqual([]);
+  });
+
+  it('a stress die is rolled by stressDie, which the guard above reads, and by no hand-made loop (holy.ts rolled two, Batch J review)', () => {
+    // a stress die rolled by hand doubles on a 1 in a loop of its own; dice.ts is where the one loop is
+    const byHand = (text: string) => /while\s*\(\s*\w+\s*===\s*1\s*\)\s*\{[^}]*\*=\s*2/.test(text);
+    expect(sources.filter(([p, t]) => !/\/dice\.ts$/.test(p) && byHand(t)).map(([p]) => p)).toEqual([]);
+    expect(byHand('let f = d10();\n  while (f === 1) {\n    mult *= 2;\n    f = d10();\n  }')).toBe(true);
+  });
+
+  it('catches a clock roll that leaves them out, and passes one that takes them', () => {
+    const file = (body: string): [string, string][] => [['./engine/clock.ts', body]];
+    // the year's end attendant as it was before Batch J (yearEnd.ts, ageOnce)
+    expect(engineLeavesOutSympathy(file('function ageOnce(c: Character, attendant?: Attendant): void {\n  const r = stressDie(1, rng);\n}\n'), {})).toEqual(['src/engine/clock.ts: ageOnce: stressDie(1)']);
+    expect(engineLeavesOutSympathy(file('function ageOnce(c: Character, attendant?: Attendant): void {\n  const save = stressDie(0, rng).value;\n}\n'), {})).toEqual(['src/engine/clock.ts: ageOnce: stressDie(0)']);
+    // a count taken as a parameter is followed to each call, in the engine as in a card
+    const helper = 'const roll = (botch = 1, rng: Rng = defaultRng) => stressDie(botch, rng);\n';
+    expect(engineLeavesOutSympathy(file(`${helper}export function court(d: DerivedCharacter) {\n  const r = roll(1, rng);\n}\n`), {})).toEqual(['src/engine/clock.ts: court calls roll with 1']);
+    expect(engineLeavesOutSympathy(file(`${helper}export function court(d: DerivedCharacter) {\n  const r = roll(undefined, rng);\n}\n`), {})).toEqual(['src/engine/clock.ts: court calls roll with 1']);
+    expect(engineLeavesOutSympathy(file(`${helper}export function court(d: DerivedCharacter, n = 1) {\n  const r = roll(n, rng);\n}\nexport function year(c: Character) {\n  court(d);\n}\n`), {})).toEqual(['src/engine/clock.ts: year calls court with 1']);
+    for (const ok of [
+      'function ageOnce(c: Character, attendant?: Attendant): void {\n  const r = stressDie(characterBotchDice(attendant, 1), rng);\n}\n',
+      'function ageOnce(c: Character): void {\n  const dice = characterBotchDice(c, 1);\n  const r = stressDie(dice, rng);\n}\n',
+      'function years(c: Character): void {\n  const r = stressDie(0, rng, true);\n}\n',
+      `${helper}export function court(d: DerivedCharacter) {\n  const r = roll(characterBotchDice(d.char, 1), rng);\n}\n`,
+      `${helper}export function court(d: DerivedCharacter, n = 1) {\n  const r = roll(n, rng);\n}\nexport function year(c: Character) {\n  court(d, characterBotchDice(c, 1));\n}\n`,
+    ])
+      expect(engineLeavesOutSympathy(file(ok), {}), ok).toEqual([]);
+    expect(engineLeavesOutSympathy(file('export function aura(t: Track) {\n  const r = stressDie(t.botchDice, rng);\n}\nexport function year(cov: Covenant) {\n  aura(cov.track);\n}\n'), {}, { 'aura: stressDie(t.botchDice)': 'the aura’s' })).toEqual([]);
   });
 });

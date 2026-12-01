@@ -9,7 +9,8 @@
 import { CHARACTERISTICS, CHAR_NAMES, PARAMETERIZED_ABILITIES, STATUS_CULTURES, abilityTypeOf, type GameData } from '../../data';
 import { abilityRefName, namesAbility, splitAbilityRef } from '../abilityRef';
 import { LAB_ONLY_VF } from '../../data/restrictions';
-import { secondDivination } from '../hermeticMysteries';
+import { vfSizesFor } from '../hermeticMysteries';
+import { REPEATS } from '../../data/repeats';
 import type { Character, HouseRules } from '../types';
 import { VITKI_APPRENTICESHIP, canSpend, purchasedCharacteristic, sumAlloc, type DerivedCharacter } from './derive';
 import { creationSpellLimit } from '../magic';
@@ -280,7 +281,13 @@ export function validateCharacter(d: DerivedCharacter, data: GameData, rules: Ho
       continue;
     }
     const rune = RUNE_ART_VIRTUES.includes(def.id) && v.cv.param ? runeByName(v.cv.param) : undefined;
-    if (!def.sizes.includes(v.cv.size) && !v.cv.free && !(v.cv.size === 'Minor' && secondDivination(c, def.id, v.cv.uid))) add({ id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name} is normally ${def.sizes.join(' or ')}, taken as ${v.cv.size}.` });
+    const sizes = vfSizesFor(c, def, v.cv.uid);
+    // a later copy at the size of the first pays the wrong points: the book says which (data/repeats.ts).
+    // False Power alone has a laterSize, and the message quotes its line, so the ref is its own
+    const later = REPEATS[def.id]?.laterSize && sizes[0] === REPEATS[def.id]?.laterSize;
+    if (!sizes.includes(v.cv.size) && !v.cv.free) add(later
+      ? { id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'error', step: 'virtues', message: `${def.name} after the first is a ${sizes[0]} ${def.kind === 'flaw' ? 'Flaw' : 'Virtue'} ("in each subsequent instance as a Minor Flaw rather than a Major one"), taken as ${v.cv.size}.`, ref: 'DE, False Power' }
+      : { id: `size-${v.cv.uid}`, code: 'size', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name} is normally ${sizes.join(' or ')}, taken as ${v.cv.size}.` });
     const spec = paramSpecFor(c, def.id, def.param);
     if (spec && !spec.optional && !v.cv.param) add({ id: `param-${v.cv.uid}`, code: 'param', vf: v.cv.uid, severity: 'warning', step: 'virtues', message: `${def.name}: choose the ${spec.label}.` });
     // a vitki's Affinity with Art or Puissant Art names a rune: an Art is no use to rune magic (HMRE line 6148)

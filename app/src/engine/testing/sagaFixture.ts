@@ -11,7 +11,9 @@ import { newSaga } from '../../store/store';
 import { newEffect, newItem } from '../../ui/items/ItemEditor';
 import { planBook } from '../books';
 import { deriveCharacter } from '../character/derive';
-import { addVirtue } from '../character/factory';
+import { addVirtue, removeVirtue } from '../character/factory';
+import { validateCharacter } from '../character/validate';
+import { vfProblems } from '../character/restrictions';
 import { newCovenant } from '../covenant';
 import { generateCharacter } from '../generate/character';
 import { fillCovenant } from '../generate/covenant';
@@ -38,6 +40,28 @@ export interface TestSagaOptions {
 
 const ALIGNMENTS: NonNullable<Covenant['auraAlignment']>[] = [{ kind: 'art', art: 'Co' }, { kind: 'healing' }, { kind: 'art', art: 'Ig' }, { kind: 'emotion', text: 'Fearful' }];
 
+/**
+ * A companion under a Rule (the Regular Flaw), as the rules check allows. Quick build is asked for the Flaw, so
+ * it comes within the character's Flaw points and once; a draw that leaves it out is drawn again. Added after
+ * the build only where the rules check allows it (vfProblems, as the picker asks, and the Flaw points), never twice:
+ * a Flaw added on top of a full build once gave a monk 11 points of Flaws, and one who had drawn it already
+ * took it twice (Ida in the gruagach practice saga, Batch J).
+ */
+function monkUnderRule(data: GameData, g: Parameters<typeof generateCharacter>[1], avoidNames: string[], seed: number): Character {
+  const ask = { type: 'companion' as const, variety: 'varied' as const, npc: true, answers: { 'vf:regular-flaw': 10 }, avoidNames };
+  let c: Character | undefined;
+  for (let k = 0; k < 8 && !c?.virtues.some((v) => v.defId === 'regular-flaw'); k++) c = generateCharacter({ ...ask, seed: seed + k * 1000 }, g).c;
+  const def = data.vfById.get('regular-flaw')!;
+  const errors = (x: Character) => validateCharacter(deriveCharacter(x, data, g.rules), data, g.rules).filter((i) => i.severity === 'error').map((i) => i.id);
+  if (!c!.virtues.some((v) => v.defId === 'regular-flaw') && !vfProblems(deriveCharacter(c!, data, g.rules), data, def, undefined, { rules: g.rules, size: 'Minor' }).some((p) => p.severity === 'error')) {
+    // a finished character's picker does not hold it to the Flaw points: the rules check does
+    const before = errors(c!);
+    const cv = addVirtue(c!, data, def.id, 'Minor');
+    if (errors(c!).some((id) => !before.includes(id))) removeVirtue(c!, data, cv.uid);
+  }
+  return c!;
+}
+
 export function buildTestSaga(data: GameData, o: TestSagaOptions): SagaState {
   const rules = DEFAULT_HOUSE_RULES;
   const saga = newSaga(o.name ?? `Test saga ${o.seed}`);
@@ -59,8 +83,9 @@ export function buildTestSaga(data: GameData, o: TestSagaOptions): SagaState {
   const s = o.seed * 100;
   const magi = [0, 1, 2].map((i) => mk({ type: 'magus', variety: 'varied', npc: true, seed: s + i, spells: { maxLevel: 25 }, familiar: i !== 2, yearsPostGauntlet: 5 + 10 * i }));
   mk({ type: 'companion', role: 'physician', variety: 'varied', npc: true, seed: s + 11 });
-  const monk = mk({ type: 'companion', variety: 'varied', npc: true, seed: s + 12 });
-  addVirtue(monk, data, 'regular-flaw', 'Minor');
+  const monk = monkUnderRule(data, g, names, s + 12);
+  names.push(monk.name);
+  chars.push(monk);
   const owl = mk({ type: 'companion', variety: 'varied', npc: true, seed: s + 13 });
   owl.seasons = { sleepless: true };
 

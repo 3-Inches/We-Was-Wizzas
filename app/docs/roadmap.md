@@ -16,27 +16,14 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch J. Four findings from Batch I
-
-Four entries from Found, each small, together a session. *Mechanical*. They leave Found with this batch; the Book of Solomon's faith stays, since a character records no faith to check.
-
-1. **The clock's own botch rolls take a negative Sympathy Trait's dice.** The year's end attendant rolls on `stressDie(1, rng)` (`src/engine/yearEnd.ts` line 198, in `ageOnce`), and an `Attendant` holds no Sympathy. Give it the character's Sympathy, or look the character up, and count its dice with `characterBotchDice` (`src/engine/botchDice.ts`). Then find every other `stressDie(` the engine rolls for a character on the clock (the living's seasons, Twilight, the Witch Moon, the seasons' end rolls) and do the same. Widen the guard in `src/quality.test.ts` so an engine file that rolls a stress die for a character without one of `SYMPATHY_COUNTERS` fails, unless a list names it with its reason. Run the guard first with the attendant's fix taken out, where it must fail.
-2. **The repeats the rules check does not hold.** In `src/data/repeats.ts` and `src/engine/character/vfRepeats.ts`:
-   - False Power: no more copies than the character's appropriate Supernatural Virtues, and each copy after the first a Minor Flaw, as its book says.
-   - Demonic Might: "no more than half of the character's total Virtues".
-   - A choice typed as text is compared as typed. Compare it without case or spaces at the ends, and where it names an Ability, Art or Form, by the id it names.
-
-   Leave Social Contacts and Variable Power unchecked while the character records no group or power: say so in their entries.
-3. **No practice character takes a Flaw twice.** Ida in `scripts/qa/fixtures/gru.saga.json` holds `regular-flaw` twice. Find what built her (the saga generator, or Quick build), make it refuse a copy the rules check refuses (`vfProblems`, as the picker does), and remake the fixture. Then run the rules check over every character of every fixture and the owner's saga (`npm run qa:saga`), and add a test that finds none with an error of `code: 'dup'`.
-4. **The laboratory Virtues and Flaws from *Hermetic Projects* keep the book's words.** `HP_LAB_VF` (`src/data/hermeticProjects.ts` line 15) gives each a text in the toolkit's words, shown where the book's text is shown. Copy each from *Hermetic Projects* word for word, or, where the book's text is too long for the place, mark the text as a summary in the way the design principles say. `quotations.test.ts` should then check them against the book.
-
-Big files it touches: check `BIG_FILES` in `src/quality.test.ts` before adding to `yearEnd.ts` or `validate.ts`, and split first.
+Nothing open: the lead session writes the next batch, from Found or from Next.
 
 ## Found
 
 Findings not yet in a batch.
 
 - **The search for the Book of Solomon asks no faith** (Batch H's review). RoP: The Divine, Ars Notoria: "Ars Notoria is part of a mystical Christian tradition and is only available for Christian believers", and its Finding a Text begins "An interested player". `devotionWorks` (`src/engine/devotion.ts` line 56) offers the search to anyone Gifted, or a magus, with Dominion Lore, and a character has no faith recorded to check. The clock makes the search once in a living person's life, "a single season in search of a copy" (the lead's decision in #96: a search every year, at an Ease Factor of 21, took a season a year from nine of the owner's living magi). A faith to check needs a record of one first.
+- **The practice sagas' hand-made characters do not pass the rules check** (Batch J, item 3). With the generated monks mended, these are the only rules-check errors left in `scripts/qa/fixtures/`; each is a "who" character in `index.json`, made by hand, by a script not in the repository: elem's Hakim (no Social Status Virtue or Flaw, `status-none`; Virtues and Flaws out of balance, `vf-balance`), faerie's Brigid the Wise (`status-none`, `vf-balance`), faerie's Hob (the faerie's taboo, `vf-balance`), learned's Giacomo, tmre's Tullia and Urbanus, vit's Eirik Svennson (`vf-balance` each), vit's Bálint (`status-none`, `vf-balance`). Make each pass, or record why the book lets them stand (a faerie is not built on points), and add them to `practiceCharacters.test.ts`. The script that made the practice sagas is lost, so they are mended by hand, as Batch J did, until one is in `scripts/qa/`.
 
 ## Next: what the other books add
 
@@ -79,9 +66,15 @@ Out of scope:
 - **Adventures** (*Dies Irae*, *Tales of Power* and the like).
 - **Books in `wip/`** are optional. Their text is rougher, so anything taken from them needs more checking. Do them last, and only the ready-made characters and covenants.
 
+- **The creature's Virtue and Flaw Qualities offer what the rules check refuses** (Batch J's review). `src/ui/character/sheet/Creature.tsx`, the realm's Virtues (line 234) and a Quality's choice (line 487), list every General or Supernatural Virtue of the size and add it with `addVirtue`, without `vfProblems` or `vfSizesFor`: a third Demonic Might, or a second False Power at Major, is offered, and the rules check flags it only after. Filter both lists with `vfProblems` and take the size from `vfSizesFor`, as the sheet's own picker does.
+- **Smaller points from Batch J's review.** (a) A troupe ruling is recorded under an id that holds the typed choice as typed, so "Runes" and "runes" are two rulings though `choiceKey` makes them one copy. (b) The odds shown beside a roll (`stressChance`) leave a negative Sympathy Trait's botch dice out, though the roll takes them. (c) The picker hides "allow anyway" for a Virtue refused as `taken`, "Nothing to take it for" among them, so a troupe that allows a False Power the book's count refuses has no button there (`VirtuesStep.tsx` line 329). (d) The Great Library's searches for a lab text and an enchantment (`greatLibrary.ts`, `findLabText`, `findEnchantment`) roll their botch dice without Sympathy, as on main. (e) The rules check's message for two copies on one choice names each as typed: an old save's "Creo" and " creo " read "Puissant Creo and Puissant  creo  are one Virtue for one Art".
+
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch J** (four findings from Batch I):
+- The clock's own botch rolls (the year's end attendant's care, the aging crisis's Stamina roll) and the society rolls, a blow in combat and the opposed roll take a negative Sympathy Trait's dice, held by a guard on every stress roll in the engine; False Power is held to the Supernatural Virtues it can apply to, each copy after the first Minor, and Demonic Might and Demonic Powers to half the character's Virtues; a typed choice is compared as the rules check compares it, on every road; the saga generator's monk takes the Regular Flaw only as the rules check allows, and six practice sagas' monks hold the Rule in place of a Minor Flaw instead of a second copy; *Hermetic Projects*' laboratory texts are the book's words, checked. The review found, and the batch fixed, holy work's hand-rolled stress dice (golem, Merkavah), a Longevity Ritual that did not carry its holder through a crisis (the year's end and the years aged before play), and False Power applied to Corruption and Chthonic Magic.
 
 **Batch I** (five small findings from Batches G and H, #98):
 - A negative Sympathy Trait's botch dice on every botch roll the engine and the cards make for a character, the rolls a card hands to the engine among them, with `sumsBotchDice` widened and a guard for those; one rule for a Virtue or Flaw taken more than once (`data/repeats.ts`, each entry on its book's line), in place of `repeatable` flags and `runeTwice`; the sweep unlogs one lesson of the troupe's to the end and visits their pages after it, which found and fixed a teacher's lessons unlogged out of order (and the review, a drill unlogged for one grog of several); Unlog names an unnamed character by kind and covenant; each laboratory Virtue and Flaw held once.

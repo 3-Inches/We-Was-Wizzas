@@ -5,6 +5,7 @@ import { RollAtTable, useAtTable, ResultLog } from '../../play';
 import { useMemo, useState } from 'react';
 import { deriveCharacter } from '../../../engine/character/derive';
 import { optionOn } from '../../../engine/optional';
+import { characterBotchDice } from '../../../engine/botchDice';
 import {
   ARGUMENT_STRENGTH, DEBATE_ATTACK, DEBATE_DEFENSE, DEBATE_NAMES, PETITIONS, PETITION_CLERGY, PETITION_LAY, courtDecision, debateAttack, debateVotes, debaterOf, etiquetteRoll, petitionArgument, petitionTotal,
   type DebateAttack, type DebateDefense, type Debater,
@@ -118,7 +119,7 @@ function PetitionTool({ ed }: { ed: CharEditor }) {
           </select>
         </Field>
         <Field label="Worth"><Stepper value={argBonus} min={1} max={3} onChange={(v) => { setArgBonus(v); setArgument(null); }} title="Its bonus, +1 to +3" /></Field>
-        <button className="small" onClick={() => setArgument(petitionArgument(d.characteristics.Int.value, abilityScore(argAbility), argBonus))}>
+        <button className="small" onClick={() => setArgument(petitionArgument(d.characteristics.Int.value, abilityScore(argAbility), argBonus, undefined, characterBotchDice(d.char, 1)))}>
           Make the argument (Int + {abilityScore(argAbility)} vs 9)
         </button>
         {argument && <span className="small">{argument.text}</span>}
@@ -202,6 +203,7 @@ function DebateTool({ ed }: { ed: CharEditor }) {
     const t = others.find((x) => x.id === oppId);
     return t && saga ? debaterOf(deriveCharacter(t, data, saga.houseRules), t.name || 'Opponent') : { ...MANUAL };
   }, [others, oppId, data, saga]);
+  const oppChar = others.find((x) => x.id === oppId);
   if (!c || !d) return null;
   const me = { ...debaterOf(d, c.name || 'This character', mundane), lost: lost[0] };
   const them = { ...opp, lost: lost[1] };
@@ -214,7 +216,7 @@ function DebateTool({ ed }: { ed: CharEditor }) {
     const lines: string[] = [`Round ${round + 1}: initiative ${me.name} ${ri}, ${them.name} ${ti}.`];
     for (const who of order) {
       if (l[0] >= 5 || l[1] >= 5) break;
-      const x = who === 'me' ? debateAttack({ ...me, lost: l[0] }, { ...them, lost: l[1] }, mine.a, theirs.d, testimony) : debateAttack({ ...them, lost: l[1] }, { ...me, lost: l[0] }, theirs.a, mine.d);
+      const x = who === 'me' ? debateAttack({ ...me, lost: l[0] }, { ...them, lost: l[1] }, mine.a, theirs.d, testimony, undefined, characterBotchDice(c, 1), characterBotchDice(oppChar, 1)) : debateAttack({ ...them, lost: l[1] }, { ...me, lost: l[0] }, theirs.a, mine.d, 0, undefined, characterBotchDice(oppChar, 1), characterBotchDice(c, 1));
       if (who === 'me') l[1] += x.lost;
       else l[0] += x.lost;
       lines.push(x.text);

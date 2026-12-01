@@ -281,16 +281,29 @@ describe('death, crises and the care of a physician (DE, Aging)', () => {
     expect(next.reports.flatMap((r) => r.lines).some((l) => l.who === 'Grog')).toBe(false);
   });
   it('marks a character dead who fails a crisis roll, unless a physician’s care carries them through', () => {
-    // aging: a 1 then a 9 (18, + 5 for age 41 = a crisis); crisis 9 + 5 + Decrepitude 1 = 15, a minor illness (3); survival roll 0
+    // aging: a 1 then a 9 (18, + 5 for age 41 = a crisis); crisis 9 + 5 + Decrepitude 1 = 15, a minor illness (3);
+    // survival roll 0, and its one botch die (DE line 592) a 0: a botch, whose total is 0 (DE line 584)
     const alone = grogAt40();
-    const lines = ageCharacter(alone, deriveCharacter(alone, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 0), true);
+    const lines = ageCharacter(alone, deriveCharacter(alone, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 0, 0), true);
     expect(alone.wounds.dead).toBe(true);
-    expect(lines.map((l) => l.text).join(' ')).toMatch(/Minor illness.*Stamina roll 0 against 3.*Marked dead/);
-    // a physician with Int 2 and Medicine 4 rolls 5 + 6 = 11 against 6: +4 to survive
+    expect(lines.map((l) => l.text).join(' ')).toMatch(/Minor illness.*The Stamina roll botches\. Stamina roll 0 against 3.*Marked dead/);
+    // a physician with Int 2 and Medicine 4 rolls 5 + 6 = 11 against 6: +4 to survive; the survival roll's 0 does not botch (botch die 1)
     const tended = grogAt40();
-    const out = ageCharacter(tended, deriveCharacter(tended, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 5, 0), true, { name: 'Brother Anselm', int: 2, medicine: 4 });
+    const out = ageCharacter(tended, deriveCharacter(tended, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 5, 0, 1), true, { name: 'Brother Anselm', int: 2, medicine: 4 });
     expect(tended.wounds.dead).toBeFalsy();
     expect(out.map((l) => l.text).join(' ')).toMatch(/Brother Anselm tends them \(Int \+ Medicine 11\): \+4\. Survived \(Stamina roll 4 against 3\)/);
+  });
+  it('lets a Longevity Ritual carry the character through the crisis, and spends it (DE line 16663: "the ritual assures that the character survives")', () => {
+    // the same dice as the grog alone above, whose survival roll botches; the ritual's +1 takes the aging roll to 22, still a crisis
+    const g = grogAt40();
+    g.longevity = { labTotal: 5, bonus: 1, extraVis: 0 };
+    const lines = ageCharacter(g, deriveCharacter(g, data, DEFAULT_HOUSE_RULES), { aura: { realm: 'Magic', strength: 3 } }, 1220, seq(1, 9, 9, 0, 0), true);
+    const text = lines.map((l) => l.text).join(' ');
+    expect(text).toMatch(/Crisis.*The Longevity Ritual carries them through\. The crisis ends the Longevity Ritual/);
+    expect(text).not.toMatch(/Stamina roll|Marked dead/);
+    expect(g.wounds.dead).toBeFalsy();
+    expect(g.longevity).toBeUndefined();
+    expect(g.longevityLapsed?.lapsedYear).toBe(1220);
   });
   it('finds the covenant’s physician among its specialists for the year’s crises', () => {
     const st = saga();

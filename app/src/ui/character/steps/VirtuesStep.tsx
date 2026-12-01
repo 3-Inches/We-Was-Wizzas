@@ -69,6 +69,11 @@ function TakenList({ ed }: { ed: CharEditor }) {
   const [open, setOpen] = useState<string | null>(null);
   if (!c || !d) return null;
   const requiredBy = (uid?: string) => (uid ? d.virtues.find((x) => x.cv.uid === uid)?.name : undefined);
+  // the sizes it may be taken at, and the one it is at when that is not among them (an old save's), to change from
+  const sizesHere = (def: VirtueFlawDef, cv: { uid: string; size: VFSize }) => {
+    const ok = vfSizesFor(c, def, cv.uid);
+    return ok.includes(cv.size) ? ok : [cv.size, ...ok];
+  };
   const virtues = d.virtues.filter((v) => v.def?.kind !== 'flaw');
   const flaws = d.virtues.filter((v) => v.def?.kind === 'flaw');
   const row = (v: (typeof d.virtues)[number]) => {
@@ -79,9 +84,9 @@ function TakenList({ ed }: { ed: CharEditor }) {
           <span className="name clickable" onClick={() => setOpen(open === v.cv.uid ? null : v.cv.uid)}>
             {v.name}
           </span>
-          {def && vfSizesFor(c, def, v.cv.uid).length > 1 && !v.cv.free ? (
+          {def && sizesHere(def, v.cv).length > 1 && !v.cv.free ? (
             <select value={v.cv.size} onChange={(e) => update((x) => void (x.virtues.find((y) => y.uid === v.cv.uid)!.size = e.target.value as VFSize))}>
-              {vfSizesFor(c, def, v.cv.uid).map((s) => (
+              {sizesHere(def, v.cv).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
@@ -183,7 +188,9 @@ function VirtueBrowser({ ed }: { ed: CharEditor }) {
     return m;
   }, [d, data, rules]);
   const worst = (ps: VFProblem[] = []) => ps.find((p) => p.severity === 'error') ?? ps.find((p) => p.severity === 'warning') ?? ps.find((p) => p.severity === 'info');
-  const blockedAll = (v: VirtueFlawDef) => v.sizes.every((s) => problems.get(v.id)?.[s]?.some((p) => p.severity === 'error'));
+  // a later False Power is Minor (vfSizesFor): the sizes this character may take it at
+  const sizesOf = (v: VirtueFlawDef) => (c ? vfSizesFor(c, v) : v.sizes);
+  const blockedAll = (v: VirtueFlawDef) => sizesOf(v).every((s) => problems.get(v.id)?.[s]?.some((p) => p.severity === 'error'));
 
   const list = useMemo(() => {
     if (!c) return [];
@@ -285,7 +292,8 @@ function VirtueBrowser({ ed }: { ed: CharEditor }) {
       <div className="stack">
         {list.slice(0, limit).map((v) => {
           const byS = problems.get(v.id) ?? {};
-          const first = v.sizes.map((s) => worst(byS[s])).find((p) => p && p.severity !== 'info') ?? v.sizes.map((s) => worst(byS[s])).find(Boolean);
+          const sizes = sizesOf(v);
+          const first = sizes.map((s) => worst(byS[s])).find((p) => p && p.severity !== 'info') ?? sizes.map((s) => worst(byS[s])).find(Boolean);
           const blocked = blockedAll(v);
           return (
             <div key={v.id} className={`vf-item ${v.kind}`}>
@@ -309,7 +317,7 @@ function VirtueBrowser({ ed }: { ed: CharEditor }) {
                     {first.short}
                   </span>
                 )}
-                {v.sizes.map((s) => {
+                {sizes.map((s) => {
                   const p = worst(byS[s]);
                   const no = p?.severity === 'error';
                   return (
@@ -319,7 +327,7 @@ function VirtueBrowser({ ed }: { ed: CharEditor }) {
                   );
                 })}
                 {blocked && first && first.code !== 'taken' && (
-                  <button className="small ghost" onClick={() => take(v, v.sizes[0], true)} title={`${first.message} Take it anyway as a troupe ruling.`}>
+                  <button className="small ghost" onClick={() => take(v, sizes[0], true)} title={`${first.message} Take it anyway as a troupe ruling.`}>
                     allow anyway
                   </button>
                 )}
