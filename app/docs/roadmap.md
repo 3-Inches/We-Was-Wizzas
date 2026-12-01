@@ -16,12 +16,6 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch K. *Lords of Men*, part 1: the manor
-
-*Judgment.* Next item 1 is L; this batch wrote its split (here, K to P) and builds the first part. The manor comes first because an income source is reckoned at every year's end the covenant lives, where a battle is rare.
-
-1. **A manor as a covenant income source** (LoM line 3030 on, and the chapter from line 3040). Not a new kind of source: LoM line 3436 says a manor that draws income from the sea "is nevertheless treated, in the economic rules, as an agricultural manor", and line 3030 makes a covenant's manor that owes no knight service a Lesser source, so a manor is an Agriculture source with a record of the knight service it owes and how it is met (scutage, a mercenary knight or a knight of the mesnie, line 3034), whose cost each year is taken from what it brings in. Its card is the Income card's own row (Covenant → Finances & Loyalty), so no new card. Purchase (line 3522), renting (line 3104), allods (line 3530) and "Nothing Grows for the Wicked" (line 3734) get pointers there. Files: `src/engine/covenantRules.ts`, `src/engine/covenantYear.ts`, `src/engine/chronicle.ts`, the Rhine's Triamore (`src/data/livingCovenants/rhine.ts`), the practice saga's covenant (`src/engine/testing/sagaFixture.ts`), a new `src/engine/manor.ts` and `src/data/manor.ts`. Big files: `src/engine/types.ts` and `src/ui/covenant/FinancesTab.tsx`, so the income types and the Income card move out of them first.
-
 ### Batch L. *Lords of Men*, part 2: mounted combat
 
 *Judgment.* M. On the Combat page (`src/engine/combat.ts`, `src/ui/character/sheet/CombatTab.tsx`, used by the Dice page's combat part), as modifiers to the rolls already there: Mounted Combat (LoM line 5375: the horse's own Abilities, the charge, the lance, fighting a mounted foe), Battlefield Situations (line 5555: higher ground, attacking from behind, and the rest), and Horses (line 2332) as the mount's statistics, from the bestiary where it has them. The Optional Combat Rules that change the round itself (the Combat Round, Tactical Movement, Engaging and Disengaging, lines 4891 to 5225), Non-Lethal Combat (line 5640) and Advanced Group Combat (line 5731) get a pointer: a troupe chooses them once, and they change play at the table more than any sum. Big files: none.
@@ -57,7 +51,7 @@ In the owner's order. Before each, apply principle 11: build what a troupe will 
 
 Already built: *Hedge Magic*, *Realms of Power: Faerie*, *The Mysteries*, *The Church*, *Hermetic Projects*.
 
-1. ***Lords of Men*.** Split into Batches K to P under Now (Batch K): the manor, mounted combat, arms and armor, battles, sieges, a lord's household, and pointers for the rest.
+1. ***Lords of Men*.** Split into Batches K to P (Batch K, done; L to P under Now): the manor, mounted combat, arms and armor, battles, sieges, a lord's household, and pointers for the rest.
 2. ***Apprentices*.** *Judgment.* M. Gifted children: child characters in the builder (apprentices in play are built already), Turbulence as a roll, the stages of maturing, Cantations as a spell list, the schools.
 3. ***Ancient Magic*.** *Judgment.* L. Each lost tradition as a Breakthrough to research, with its book's Insight sources (original research is built); Defixio and Hyperborean hymns as magic to use. Point at the rest until a saga wants it.
 4. ***Realms of Power: The Infernal*.** *Judgment.* L. Copy the shape of the Faith page. The Maleficia (RoP_I line 5032), the three Goetic Arts not yet built (line 5807), infernal characters, Infernal Warping and its causes (line 566), possession and exorcism (Church line 1568, RoP_D line 4011).
@@ -95,6 +89,9 @@ Out of scope:
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch K** (*Lords of Men*, part 1, #102):
+- The book split into Batches K to P; a manor as a covenant's source of income (LoM line 3030): an Agriculture source marked a manor, with the knight service it owes and how it is met (scutage, a mercenary knight, a knight of the mesnie, line 3034), its cost taken from its income each year, after the tithe and whatever the harvest, and said in the Plan, the year's end and the Chronicle; pointers to buying, renting, allods, improving, the manor court and the peasantry; Triamore holds a manorial estate, and the practice saga's covenant a manor owing a knight.
 
 **Batch J** (four findings from Batch I):
 - The clock's own botch rolls (the year's end attendant's care, the aging crisis's Stamina roll) and the society rolls, a blow in combat and the opposed roll take a negative Sympathy Trait's dice, held by a guard on every stress roll in the engine; False Power is held to the Supernatural Virtues it can apply to, each copy after the first Minor, and Demonic Might and Demonic Powers to half the character's Virtues; a typed choice is compared as the rules check compares it, on every road; the saga generator's monk takes the Regular Flaw only as the rules check allows, and six practice sagas' monks hold the Rule in place of a Minor Flaw instead of a second copy; *Hermetic Projects*' laboratory texts are the book's words, checked. The review found, and the batch fixed, holy work's hand-rolled stress dice (golem, Merkavah), a Longevity Ritual that did not carry its holder through a crisis (the year's end and the years aged before play), and False Power applied to Corruption and Chthonic Magic.
