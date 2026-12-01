@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { addCostSavingCraftsmen, fitCovenfolk, optimalCraftsmen, optimalLaborers, type CraftLine } from '../../engine/covenant';
 import {
-  CATEGORY_LIMIT, CRAFTS, INCOME_LEVELS, INCOME_LEVEL_POUNDS, INCOME_MODIFICATIONS, INCOME_TYPES, abilityCapAtAge, countOf, craftOf, craftsmanSaving,
-  mechanicOf, miracleMultiplierOf, specAbilities, specChar, specHighest, specialistCost, teacherQuality, type CostCategory,
+  CATEGORY_LIMIT, CRAFTS, abilityCapAtAge, countOf, craftOf, craftsmanSaving,
+  mechanicOf, specAbilities, specChar, specHighest, specialistCost, teacherQuality, type CostCategory,
 } from '../../engine/covenantRules';
 import { CHARACTERISTICS, type Characteristic } from '../../data';
 import { abilityDisplayName } from '../../engine/character/derive';
 import { craftQuality } from '../../engine/workshop';
-import type { Covenant, CovenfolkCounts, IncomeModification, IncomeSource, Specialist } from '../../engine/types';
+import type { Covenant, CovenfolkCounts, Specialist } from '../../engine/types';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper, Tabs, Total, HowItWorks } from '../kit';
 import type { CovTabProps } from './shared';
 import { LaterNote } from '../LaterNote';
 import { HardTimesCard } from './HardTimesCard';
+import { IncomeCard } from './IncomeCard';
 import { CovenfolkBoonsCard, CraftMagicCard, GearHelper, OrganizationCard, SoldiersCard, TurbCard, YearlyCard } from './CovenfolkCards';
 import {
   CRAFT_GUILD_ORDER, CRAFT_GUILD_RANKS, ROLE_BY_ID, ROLE_DEFS, craftsmanUpkeep, craftsmanWorkshopTotal, nextImprovementCost, guildRanksApply, guildShortfalls, laborPointsPerSeason,
   suggestedGuildRank, workSeasons,
 } from '../../engine/covenfolk';
 import { optionOn } from '../../engine/optional';
-import { DEFAULT_YEAR_END, LOYALTY_EVENTS, SUNDRY_PRESETS, labOutfitCost, loyaltyAttitude, loyaltyEventPoints, planYearEnd, rollIncomeModification } from '../../engine/covenantYear';
+import { DEFAULT_YEAR_END, LOYALTY_EVENTS, SUNDRY_PRESETS, labOutfitCost, loyaltyAttitude, loyaltyEventPoints, planYearEnd } from '../../engine/covenantYear';
 import { NO_ALLOWANCE, allowanceRecipients } from '../../engine/economy';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../store/store';
@@ -901,145 +902,6 @@ function QuickAdd({ update, data, examplesOnly }: { update: CovTabProps['update'
           </span>
         )}
       </div>
-    </Card>
-  );
-}
-
-function IncomeCard({ cov, update, dc, hasMiracles }: Omit<CovTabProps, 'data'> & { hasMiracles: boolean }) {
-  const f = dc.finances;
-  const incomeHBs = cov.hooksBoons.filter((h) => ['wealth', 'secondary-income', 'poverty', 'natural-disaster', 'right', 'contested-resource'].includes(mechanicOf(h) ?? ''));
-  return (
-    <Card title={`Income (${f.income} £ received)`} fold="cov-income" summary={`${f.income} £ a year from ${f.incomeLines.length} source${f.incomeLines.length === 1 ? '' : 's'}.`}>
-      {f.incomeLines.map((l) => {
-        const i = l.source;
-        const set = (fn: (x: IncomeSource) => void) => update((c) => { const y = c.income.find((z) => z.uid === i.uid); if (y) fn(y); });
-        const type = INCOME_TYPES.find((t) => t.id === i.type);
-        return (
-          <div key={i.uid} className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <div className="row">
-              <input value={i.name} style={{ flex: 1, minWidth: 100 }} onChange={(e) => set((x) => void (x.name = e.target.value))} />
-              <select value={i.type} title={type?.blurb} onChange={(e) => set((x) => void (x.type = e.target.value))}>
-                {!type && <option value={i.type}>{i.type || '— type —'} (own)</option>}
-                {INCOME_TYPES.map((t) => (
-                  <option key={t.id} value={t.id} title={t.blurb}>
-                    {t.id}
-                  </option>
-                ))}
-              </select>
-              {i.inPlay ? (
-                <select value={i.level} onChange={(e) => set((x) => void (x.level = e.target.value as IncomeSource['level']))}>
-                  {INCOME_LEVELS.map((lv) => (
-                    <option key={lv}>{lv}</option>
-                  ))}
-                </select>
-              ) : (
-                <span className="badge" title="Set by the covenant's Boons and Hooks">
-                  {l.level}
-                </span>
-              )}
-              <button className="small ghost" onClick={() => update((c) => void (c.income = c.income.filter((y) => y.uid !== i.uid)))}>
-                ✕
-              </button>
-            </div>
-            {type && <div className="small muted">{type.blurb}</div>}
-            <div className="row small">
-              <span>
-                {l.origin === 'base' ? 'Base covenant source' : l.origin === 'secondary' ? 'From Secondary Income' : 'Gained in play'}
-                {l.applied.filter((a) => a.mechanic !== 'secondary-income').map((a) => (
-                  <span key={a.hb.uid} className="badge info" title={a.auto ? 'Chosen for you: set it on the Boon or Hook' : undefined}>
-                    {a.hb.name} ({a.hb.size}){a.auto ? '*' : ''}
-                  </span>
-                ))}
-              </span>
-              {incomeHBs.length > 0 && (
-                <select value="" onChange={(e) => e.target.value && update((c) => void (c.hooksBoons.find((h) => h.uid === e.target.value)!.target = i.uid))}>
-                  <option value="">+ apply a Boon or Hook…</option>
-                  {incomeHBs.map((h) => (
-                    <option key={h.uid} value={h.uid}>
-                      {h.name} ({h.size} {h.kind}){h.note ? ` — ${h.note}` : ''}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <label className="inline" title="Its level is no longer set by Boons and Hooks">
-                <input type="checkbox" checked={!!i.inPlay} onChange={(e) => set((x) => void (x.inPlay = e.target.checked))} /> gained or changed in play
-              </label>
-            </div>
-            <div className="row small">
-              <Field label="This year" hint="The storyguide's choice; usually lasting">
-                <div className="row tight">
-                  <select value={i.modification ?? 'Status Quo'} onChange={(e) => set((x) => void (x.modification = e.target.value as IncomeModification))}>
-                    {INCOME_MODIFICATIONS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.id} (×{m.mult})
-                      </option>
-                    ))}
-                  </select>
-                  <button className="small ghost" title="Roll the Income Modification table: a stress die, botch Slump … 20+ Boom (Covenants ch.5)" onClick={() => set((x) => void (x.modification = rollIncomeModification().id))}>
-                    🎲
-                  </button>
-                </div>
-              </Field>
-              <label className="inline" title={`Enter the pounds by hand instead of the book's ${INCOME_LEVEL_POUNDS[l.level]} £`}>
-                <input type="checkbox" checked={!!i.customPounds} onChange={(e) => set((x) => void ((x.customPounds = e.target.checked), e.target.checked && (x.pounds = l.base)))} /> own figure
-              </label>
-              {i.customPounds && <Stepper value={i.pounds} min={0} step={5} width={50} onChange={(v) => set((x) => void (x.pounds = v))} />}
-              <label className="inline" title="A tenth goes to the Church">
-                <input type="checkbox" checked={!!i.tithed} onChange={(e) => set((x) => void ((x.tithed = e.target.checked), !e.target.checked && (x.miracle = false)))} /> tithed
-              </label>
-              {hasMiracles && (
-                <label className="inline" title={`Tithing Miracles: ×${miracleMultiplierOf(cov)}`}>
-                  <input type="checkbox" checked={!!i.miracle} onChange={(e) => set((x) => void ((x.miracle = e.target.checked), e.target.checked && (x.tithed = true)))} /> Tithing Miracle
-                </label>
-              )}
-              <span style={{ flex: 1 }} />
-              <Total
-                value={`${l.received} £`}
-                label="Income received"
-                parts={[
-                  { label: i.customPounds ? 'Own figure' : `${l.level} source`, value: l.base },
-                  ...(l.gross !== l.base ? [{ label: 'This year / Natural Disaster', value: Math.round((l.gross - l.base) * 10) / 10 }] : []),
-                  ...(l.tithe ? [{ label: 'Tithe (a tenth)', value: -Math.round(l.tithe * 10) / 10 }] : []),
-                  ...(l.miracle ? [{ label: 'Tithing Miracle', value: Math.round(l.miracle * 10) / 10 }] : []),
-                  ...(l.received !== Math.round((l.gross - l.tithe + l.miracle) * 10) / 10 ? [{ label: 'Rounded up', value: Math.round((l.received - (l.gross - l.tithe + l.miracle)) * 10) / 10 }] : []),
-                ]}
-                notes={l.notes}
-              />
-            </div>
-            {l.notes.length > 0 && <div className="small muted">{l.notes.join('; ')}</div>}
-          </div>
-        );
-      })}
-      <div className="row" style={{ marginTop: 6 }}>
-        <button className="small" onClick={() => update((x) => void x.income.push({ uid: uid(), name: 'Income source', type: 'Agriculture', level: 'Typical', pounds: 100, customPounds: false, inPlay: true }))}>
-          + Income source gained in play
-        </button>
-        <label className="inline small" title="Covenants ch.5: the 100 £ guideline assumes about six magi">
-          <input type="checkbox" checked={!!cov.finances.magiIncomeAdjust} onChange={(e) => update((x) => void (x.finances.magiIncomeAdjust = e.target.checked))} /> adjust the principal source by
-          15 £ per magus above or below six
-        </label>
-      </div>
-      {hasMiracles && (
-        <Field label="Tithing Miracles multiplier" hint="1.8 by default (the tithed tenth made good and the rest doubled); up to 3">
-          <Stepper value={miracleMultiplierOf(cov)} min={1} max={3} step={0.1} width={46} onChange={(v) => update((x) => void (x.finances.miracleMultiplier = Math.round(v * 10) / 10))} />
-        </Field>
-      )}
-      {f.incomeIssues.map((iss, k) => (
-        <div key={k} className="issue warning">
-          <span className="badge warn">check</span>
-          <div className="msg">{iss.message}</div>
-          {iss.fix && (
-            <button className="small" onClick={() => update((x) => iss.fix!(x))}>
-              {iss.fixLabel ?? 'Fix'}
-            </button>
-          )}
-        </div>
-      ))}
-      <HowItWorks label="How the sources follow the Boons and Hooks">
-        Sources and their levels follow the Boons and Hooks (Covenants ch.5): one Typical source (100 £) to start; Secondary Income adds a Typical source; Wealth raises a Typical source to Greater
-        (250 £, Minor) or Legendary (1000 £, Major); Poverty leaves one Lesser source (40 £, Minor) or none (Major). Right protects a source but adds nothing. A * marks a Boon or Hook placed on a
-        source for you. What the covenant receives is rounded up.
-      </HowItWorks>
     </Card>
   );
 }

@@ -78,6 +78,8 @@ export function planYearEnd(cov: Covenant, dc: DerivedCovenant, o: YearEndOption
   const expenditure = f.totalExpenditure;
   const balance = f.balance;
   const lines: string[] = [`Income ${income} £, expenditure ${expenditure} £: ${balance >= 0 ? 'a surplus of' : 'a shortfall of'} ${Math.abs(balance)} £.`];
+  // a manor's knight service (LoM line 3034), spent among the year's tithes and taxes (Covenants line 3791)
+  for (const l of f.incomeLines) if (l.service) lines.push(`${l.source.name}: ${l.service.text.replace(/^K/, 'k')}, among the year's expenditure.`);
   const treasuryAfter = Math.round((cov.finances.treasury + balance) * 10) / 10;
   if (treasuryAfter < 0) lines.push(`The treasury would be ${treasuryAfter} £: cut costs (Emergency Savings: perks, wages, lay-offs or neglect, each costing Loyalty) or find income.`);
   const fell = cov.finances.lastExpenditure !== undefined && expenditure < cov.finances.lastExpenditure;

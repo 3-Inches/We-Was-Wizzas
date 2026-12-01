@@ -102,6 +102,8 @@ export function buildTestSaga(data: GameData, o: TestSagaOptions): SagaState {
     if (i === 2) lab.virtues = [{ uid: 'mx', defId: 'missing-equipment-flaw', alt: 'Longevity Rituals+Vis Extraction' }, { uid: 'cr', defId: 'cramped-flaw' }];
     cov.labs.push(lab);
   });
+  // a manor gained in play that owes a knight's service, met by a mercenary knight (Lords of Men ch.6)
+  cov.income.push({ uid: 'manor', name: 'Hillside manor', type: 'Agriculture', level: 'Lesser', pounds: 40, inPlay: true, manor: { knights: 1, way: 'mercenary' } });
   cov.visSources = [{ uid: 'vs', name: 'Spring of Vim', art: 'Vi', pawnsPerYear: 6 }];
   cov.visStocks = [{ art: 'Cr', pawns: 20 }, { art: 'Co', pawns: 10 }, { art: 'Vi', pawns: 20 }];
   const hook = (name: string, kind: 'hook' | 'boon', size: 'Minor' | 'Major' = 'Minor') => {

@@ -5,6 +5,7 @@
 // the players' covenant. Ages are those the book gives for its present (1220).
 
 import type { Art, Form, Technique } from '../types';
+import type { ManorRecord } from '../../engine/incomeTypes';
 
 export type Wealth = 'poor' | 'modest' | 'comfortable' | 'rich' | 'very rich';
 export type Holdings = 'poor' | 'modest' | 'good' | 'great';
@@ -234,6 +235,8 @@ export interface BookCovenant {
   soldiers?: Record<string, number>;
   /** not yet a member of the Tribunal: the motion (BookMotion id) that would admit it; its magi have no sigils until it passes */
   joins?: string;
+  /** its principal source of income is a manor or manorial estate (Lords of Men ch.6), and the knight service it owes, where the book says */
+  manor?: ManorRecord;
   /** chapter houses: name and place */
   chapters?: { name: string; place: string }[];
   line: number;

@@ -6,7 +6,7 @@
 
 import { ART_NAMES, type Art } from '../data';
 import type { Rng } from './dice';
-import type { IncomeModification, LabProject, Owed, Season, SeasonActivityKind, SeasonLogEntry, TribunalNews } from './types';
+import type { IncomeModification, KnightServiceWay, LabProject, Owed, Season, SeasonActivityKind, SeasonLogEntry, TribunalNews } from './types';
 
 /** One character's part of the season's story: their name and phrase, and the season entry it tells. */
 export interface ToldPerson {
@@ -52,6 +52,8 @@ export interface ChronicleFacts {
     /** at the year's end: each source of income's year, the vis gathered, the accounts */
     incomes?: { name: string; mod: IncomeModification }[];
     vis?: { name: string; art: Art; pawns: number }[];
+    /** a manor's knight service, met this year (Lords of Men ch.6) */
+    service?: { name: string; knights: number; way: KnightServiceWay }[];
     balance?: number;
     treasury?: number;
     feasts?: boolean;
@@ -295,6 +297,14 @@ export function writeChronicle(f: ChronicleFacts, rng: Rng): ChronicleSection[] 
         const moved = inc.filter((i) => i.mod !== 'Status Quo');
         lines.push(moved.length ? `${list(moved.map((i) => `${i.name} ${INCOME[i.mod]}`))}${inc.length > moved.length ? `; the rest kept to their usual` : ''}.` : 'Every source of the covenant’s income kept to its usual: no great windfalls, and no disasters.');
       }
+      for (const s of c.service ?? [])
+        lines.push(
+          s.way === 'scutage'
+            ? `The scutage owed for ${s.name} went to its liege in silver.`
+            : s.way === 'mercenary'
+              ? `${s.knights === 1 ? 'A hired knight' : `${s.knights} hired knights`} served the year’s due for ${s.name}, at the covenant’s cost.`
+              : `${s.knights === 1 ? 'A knight' : `${s.knights} knights`} of the covenant’s household rode out to serve the year’s due for ${s.name}.`,
+        );
       if (c.balance !== undefined && c.treasury !== undefined)
         lines.push(
           c.balance >= 0

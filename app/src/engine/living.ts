@@ -330,6 +330,8 @@ export function* livingCovenantSteps(book: TribunalBook, def: BookCovenant, g: L
   const weak = cov.hooksBoons.some((h) => h.kind === 'hook' && /^weak aura$/i.test(h.name)) ? 1 : 0;
   cov.aura = Math.max(0, def.aura - auraBoons + weak);
   if (def.labAura) cov.labAura = { name: def.labAura.name, realm: def.labAura.realm, strength: def.labAura.strength, count: def.labAura.count, seasonsEach: def.labAura.seasonsEach, text: def.labAura.text };
+  // a manorial estate, as the book describes it (Lords of Men ch.6)
+  if (def.manor && cov.income[0]) Object.assign(cov.income[0], { name: 'The manorial estate', type: 'Agriculture', manor: { ...def.manor } });
   cov.description = def.summary;
   cov.notes = [
     `${def.place}. From ${book.title} (line ${def.line}).`,

@@ -5,6 +5,7 @@ import type { Characteristic, HookBoonDef } from '../data';
 import type { BudgetKind, Covenant, CovenantHookBoon, IncomeModification, IncomeSource, Specialist } from './types';
 import { troubleIncomeMult } from './calamity';
 import { workingCraft } from './craftTraits';
+import { knightServiceCost, type KnightServiceCost } from './manor';
 
 // ------------------------------------------------------------------------------ Income
 
@@ -252,6 +253,8 @@ export interface IncomeLine {
   gross: number;
   tithe: number;
   miracle: number;
+  /** what the year's knight service costs, if it is a manor that owes any (Lords of Men ch.6): a payment to the liege, spent in the year's expenditure, not taken off `received` */
+  service?: KnightServiceCost;
   received: number;
   /** Boons and Hooks that apply to it */
   applied: { hb: CovenantHookBoon; mechanic: HBMechanic; auto: boolean }[];
@@ -263,6 +266,8 @@ export interface IncomeResult {
   /** each Boon or Hook that applies to an income source → the source uid */
   targets: Map<string, string>;
   income: number;
+  /** the year's knight service for the covenant's manors, in pounds: spent among the Tithes (Covenants line 3791) */
+  service: number;
   debt: number;
   issues: { message: string; fix?: (c: Covenant) => void; fixLabel?: string }[];
   miracleMultiplier: number;
@@ -359,7 +364,12 @@ export function computeIncome(cov: Covenant, magi: number): IncomeResult {
     const type = INCOME_TYPES.find((t) => t.id === s.type);
     if (type?.needsRight && !applied.some((a) => a.mechanic === 'right' || a.mechanic === 'contested-resource')) notes.push(`${type.id} usually needs the Right Boon (or take Contested Resource)`);
     const t = receivedAfterTithe(gross, !!s.tithed, !!s.miracle && hasMiracles, mult);
-    return { source: s, origin, level, base, gross, tithe: t.tithe, miracle: t.miracle, received: t.received, applied, notes };
+    // a manor's knight service is owed for holding the land, whatever the year brings (LoM line 3034). It is
+    // paid to the liege, so it is spent with the year's other "taxes to a feudal overlord" (Covenants line 3791),
+    // not taken from what the source brings in
+    const service = knightServiceCost(s);
+    if (service) notes.push(`${service.text} a year, spent with the year's tithes and taxes`);
+    return { source: s, origin, level, base, gross, tithe: t.tithe, miracle: t.miracle, ...(service ? { service } : {}), received: t.received, applied, notes };
   });
 
   // how many sources the Boons and Hooks allow
@@ -393,7 +403,8 @@ export function computeIncome(cov: Covenant, magi: number): IncomeResult {
   const debtHook = hbs.filter((x) => x.m === 'indebted' && x.hb.active !== false);
   const share = Math.min(1, debtHook.reduce((s, x) => s + (x.hb.size === 'Major' ? 0.75 : 0.25), 0));
   const debt = Math.ceil(income * share - 1e-9);
-  return { lines, targets, income, debt, issues, miracleMultiplier: mult, hasMiracles };
+  const service = lines.reduce((s, l) => s + (l.service?.pounds ?? 0), 0);
+  return { lines, targets, income, service, debt, issues, miracleMultiplier: mult, hasMiracles };
 }
 
 // ------------------------------------------------------------------------------ Build Point pools

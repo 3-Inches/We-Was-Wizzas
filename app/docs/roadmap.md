@@ -16,13 +16,25 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch K. *Lords of Men*, part 1
+### Batch L. *Lords of Men*, part 2: mounted combat
 
-*Judgment.* Next item 1 is L, so this batch first splits it, then builds the first part.
+*Judgment.* M. On the Combat page (`src/engine/combat.ts`, `src/ui/character/sheet/CombatTab.tsx`, used by the Dice page's combat part), as modifiers to the rolls already there: Mounted Combat (LoM line 5375: the horse's own Abilities, the charge, the lance, fighting a mounted foe), Battlefield Situations (line 5555: higher ground, attacking from behind, and the rest), and Horses (line 2332) as the mount's statistics, from the bestiary where it has them. The Optional Combat Rules that change the round itself (the Combat Round, Tactical Movement, Engaging and Disengaging, lines 4891 to 5225), Non-Lethal Combat (line 5640) and Advanced Group Combat (line 5731) get a pointer: a troupe chooses them once, and they change play at the table more than any sum. Big files: none.
 
-1. **Write the split here, before building.** Read the book's chapters by their headings (Retinue and Offices from line 576, Leisure 1865, Manorial Fiefs 3040, Peasantry 3584, Massed Combat 4072, Optional Combat Rules 4887, Arms & Armor 5858) and apply principle 11: what a troupe uses more than once in a saga is built; the rest gets a pointer (`{ book, line }` and `<RulesNote>`). Write each part as a batch under Now (K, then L and on), each one session, with the pages and files it touches and the big files of `src/quality.test.ts` it will add to. Next item 1 already places the parts: mass combat (battles, battlefield events, sieges) as one Game Table page; mounted combat as modifiers on the Combat page (`src/engine/combat.ts`); a manor as a covenant income source (`IncomeSource`, `src/engine/covenantRules.ts`), with its peasants, court and tithes; a lord's retinue, offices and wardship; pointers for hawking, tournaments and law. Follow that placement; where the book gives a choice it leaves open (a manor as a new kind of income source, or as an existing one with its own card), cite what settles it, as `CLAUDE.md` asks, before calling it the owner's.
-2. **Build the first part.** The lead's recommendation is the manor first: an income source is reckoned at every year's end the covenant lives, where a battle is rare. The split may put another part first, with its reason written beside it. Whatever is built takes the season, the year's end and Unlog into account (the integration checklist), and its cards open on something the character or covenant can do (`firstChoice.cjs`).
-3. **Take the leftovers of Found that touch the same files,** if the session has room: none of the current ones are required.
+### Batch M. *Lords of Men*, part 3: arms and armor
+
+*Mechanical.* S to M. The supplement's weapons and armor (LoM line 5858 on: availability, quality, the new weapons, crossbows, the expanded armor and its outfittings, fighting without a helmet as an option) into the weapon and armor lists the Combat page and the Market read (`src/data/generated/weapons.json` is read from the core book by `tools/extract/`; a second source for the supplement, marked with its book). Pair with L if that session has room. Big files: `src/ui/pages/MarketPage.tsx` if the Market lists them; split it first.
+
+### Batch N. *Lords of Men*, part 4: battles
+
+*Judgment.* L. One Game Table page for a battle (Next item 1's placement): the armies a noble can raise and what they cost (LoM line 4076: vassal forces by title, line 4102; the mercenary budget, line 4136; the price of troops, line 4183), Heroic Endeavors as the player characters' part in it (line 4209: the event's maneuver, size and enemy as its Ease Factor, line 4310), the battle's outcome, and Morale and Discipline (line 5767). Files: a new `src/engine/battle.ts`, `src/data/battle.ts` and a page in `src/ui/pages/`, its place in the Game Table's menu. Big files: none expected.
+
+### Batch O. *Lords of Men*, part 5: sieges
+
+*Judgment.* M. Siegecraft (LoM line 4488) on the battles page: the siege's seasons (a siege that lasts a season is a season's work for those in it, so it goes through `useSeasonWork` and the Resolve step), engines, mining, supply and starvation, assault. Files: N's, and the covenant's defenses where it is the one besieged (*Covenants* fortifications, `src/engine/covenant.ts`, a big file: split first).
+
+### Batch P. *Lords of Men*, part 6: a lord's household
+
+*Judgment.* M. For a companion or covenant with a lord's standing: the Gratitude system (LoM line 520) and what Gratitude buys (the table at line 554), the retinue (line 576), offices (line 734) and vassals (line 893) as records on the character's Society card (`src/ui/character/sheet/SocietyCard.tsx`), the Prudhomme Reputation (line 1220) with the Reputations already kept. Wardship of heirs and widows (lines 961 and 981), the family and marriage (line 580) and agents (line 1071) with it. Pointers, from the reader or the Roleplay page, for what a troupe reads once: Public Power for Women (line 1301), the Comparison of Titles (line 1398), Interference (line 1644), the Hunt (line 2041), Hawking (line 2491), Running an Establishment (line 2535), Romance (line 2688), Patronage (line 2738), the Tournament and its melee (lines 2766 and 2856), the Manor Court (line 3346), the Church on the manor (line 3442), and the Peasantry (line 3584, and the Agricultural Year, line 3920). Big files: none.
 
 ## Found
 
@@ -39,7 +51,7 @@ In the owner's order. Before each, apply principle 11: build what a troupe will 
 
 Already built: *Hedge Magic*, *Realms of Power: Faerie*, *The Mysteries*, *The Church*, *Hermetic Projects*.
 
-1. ***Lords of Men*.** *Judgment.* L. Build mass combat (battles, battlefield events, sieges) as one Game Table page; mounted combat as modifiers on the Combat page; a manor as a covenant income source, with its peasants, court and tithes (LoM line 3060 on); a lord's retinue, offices and wardship (LoM line 576). Point at hawking, tournaments and law.
+1. ***Lords of Men*.** Split into Batches K to P (Batch K, done; L to P under Now): the manor, mounted combat, arms and armor, battles, sieges, a lord's household, and pointers for the rest.
 2. ***Apprentices*.** *Judgment.* M. Gifted children: child characters in the builder (apprentices in play are built already), Turbulence as a roll, the stages of maturing, Cantations as a spell list, the schools.
 3. ***Ancient Magic*.** *Judgment.* L. Each lost tradition as a Breakthrough to research, with its book's Insight sources (original research is built); Defixio and Hyperborean hymns as magic to use. Point at the rest until a saga wants it.
 4. ***Realms of Power: The Infernal*.** *Judgment.* L. Copy the shape of the Faith page. The Maleficia (RoP_I line 5032), the three Goetic Arts not yet built (line 5807), infernal characters, Infernal Warping and its causes (line 566), possession and exorcism (Church line 1568, RoP_D line 4011).
@@ -77,6 +89,9 @@ Out of scope:
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch K** (*Lords of Men*, part 1, #102):
+- The book split into Batches K to P; a manor as a covenant's source of income (LoM line 3030): an Agriculture source marked a manor, with the knight service it owes and how it is met (scutage, a mercenary knight, a knight of the mesnie, line 3034), its cost a payment to the liege, spent each year whatever the harvest among the tithes and taxes (*Covenants* line 3791), and said in the Plan, the year's end and the Chronicle; pointers to buying, renting, allods, improving, the manor court and the peasantry; Triamore holds a manorial estate, and the practice saga's covenant a manor owing a knight. The review found, and the batch fixed, the cost first taken from the manor's income (which could leave it below nothing, and the Indebted Hook's interest with it), scutage at its ceiling where England's is two pounds and not levied every year, and a ticked manor left at a Typical source's level.
 
 **Batch J** (four findings from Batch I):
 - The clock's own botch rolls (the year's end attendant's care, the aging crisis's Stamina roll) and the society rolls, a blow in combat and the opposed roll take a negative Sympathy Trait's dice, held by a guard on every stress roll in the engine; False Power is held to the Supernatural Virtues it can apply to, each copy after the first Minor, and Demonic Might and Demonic Powers to half the character's Virtues; a typed choice is compared as the rules check compares it, on every road; the saga generator's monk takes the Regular Flaw only as the rules check allows, and six practice sagas' monks hold the Rule in place of a Minor Flaw instead of a second copy; *Hermetic Projects*' laboratory texts are the book's words, checked. The review found, and the batch fixed, holy work's hand-rolled stress dice (golem, Merkavah), a Longevity Ritual that did not carry its holder through a crisis (the year's end and the years aged before play), and False Power applied to Corruption and Chthonic Magic.

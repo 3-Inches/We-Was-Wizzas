@@ -6,9 +6,12 @@ import type { Art, Characteristic, CharType, Effect, Form, Technique, VFSize, Sp
 import type { CustomContent } from '../data';
 import type { Mechanics } from '../data/mechanics';
 import type { SeasonActivityKind, SeasonLogEntry, SeasonUndo } from './seasonLogTypes';
+import type { IncomeSource } from './incomeTypes';
 
 // a season's log, kept in seasonLogTypes.ts
 export type { SeasonActivityKind, SeasonLogEntry, SeasonUndo };
+// a covenant's sources of income, kept in incomeTypes.ts
+export type { IncomeModification, IncomeSource, ManorRecord, KnightServiceWay } from './incomeTypes';
 
 export const SCHEMA_VERSION = 1;
 
@@ -1605,31 +1608,6 @@ export interface Loan {
   from: string;
   pounds: number;
   year: number;
-}
-
-export type IncomeModification = 'Slump' | 'Contraction' | 'Stagnation' | 'Status Quo' | 'Growth' | 'Expansion' | 'Boom';
-
-export interface IncomeSource {
-  uid: string;
-  name: string;
-  type: string;
-  level: 'None' | 'Lesser' | 'Typical' | 'Greater' | 'Legendary';
-  /** pounds a year when entered by hand (customPounds) */
-  pounds: number;
-  /** use `pounds` instead of the book value for the level */
-  customPounds?: boolean;
-  /** the yearly change set by the storyguide (Covenants ch.5) */
-  modification?: IncomeModification;
-  /** the change was rolled at the year's end (a stress die on the table): it is this year's only */
-  rolled?: boolean;
-  /** gained or changed in play: its level is not set by Boons and Hooks */
-  inPlay?: boolean;
-  /** a tenth goes to the Church */
-  tithed?: boolean;
-  /** the Tithing Miracles Boon increases it */
-  miracle?: boolean;
-  /** past years' lasting changes (Income Modification made permanent), multiplied together */
-  factor?: number;
 }
 
 export interface Covenant {
