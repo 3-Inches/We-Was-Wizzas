@@ -97,6 +97,7 @@ export const TOOLKIT_GUIDE: RpGuide = {
         {
           points: [
             ['The covenant’s Overview', 'keeps the **Aura** and its changes, the **Troubles** that strike it, its **Great projects**, and **Magic on the covenant**, which casts one spell on every member at once.'],
+            ['A manor', 'is a source of income on the **Income** card: tick **a manor** on an Agriculture source. Where it owes knight service, say how the service is met. Its cost comes off the manor’s income each year.'],
             ['Each year’s end', 'settles the treasury, the vis and the year of familiarity. It happens when time passes on Seasons, or by hand on the **The year** card of the Finances tab, with Undo.'],
             ['When money runs short,', 'the **Hard times** card lists the book’s savings, each with its cost in Loyalty. Money can be borrowed and vis sold.'],
           ],

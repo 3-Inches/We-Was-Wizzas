@@ -40,7 +40,7 @@ const LIMITS = {
   /** the README's longest line, in characters */
   readmeLongestLine: 431,
   /** Game Mechanics topics with no "In the app" pointer */
-  topicsWithoutPointer: 24,
+  topicsWithoutPointer: 23,
 };
 
 /** Source files over 800 lines, each with its length now. A file may leave this list and none may join it, and
@@ -51,10 +51,10 @@ const BIG_FILES: Record<string, number> = {
   'src/engine/covenant.ts': 1042,
   'src/engine/holy.ts': 877,
   'src/engine/projects.ts': 913,
-  'src/engine/types.ts': 1869,
+  'src/engine/types.ts': 1847,
   'src/ui/character/sheet/LabProjects.tsx': 828,
   'src/ui/character/sheet/MagicTab.tsx': 1031,
-  'src/ui/covenant/FinancesTab.tsx': 1191,
+  'src/ui/covenant/FinancesTab.tsx': 1053,
   'src/ui/pages/MarketPage.tsx': 916,
   'src/ui/pages/QuickBuildPage.tsx': 823,
 };

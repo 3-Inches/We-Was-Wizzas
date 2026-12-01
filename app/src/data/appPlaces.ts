@@ -142,6 +142,7 @@ export const APP_PLACES: Record<string, AppPlace[]> = {
     { text: 'Quick build → Fill out the covenant', page: 'build', tab: 'covenant' },
   ],
   loyalty: [{ text: `${COV} → Covenfolk, Finances & Loyalty → Loyalty` }],
+  'manors-and-peasants': [{ text: `${COV} → Covenfolk, Finances & Loyalty → Income: a manor, the knight service it owes and what meeting it costs` }],
   'vis-sources-and-stocks': [{ text: `${COV} → Library & Vis` }],
   libraries: [{ text: `${COV} → Library & Vis (the covenant rolls and the scriptorium)` }, { text: `${SHEET} → Seasons & Aging → Writing and copying` }, { text: 'Quick build → Fill out the covenant (books for the magi)', page: 'build', tab: 'covenant' }],
   'the-aegis-of-the-hearth': [{ text: `${COV} → Overview → Magic on the covenant` }],

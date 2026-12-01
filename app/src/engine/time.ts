@@ -626,6 +626,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
           ...chronicleCovenant(cov),
           incomes,
           vis: ye.harvestVis ? cov.visSources.filter((s) => !skip.includes(s.uid) && s.pawnsPerYear > 0).map((s) => ({ name: s.name, art: s.art, pawns: s.pawnsPerYear })) : [],
+          service: dc.finances.incomeLines.flatMap((l) => (l.service ? [{ name: l.source.name, knights: l.service.knights, way: l.service.way }] : [])),
           balance: plan.balance,
           treasury: cov.finances.treasury,
           feasts: plan.feasts,

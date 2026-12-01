@@ -340,6 +340,8 @@ const TRIAMORE: BookCovenant = {
   summary: 'A castle and manorial estate long embroiled in mundane politics, kept from censure by its shrewd princeps Daria la Gris. Weakened by recent deaths and Twilight, it seeks new members and guests; its library is famed, and guests are expected to contribute to it.',
   wealth: 'comfortable', library: 'good', vis: 'some', gild: 'apple',
   folk: { grogs: 12, servants: 20, craftsmen: 5, laborers: 15, text: 'The household of a castle and manor.' },
+  // "holds a castle and a manorial estate" (GotF line 1397); the book names no knight service owed for it
+  manor: { knights: 0, way: 'scutage' },
   hooksBoons: [
     ['boon-Major-exceptional-book', 'its famed library'], ['boon-Minor-wealth', 'a comfortable manorial estate'], ['boon-Minor-tower-keep', 'its castle on the Meuse'], ['hook-Major-castle', 'a castle on the Meuse'],
     ['hook-Minor-weak-aura', 'a Magic aura of only 2'], ['hook-Major-mundane-politics', 'long embroiled in the politics of Lower Lorraine'], ['hook-Major-tribunal-border', 'the western fringe of the Rhine, by the Normandy Tribunal'],

@@ -5,6 +5,7 @@ import type { Characteristic, HookBoonDef } from '../data';
 import type { BudgetKind, Covenant, CovenantHookBoon, IncomeModification, IncomeSource, Specialist } from './types';
 import { troubleIncomeMult } from './calamity';
 import { workingCraft } from './craftTraits';
+import { knightServiceCost, type KnightServiceCost } from './manor';
 
 // ------------------------------------------------------------------------------ Income
 
@@ -252,6 +253,8 @@ export interface IncomeLine {
   gross: number;
   tithe: number;
   miracle: number;
+  /** what the year's knight service costs, if it is a manor that owes any (Lords of Men ch.6); taken off `received` */
+  service?: KnightServiceCost;
   received: number;
   /** Boons and Hooks that apply to it */
   applied: { hb: CovenantHookBoon; mechanic: HBMechanic; auto: boolean }[];
@@ -359,7 +362,10 @@ export function computeIncome(cov: Covenant, magi: number): IncomeResult {
     const type = INCOME_TYPES.find((t) => t.id === s.type);
     if (type?.needsRight && !applied.some((a) => a.mechanic === 'right' || a.mechanic === 'contested-resource')) notes.push(`${type.id} usually needs the Right Boon (or take Contested Resource)`);
     const t = receivedAfterTithe(gross, !!s.tithed, !!s.miracle && hasMiracles, mult);
-    return { source: s, origin, level, base, gross, tithe: t.tithe, miracle: t.miracle, received: t.received, applied, notes };
+    // a manor's knight service is owed for holding the land, whatever the year brings (LoM line 3034)
+    const service = knightServiceCost(s);
+    if (service) notes.push(service.text);
+    return { source: s, origin, level, base, gross, tithe: t.tithe, miracle: t.miracle, ...(service ? { service } : {}), received: t.received - (service?.pounds ?? 0), applied, notes };
   });
 
   // how many sources the Boons and Hooks allow
