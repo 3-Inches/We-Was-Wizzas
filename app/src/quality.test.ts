@@ -352,6 +352,7 @@ const ENGINE_NO_SYMPATHY: Record<string, string> = {
   perilDamage: 'the peril’s damage; the Soak roll set against it cannot botch',
   itemStressCheck: 'an item at risk, not its owner',
   rollFlawedStory: 'the story’s deciding roll, its total and botch dice entered by hand for no character chosen',
+  horseStressRoll: 'the horse’s own roll (its hooves), not its rider’s',
 };
 /** Exported engine functions that roll a stress die of a fixed count, or of a `botchDice` that is 1 when none is given, and whether each takes one. */
 function fixedCountRolls(): Map<string, boolean> {

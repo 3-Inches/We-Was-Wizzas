@@ -27,7 +27,7 @@ import { simulate } from '../guided/simulate';
 import { ageYears } from '../longterm';
 import { longevityBonus } from '../enchant';
 import { labTotal } from '../magic';
-import { optionOn } from '../optional';
+import { bookOn, optionOn } from '../optional';
 import { GUILD_RANKS, type GuildRank } from '../society';
 import { PHYLAI, PRIVILEGES, RHINE_GILDS } from '../tribunal';
 import { abilityXpForScore } from '../xp';
@@ -267,7 +267,7 @@ function attempt(o: GenOptions, g: GenContext): Generated {
     const line = craftTraitsLine(characterCraftTraits(c, data, trade.param));
     if (line) log.push(`At their craft (${trade.param}): ${line}.`);
   }
-  addGear(c, d, role, rng, data);
+  addGear(c, d, role, rng, data, bookOn(saga, 'LoM'));
   tribunalCustoms(c, saga, rng, log);
   fillChoices(c, data, rng);
   if (c.type === 'magus' && o.spells) {
@@ -415,8 +415,10 @@ function addTraits(c: Character, role: Role, rng: () => number) {
 }
 
 /** Arms and armor for the role, by the weapon Ability the build gave the character. */
-function addGear(c: Character, d: DerivedCharacter, role: Role, rng: () => number, data: GameData) {
+function addGear(c: Character, d: DerivedCharacter, role: Role, rng: () => number, data: GameData, lom: boolean) {
   if (!role.gear) return;
+  // a knight rides a warhorse (LoM, Horses, line 2348; DE's destrier without the book)
+  if (role.gear === 'knight') c.equipment.mount = { horseId: lom ? 'destrier' : 'horse-destrier' };
   const score = (id: string) => d.abilities.find((a) => a.abilityId === id)?.total ?? 0;
   const has = (id: string) => data.weapons.some((w) => w.id === id);
   const add = (weaponId: string, shieldId?: string) => has(weaponId) && c.equipment.weapons.push({ uid: uid(), weaponId, shieldId: shieldId && has(shieldId) ? shieldId : undefined });

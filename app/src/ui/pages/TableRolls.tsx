@@ -4,31 +4,32 @@
 
 import { useState } from 'react';
 import { CHARACTERISTICS, CHAR_NAMES, type Characteristic, type GameData } from '../../data';
-import { abilityTotal, deriveCharacter, type DerivedCharacter } from '../../engine/character/derive';
-import { characterBotchDice, rollBotchDice } from '../../engine/botchDice';
-import { allCombatLines, woundFromDamage } from '../../engine/combat';
-import { COVERAGE, DEPRIVATION, HEAT_SOURCES, IMPACTS, OPPOSED_PRESETS, actionPenalties, deprivationEase, exchange, exchangeOutcome, fallingBonus, opposedOutcome, opposedRoll, penaltyText, perilDamage, staminaCheck, type Exchange, type ExchangeOptions, type SideRoll, type WoundLevel } from '../../engine/rolls';
+import { abilityTotal, deriveCharacter } from '../../engine/character/derive';
+import { rollBotchDice } from '../../engine/botchDice';
+import { woundFromDamage } from '../../engine/combat';
+import { COVERAGE, DEPRIVATION, HEAT_SOURCES, IMPACTS, OPPOSED_PRESETS, actionPenalties, deprivationEase, fallingBonus, opposedOutcome, opposedRoll, penaltyText, perilDamage, staminaCheck, type SideRoll, type WoundLevel } from '../../engine/rolls';
 import { AfterRoll } from '../AfterRoll';
 import { MythicToggle, mythicBonus } from '../MythicToggle';
-import { DEFAULT_HOUSE_RULES, type Character, type HouseRules } from '../../engine/types';
+import { DEFAULT_HOUSE_RULES, type Character, type HouseRules, type Saga } from '../../engine/types';
 import { useStore } from '../../store/store';
 import { Card, Field, Stepper, signed } from '../kit';
 import { PeopleOptions, type PeopleGroup } from '../play';
 
-interface Ctx {
+export interface Ctx {
   chars: Character[];
   data: GameData;
   rules?: HouseRules;
   /** the same people by whose they are: the players', the storyguide's, each of the Tribunal's covenants */
   groups?: PeopleGroup[];
+  saga?: Saga;
 }
 
-const derive = (x: Ctx, id?: string) => {
+export const derive = (x: Ctx, id?: string) => {
   const c = x.chars.find((y) => y.id === id);
   return c ? { c, d: deriveCharacter(c, x.data, x.rules ?? DEFAULT_HOUSE_RULES) } : undefined;
 };
 
-function CharSelect({ x, value, onChange, label = 'Who' }: { x: Ctx; value?: string; onChange: (id?: string) => void; label?: string }) {
+export function CharSelect({ x, value, onChange, label = 'Who' }: { x: Ctx; value?: string; onChange: (id?: string) => void; label?: string }) {
   if (!x.chars.length) return null;
   return (
     <Field label={label}>
@@ -48,9 +49,9 @@ function CharSelect({ x, value, onChange, label = 'Who' }: { x: Ctx; value?: str
   );
 }
 
-const woundText = (w: WoundLevel) => (w === 'none' ? 'no wound' : w === 'dead' ? 'death' : `a${w === 'incapacitating' ? 'n' : ''} ${w[0].toUpperCase()}${w.slice(1)} Wound`);
+export const woundText = (w: WoundLevel) => (w === 'none' ? 'no wound' : w === 'dead' ? 'death' : `a${w === 'incapacitating' ? 'n' : ''} ${w[0].toUpperCase()}${w.slice(1)} Wound`);
 
-function useApplyWound() {
+export function useApplyWound() {
   const updateCharacter = useStore((s) => s.updateCharacter);
   return (id: string, w: WoundLevel) =>
     updateCharacter(id, (c) => {
@@ -234,134 +235,6 @@ function AfterContest({ x, last, setLast, push }: { x: Ctx; last: Contest; setLa
 
 // ------------------------------------------------------------------ a blow in combat
 
-function lineOptions(x: Ctx, d: DerivedCharacter) {
-  return allCombatLines(d, x.data);
-}
-
-export function BlowCard({ x }: { x: Ctx }) {
-  const apply = useApplyWound();
-  const [atkId, setAtkId] = useState<string>();
-  const [dfnId, setDfnId] = useState<string>();
-  const [atkLine, setAtkLine] = useState(0);
-  const [dfnLine, setDfnLine] = useState(0);
-  const [m, setM] = useState({ atk: 6, dam: 5, dfn: 6, soak: 3, size: 0 });
-  const [res, setRes] = useState<{ id: number; text: string; wound: WoundLevel; to?: string; ex: Exchange; o: ExchangeOptions; who: string }>();
-  const A = derive(x, atkId);
-  const D = derive(x, dfnId);
-  const al = A ? lineOptions(x, A.d).filter((l) => l.atk !== null) : [];
-  const dl = D ? lineOptions(x, D.d) : [];
-  const atk = A ? (al[atkLine]?.atk ?? 0) : m.atk;
-  const dam = A ? (al[atkLine]?.dam ?? 0) : m.dam;
-  const dfn = D ? (dl[dfnLine]?.dfn ?? 0) : m.dfn;
-  const soak = D ? D.d.soak : m.soak;
-  return (
-    <Card title="A blow in combat">
-      <p className="small muted" style={{ marginTop: 0 }}>
-        Attack against Defense, each with a stress die. If it lands, the Attack Advantage plus the weapon’s Damage, less Soak, gives the wound.
-      </p>
-      <div className="grid grid-2">
-        <div className="row small">
-          <CharSelect x={x} value={atkId} onChange={(id) => (setAtkId(id), setAtkLine(0))} label="Attacker" />
-          {A ? (
-            <Field label="With">
-              <select value={atkLine} onChange={(e) => setAtkLine(Number(e.target.value))}>
-                {al.map((l, i) => (
-                  <option key={i} value={i}>
-                    {l.name} (Atk {signed(l.atk ?? 0)}, Dam {signed(l.dam ?? 0)})
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : (
-            <>
-              <Field label="Attack">
-                <Stepper value={m.atk} width={40} onChange={(v) => setM({ ...m, atk: v })} />
-              </Field>
-              <Field label="Damage">
-                <Stepper value={m.dam} width={40} onChange={(v) => setM({ ...m, dam: v })} />
-              </Field>
-            </>
-          )}
-        </div>
-        <div className="row small">
-          <CharSelect x={x} value={dfnId} onChange={(id) => (setDfnId(id), setDfnLine(0))} label="Defender" />
-          {D ? (
-            <Field label="Defending with">
-              <select value={dfnLine} onChange={(e) => setDfnLine(Number(e.target.value))}>
-                {dl.map((l, i) => (
-                  <option key={i} value={i}>
-                    {l.name} (Dfn {signed(l.dfn)})
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : (
-            <>
-              <Field label="Defense">
-                <Stepper value={m.dfn} width={40} onChange={(v) => setM({ ...m, dfn: v })} />
-              </Field>
-              <Field label="Soak">
-                <Stepper value={m.soak} width={40} onChange={(v) => setM({ ...m, soak: v })} />
-              </Field>
-              <Field label="Size">
-                <Stepper value={m.size} min={-4} max={10} width={34} onChange={(v) => setM({ ...m, size: v })} />
-              </Field>
-            </>
-          )}
-        </div>
-      </div>
-      <button
-        className="primary"
-        style={{ marginTop: 6 }}
-        onClick={() => {
-          const o: ExchangeOptions = { atk, dam, dfn, soak, size: m.size, wound: D ? (e) => woundFromDamage(D.d, e) : undefined };
-          const r = exchange(o, undefined, characterBotchDice(A?.c, 1), characterBotchDice(D?.c, 1));
-          const who = `${A?.c.name ?? 'The attacker'} strikes at ${D?.c.name ?? 'the defender'}.`;
-          setRes({ id: Date.now(), text: `${who} ${r.text}`, wound: r.wound, to: D?.c.id, ex: r, o, who });
-        }}
-      >
-        Strike
-      </button>
-      {res && (
-        <div className="stack" style={{ gap: 4, marginTop: 6 }}>
-          {(['attack', 'defense'] as const).map((k) => {
-            const g = k === 'attack' ? A : D;
-            if (!g) return null;
-            const r = res.ex[k];
-            const other = res.ex[k === 'attack' ? 'defense' : 'attack'];
-            const fell = r.botched ? r.base : r.total - (r.bonus ?? 0);
-            return (
-              <AfterRoll
-                key={`${res.id}${k}`}
-                c={g.c}
-                d={g.d}
-                total={fell}
-                ease={other.botched ? null : k === 'attack' ? other.total + 1 : other.total}
-                botchFaces={r.faces}
-                what={k === 'attack' ? 'Attack' : 'Defense'}
-                onChange={(ch) => {
-                  const next: SideRoll = { ...r, botched: ch.botch, faces: ch.faces ?? r.faces, total: ch.botch ? 0 : fell + ch.bonus, bonus: ch.bonus };
-                  const ex = exchangeOutcome(k === 'attack' ? next : res.ex.attack, k === 'defense' ? next : res.ex.defense, res.o);
-                  setRes({ ...res, ex, wound: ex.wound, text: `${res.who} ${ex.text}` });
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
-      {res && (
-        <div className="row small" style={{ marginTop: 6 }}>
-          <span style={{ flex: 1 }}>{res.text}</span>
-          {res.to && res.wound !== 'none' && (
-            <button className="small danger" onClick={() => (apply(res.to!, res.wound), setRes({ ...res, to: undefined }))}>
-              Give {D?.c.name} {woundText(res.wound)}
-            </button>
-          )}
-        </div>
-      )}
-    </Card>
-  );
-}
 
 // ------------------------------------------------------------------ perils
 

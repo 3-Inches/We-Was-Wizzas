@@ -5,6 +5,9 @@ import type { DerivedCharacter } from './character/derive';
 
 export interface CombatLine {
   name: string;
+  /** the weapon's id in weapons.json */
+  weaponId: string;
+  kind: 'melee' | 'missile';
   ability: string;
   abilityScore: number;
   specialty: boolean;
@@ -44,6 +47,8 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
   if (lightning) notes.push('Lightning Reflexes: +9 Initiative when reacting to surprise');
   return {
     name: label ?? (shield ? `${w.name} & ${shield.name}` : w.name),
+    weaponId: w.id,
+    kind: w.kind,
     ability: w.ability,
     abilityScore: score,
     specialty: spec,
@@ -58,7 +63,11 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
   };
 }
 
-export function allCombatLines(d: DerivedCharacter, data: GameData): CombatLine[] {
+/**
+ * Each way the character can fight. On foot (`onFoot`), "a lance functions as a long spear" (LoM line
+ * 5384; DE line 17080: the long spear "Includes the lance, if used dismounted"), two-handed, so without a shield.
+ */
+export function allCombatLines(d: DerivedCharacter, data: GameData, opts: { onFoot?: boolean } = {}): CombatLine[] {
   const lines: CombatLine[] = [];
   for (const id of ['dodge', 'fist', 'kick']) {
     const w = data.weaponById.get(id);
@@ -67,6 +76,12 @@ export function allCombatLines(d: DerivedCharacter, data: GameData): CombatLine[
   for (const lo of d.char.equipment.weapons) {
     const w = data.weaponById.get(lo.weaponId);
     if (!w) continue;
+    const spear = opts.onFoot && w.id === 'lance' ? data.weaponById.get('spear-long') : undefined;
+    if (spear) {
+      const l = combatLine(d, spear, undefined, `${lo.name ?? w.name} on foot (as a long spear)`);
+      lines.push({ ...l, notes: ['On foot, a lance is used as a long spear.', ...l.notes] });
+      continue;
+    }
     const s = lo.shieldId ? data.weaponById.get(lo.shieldId) : undefined;
     lines.push(combatLine(d, w, s, lo.name));
   }

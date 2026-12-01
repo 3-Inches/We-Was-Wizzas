@@ -4,7 +4,7 @@
 
 import type { Saga } from './types';
 
-export type OptionGroup = 'Health' | 'Laboratory' | 'Covenant' | 'Society & influence' | 'Houses & Mysteries' | 'Tribunal';
+export type OptionGroup = 'Combat' | 'Health' | 'Laboratory' | 'Covenant' | 'Society & influence' | 'Houses & Mysteries' | 'Tribunal';
 
 export interface OptionalRule {
   id: string;
@@ -27,6 +27,8 @@ export interface OptionalRule {
 
 export const OPTIONAL_RULES: OptionalRule[] = [
   // ---------------------------------------------------------------- health
+  { id: 'shockOfCharge', label: 'Shock of the charge', summary: 'A mounted charge that hits a target smaller than the horse may knock it down: the target rolls to stay up.', where: 'Game Table › Dice › Combat & perils: A blow in combat', group: 'Combat', book: 'LoM', line: 5452, endLine: 5466, defaultOn: false, topics: ['combat-options'] },
+  { id: 'movingHorseDefense', label: 'Defensive bonus for moving horses', summary: 'A horse and its rider get +1 to +6 Defense against missiles, by the horse’s gait.', where: 'Game Table › Dice › Combat & perils: the combat rolls, mounted', group: 'Combat', book: 'LoM', line: 5518, endLine: 5520, defaultOn: false, topics: ['combat-options'] },
   { id: 'illness', label: 'Disease and illness', summary: 'Catching diseases, the Disease Penalty, physicians and recovery rolls.', where: 'Combat & Health: the Illness card', group: 'Health', book: 'AA', line: 1700, endLine: 1800, defaultOn: true, topics: ['disease-and-poison', 'medicine-and-healing'] },
   // ---------------------------------------------------------------- laboratory
   { id: 'labRoutines', label: 'Non-standard lab routines', summary: 'Work odd hours or overtime for a bonus to a season’s Lab Total, at a price in health and Warping.', where: 'Lab, Items & Familiar: each lab project with a Lab Total', group: 'Laboratory', book: 'Cov', line: 5692, endLine: 5715, defaultOn: true, topics: ['laboratory-personalization'] },
@@ -56,7 +58,7 @@ export const OPTIONAL_RULES: OptionalRule[] = [
   { id: 'transylvaniaPrivileges', tribunal: 'Transylvan', label: 'Privileges of residence', summary: 'Each magus’s written privilege (cives, socius, colonus, hospes or foederatus) and what it allows and demands.', where: 'Character Overview: Tribunal customs', group: 'Tribunal', book: 'AtD', line: 938, endLine: 1143, defaultOn: false, topics: ['the-transylvanian-tribunal'] },
 ];
 
-export const OPTION_GROUPS: OptionGroup[] = ['Health', 'Laboratory', 'Covenant', 'Society & influence', 'Houses & Mysteries', 'Tribunal'];
+export const OPTION_GROUPS: OptionGroup[] = ['Combat', 'Health', 'Laboratory', 'Covenant', 'Society & influence', 'Houses & Mysteries', 'Tribunal'];
 
 /** A Tribunal rule's Tribunal as it is named in a sentence ("the Transylvanian Tribunal"). */
 export function tribunalName(rule: OptionalRule): string {

@@ -38,6 +38,14 @@ describe('the character generator', () => {
     });
   }, 300_000);
 
+  it('gives a knight a warhorse: Lords of Men’s destrier with the book, the core book’s without, and a grog none', () => {
+    const noLom = { ...saga('Stonehenge'), enabledBooks: ['HoH:TL'] } as Saga;
+    expect(gen({ type: 'companion', role: 'knight' }, noLom).c.equipment.mount).toEqual({ horseId: 'horse-destrier' });
+    const lom = { ...saga('Stonehenge'), enabledBooks: ['LoM'] } as Saga;
+    expect(gen({ type: 'companion', role: 'knight' }, lom).c.equipment.mount).toEqual({ horseId: 'destrier' });
+    expect(gen({ type: 'grog', role: 'shield-grog' }, lom).c.equipment.mount).toBeUndefined();
+  });
+
   it('makes the same character from the same seed', () => {
     const a = gen({ type: 'companion', seed: 42 });
     const b = gen({ type: 'companion', seed: 42 });

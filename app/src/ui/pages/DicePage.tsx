@@ -9,13 +9,15 @@ import { Card, Empty, Field, Stepper, Tabs, signed } from '../kit';
 import { RulesNote } from '../RulesNote';
 import { useStore } from '../../store/store';
 import { useGameData, useSaga, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
-import { BlowCard, OpposedCard, PerilsCard } from './TableRolls';
+import { OpposedCard, PerilsCard } from './TableRolls';
+import { BlowCard } from './BlowCard';
 import { AfterRoll, type AfterRollChange } from '../AfterRoll';
 import { MythicToggle, mythicBonus } from '../MythicToggle';
 import { AtTable, DICE_LABELS, PeopleOptions, canPlay, castsSpells, groupPeople, type PeopleGroup } from '../play';
 import { DICE_SUBS, R, type DiceSub } from '../routes';
 import { useCharEditor, type CharEditor } from '../character/useChar';
 import { CombatRolls, GroupCombat } from '../character/sheet/CombatTab';
+import { MountCard } from '../character/sheet/MountedCombat';
 import { GreatProjectsDicePart } from './GreatProjectsDicePart';
 import MagicTab from '../character/sheet/MagicTab';
 import MysteriesPart, { hasTableMystery } from './MysteriesPart';
@@ -498,6 +500,7 @@ function CombatPart({ sagaId, x, who, setWho }: { sagaId: string; x: X; who: str
           {(ed) => (
             <>
               <CombatRolls ed={ed} />
+              <MountCard ed={ed} saga={x.saga} />
               <GroupCombat ed={ed} />
             </>
           )}
