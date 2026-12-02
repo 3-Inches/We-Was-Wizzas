@@ -73,6 +73,10 @@ describe('the troupe', () => {
     expect(text).toMatch(/changed:Confidence 1 \(3\) → 2 \(7\)/);
     expect(text).toMatch(/added:Personality Trait: Brave \+3/);
     expect(text).toMatch(/changed:Weapons, armor or other equipment/);
+    // the horse is named on its own line, and a wound to it is not called equipment
+    const hurt = structuredClone(before);
+    hurt.equipment.mount = { horseId: 'courser', wounds: { light: 1, medium: 0, heavy: 0 } };
+    expect(characterChanges(before, hurt, data, rules).map((l) => `${l.kind}:${l.text}`)).toEqual(['changed:Their horse, or its wounds']);
     // a Virtue that changed size is one removed and one added
     const sized = structuredClone(before);
     sized.virtues.find((v) => v.defId === 'relic')!.size = 'Major';

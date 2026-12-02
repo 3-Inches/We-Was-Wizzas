@@ -114,7 +114,7 @@ export const LOM_HORSES: HorseDef[] = [
 
 const score = (text: string, name: string): number => Number(new RegExp(`${name} (\\d+)`).exec(text)?.[1] ?? 0);
 
-/** The core book's courser and destrier, from the bestiary. Its courser is a Non-combatant, so untrained for battle. */
+/** The core book's courser and destrier, from the bestiary. Its courser is a Non-combatant, so untrained for battle, but its Hooves are printed all the same (DE line 18238). */
 export const DE_HORSES: HorseDef[] = MUNDANE_BEASTS.filter((b) => b.id.startsWith('horse-')).map((b) => {
   const hooves = b.combat.find((x) => /hoof|hooves/i.test(x.name)) ?? b.combat[0];
   const noncombatant = /non-?combatant/i.test(b.virtues);
@@ -129,7 +129,7 @@ export const DE_HORSES: HorseDef[] = MUNDANE_BEASTS.filter((b) => b.id.startsWit
     abilities: { athletics: score(b.abilities, 'Athletics'), awareness: score(b.abilities, 'Awareness'), brawl: score(b.abilities, 'Brawl') },
     virtues: b.virtues,
     trained: !noncombatant,
-    hooves: noncombatant || !hooves ? undefined : { init: hooves.init, atk: hooves.attack, dfn: hooves.defense, dam: hooves.damage ?? 0 },
+    hooves: !hooves ? undefined : { init: hooves.init, atk: hooves.attack, dfn: hooves.defense, dam: hooves.damage ?? 0 },
     price: '',
   };
 });

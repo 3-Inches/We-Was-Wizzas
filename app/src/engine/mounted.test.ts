@@ -18,6 +18,7 @@ import {
   mountedRoll,
   panicEase,
   pinned,
+  riderRolls,
   shockOfCharge,
   situationMods,
 } from './mounted';
@@ -40,7 +41,7 @@ describe('the horses (LoM line 2344)', () => {
     expect(DE_HORSES.map((x) => x.id)).toEqual(['horse-courser', 'horse-destrier']);
     expect(h('horse-destrier').hooves).toEqual({ init: 1, atk: 7, dfn: 5, dam: 7 });
     // the core book's courser is a Non-combatant
-    expect(h('horse-courser')).toMatchObject({ trained: false, hooves: undefined });
+    expect(h('horse-courser')).toMatchObject({ trained: false, hooves: { init: 4, atk: 0, dfn: 4, dam: 5 } }); // its Hooves as printed (DE line 18238)
     expect(horsesFor(true)).toBe(LOM_HORSES);
     expect(horsesFor(false)).toBe(DE_HORSES);
   });
@@ -104,6 +105,31 @@ describe('the round on horseback', () => {
     expect(mountedRoll({ ...base, movingDefense: true }).dfnMissile).toBe(6);
     expect(mountedRoll({ ...base, movingDefense: true, gait: 'canter' }).dfnMissile).toBe(3);
   });
+  it('charges with a javelin or throwing axe, but not with a bow (line 5235)', () => {
+    const jav = mountedRoll({ ...base, missile: true, thrown: true, charge: true });
+    expect(jav).toMatchObject({ charging: true, noExertion: true });
+    expect(jav.atk).toBe(-6 + 5); // no mounted bonus to a missile, the gallop's −6, the charge's +5
+    expect(mountedRoll({ ...base, missile: true, charge: true }).charging).toBe(false);
+  });
+  it('gives nothing on a horse that has fallen, Incapacitated or dead, and no charge (line 5500)', () => {
+    const r = mountedRoll({ ...base, charge: true, down: 'incapacitated' });
+    expect(r).toMatchObject({ atk: 0, dfn: 0, charging: false, noAttack: false });
+    expect(mountedRoll({ ...base, down: 'dead' }).dfn).toBe(0);
+    expect(mountedRoll({ ...base, down: undefined }).dfn).toBe(3);
+  });
+  it('lets the rider of a panicked horse attack only to finish a charge (line 5516)', () => {
+    expect(mountedRoll({ ...base, panicked: true }).noAttack).toBe(true);
+    expect(mountedRoll({ ...base, panicked: true, charge: true })).toMatchObject({ noAttack: false, charging: true, atk: 8 });
+    // without Lords of Men there is no panic in the rules
+    expect(mountedRoll({ ...base, lom: false, panicked: true }).noAttack).toBe(false);
+  });
+  it('panics an untrained horse in melee, not when its rider shoots (line 5504)', () => {
+    const palfrey = { ...base, horse: h('palfrey'), ride: 2 };
+    expect(mountedRoll(palfrey).noAttack).toBe(true);
+    expect(mountedRoll({ ...palfrey, missile: true }).noAttack).toBe(false);
+    // a palfrey answers a rider with Ride 3 (line 2428)
+    expect(mountedRoll({ ...palfrey, ride: 3 }).noAttack).toBe(false);
+  });
 });
 
 describe('a lance on foot (LoM line 5384)', () => {
@@ -163,9 +189,25 @@ describe('the wounded horse (LoM line 5490)', () => {
   });
   it('calls for the rolls each wound brings', () => {
     expect(horseWoundEffect('light', addHorseWound(undefined, 'light')).rolls).toEqual([]);
-    expect(horseWoundEffect('medium', addHorseWound(undefined, 'medium')).rolls).toEqual(['panic']);
-    expect(horseWoundEffect('heavy', addHorseWound(undefined, 'heavy')).rolls).toEqual(['keepSaddle', 'panic']);
+    expect(horseWoundEffect('medium', addHorseWound(undefined, 'medium')).rolls).toEqual(['panicWound']);
+    expect(horseWoundEffect('heavy', addHorseWound(undefined, 'heavy')).rolls).toEqual(['keepSaddle', 'panicWound']);
     expect(horseWoundEffect('dead', addHorseWound(undefined, 'dead')).rolls).toEqual(['leap']);
+    expect(horseWoundEffect('medium', addHorseWound(undefined, 'medium')).panics).toBe(true);
+    expect(horseWoundEffect('light', addHorseWound(undefined, 'light')).panics).toBe(false);
+  });
+  it('controls a horse as a wound panics it at 9 (line 5498, 5499), and later attempts by the formula (line 5506)', () => {
+    const heavy = addHorseWound(undefined, 'heavy');
+    const r = riderRolls({ pre: 1, dex: 2, qik: 0, str: 0, ride: 3, athletics: 1, enc: 1, wounds: heavy, gait: 'trot' });
+    expect(r.panicWound.ease).toBe(9); // the Heavy Wound's printed 9, where 6 − (−5) gives 11
+    expect(r.panic.ease).toBe(11);
+    expect(r.panicWound.bonus).toBe(4);
+  });
+  it('takes the rider’s own wound, Fatigue and disease penalties in every roll with the horse', () => {
+    const r = riderRolls({ pre: 1, dex: 2, qik: 1, str: 0, ride: 3, athletics: 1, enc: 1, pen: -4, gait: 'trot' });
+    expect(r.keepSaddle.bonus).toBe(2 + 3 - 4);
+    expect(r.leap.bonus).toBe(2 + 1 - 1 - 4);
+    expect(r.clear.bonus).toBe(1 + 3 - 1 - 4);
+    expect(r.panic.bonus).toBe(1 + 3 - 4);
   });
   it('throws the rider by the gait, doubled on hard ground and halved on soft (line 5437, 5545)', () => {
     expect(fallFromHorse(2, 'still', 'normal')).toBe(2);
@@ -178,5 +220,7 @@ describe('the wounded horse (LoM line 5490)', () => {
   it('knocks down only a target smaller than the charging horse (Option: Shock of the Charge, line 5452)', () => {
     expect(shockOfCharge({ damageTotal: 14, horseSize: 2, targetSize: 0 })).toEqual({ applies: true, ease: 16 });
     expect(shockOfCharge({ damageTotal: 14, horseSize: 2, targetSize: 2 }).applies).toBe(false);
+    // a blow at the horse beneath a rider: the horse is not the charge's target
+    expect(shockOfCharge({ damageTotal: 14, horseSize: 3, targetSize: 2, targetIsHorse: true }).applies).toBe(false);
   });
 });

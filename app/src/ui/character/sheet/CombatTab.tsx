@@ -19,7 +19,7 @@ import { MythicToggle, mythicBonus } from '../../MythicToggle';
 import { NO_SITUATION, combatBotchDice, isLargeWeapon, mountedRoll, situationMods, GAITS, type Gait, type Situation } from '../../../engine/mounted';
 import { bookOn, optionOn } from '../../../engine/optional';
 import { useSaga } from '../../../store/hooks';
-import { RoundRules, SituationFields, mountOf, partsLine, rideOf } from './MountedCombat';
+import { RoundRules, SituationFields, mountOf, mountState, partsLine, rideOf } from './MountedCombat';
 
 const WOUND_KEYS: { key: keyof Omit<WoundState, 'dead'>; label: string; pen: number }[] = [
   { key: 'light', label: 'Light', pen: -1 },
@@ -233,7 +233,10 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   // Mythic Quickness (Initiative, Defense) or Dexterity (Attack): its specialty applies to these rolls
   const [mythic, setMythic] = useState<string[]>([]);
   if (!c || !d) return null;
-  const lines = allCombatLines(d, data, { onFoot: atTable && !mounted });
+  const mount = mountOf(c);
+  // a horse that has fallen, Incapacitated or dead, leaves its rider on foot (LoM line 5500)
+  const riding = mounted && !mount?.wounds.down;
+  const lines = allCombatLines(d, data, { onFoot: atTable && !riding });
   const pen = d.currentWoundPenalty + d.currentFatiguePenalty + d.currentDiseasePenalty;
   if (!atTable)
     return (
@@ -270,19 +273,19 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
     );
   const baseLine = lines[Math.min(lineIdx, lines.length - 1)];
   const lom = bookOn(saga, 'LoM');
-  const mount = mountOf(c);
   const ride = rideOf(d);
   const unarmed = baseLine?.ability === 'Brawl' && /fist|kick|dodge|unarmed|sap/i.test(baseLine.name);
   const missile = baseLine?.kind === 'missile';
-  // a charge is an attack (LoM line 5420): not with a missile, nor with a line that makes none (Dodge)
-  const canCharge = lom && !missile && baseLine?.atk != null;
-  const mr = mounted && baseLine ? mountedRoll({ ride, horse: mount?.horse, lom, missile, abilityScore: baseLine.abilityScore, gait, charge: charge && canCharge, movingDefense: optionOn(saga, 'movingHorseDefense'), heavyWound: !!mount?.wounds.heavy }) : undefined;
-  const sm = situationMods(sit, { melee: !missile, mounted, charging: !!mr?.noExertion, large: !!baseLine && isLargeWeapon(baseLine) });
+  // a charge is an attack (LoM line 5420): in melee or with a hand-hurled weapon (line 5235), not with a line that makes none (Dodge)
+  const thrown = baseLine?.ability === 'Thrown Weapon';
+  const canCharge = lom && (!missile || thrown) && baseLine?.atk != null && !mount?.wounds.heavy && !mount?.wounds.down;
+  const mr = mounted && baseLine ? mountedRoll({ ride, ...mountState(mount), lom, missile, thrown, abilityScore: baseLine.abilityScore, gait, charge: charge && canCharge, movingDefense: optionOn(saga, 'movingHorseDefense') }) : undefined;
+  const sm = situationMods(sit, { melee: !missile, mounted: riding, charging: !!mr?.charging, large: !!baseLine && isLargeWeapon(baseLine) });
   // the charge forbids exertion that round (LoM line 5422)
   const exert = mr?.noExertion ? 'none' : exertOn;
   const line = baseLine && {
     ...baseLine,
-    atk: baseLine.atk === null ? null : baseLine.atk + (mr?.atk ?? 0) + (exert === 'atk' ? baseLine.abilityScore : 0) + (scuffle && !unarmed ? -3 : 0) + sm.atk,
+    atk: baseLine.atk === null || mr?.noAttack ? null : baseLine.atk + (mr?.atk ?? 0) + (exert === 'atk' ? baseLine.abilityScore : 0) + (scuffle && !unarmed ? -3 : 0) + sm.atk,
     dfn: baseLine.dfn + (mr?.dfn ?? 0) + (exert === 'dfn' ? baseLine.abilityScore : 0) + sm.dfn,
   };
   const dice = combatBotchDice(sm.botch);
@@ -312,7 +315,9 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
           <button onClick={() => roll(`${line.name} Initiative`, line.init + qik, qik)}>Initiative {signed(line.init + qik)}</button>
           {line.atk !== null && <button onClick={() => roll(`${line.name} Attack`, line.atk! + dex, dex, true, dice)}>Attack {signed(line.atk + dex)}</button>}
           <button onClick={() => roll(`${line.name} Defense`, line.dfn + qik, qik, true, dice)}>Defense {signed(line.dfn + qik)}</button>
-          {mr?.dfnMissile ? <span className="small">Defense against missiles {signed(line.dfn + qik + mr.dfnMissile)}</span> : null}
+          {mr?.dfnMissile ? (
+            <button onClick={() => roll(`Against a missile: ${line.name} Defense`, line.dfn + qik + mr.dfnMissile, qik, true, dice)}>Defense against missiles {signed(line.dfn + qik + mr.dfnMissile)}</button>
+          ) : null}
           <button onClick={() => roll('Soak (fixed)', d.soak, 0, false)} title="Soak is not rolled; this just logs it">
             Soak {signed(d.soak)}
           </button>
@@ -341,7 +346,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
           <label className="inline" title={`Ride ${ride} (at most +3) to Defense and melee Attacks`}>
             <input type="checkbox" checked={mounted} onChange={(e) => setMounted(e.target.checked)} /> Mounted{mount ? ` on ${mount.label}` : ''} (Ride {ride})
           </label>
-          {mounted && (
+          {riding && lom && (
             <>
               <label className="inline" title="The horse's gait: a missile's penalty, and the fall if they come off">
                 Gait:

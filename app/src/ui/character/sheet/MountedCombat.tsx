@@ -8,19 +8,21 @@ import { woundFromDamage } from '../../../engine/combat';
 import { describeStress, stressDie } from '../../../engine/dice';
 import { CONCEALMENT, COVER, GAITS, NO_WOUNDS, addHorseWound, fallFromHorse, horseStressRoll, horseTrained, horseWoundEffect, horseWoundPenalty, pinned, riderRolls, type Gait, type HorseWounds, type Situation } from '../../../engine/mounted';
 import { bookOn } from '../../../engine/optional';
-import { perilDamage, type WoundLevel } from '../../../engine/rolls';
+import { actionPenalties, perilDamage, type WoundLevel } from '../../../engine/rolls';
 import type { Character, Saga } from '../../../engine/types';
 import { BookBadge, Card, signed } from '../../kit';
 import type { CharEditor } from '../useChar';
 
 export const horseShort = (h: HorseDef) => h.name.replace(/ \(.*/, '');
 /** The character's horse, by its name if it has one. */
-export function mountOf(c: Character | undefined): { horse: HorseDef; label: string; wounds: HorseWounds } | undefined {
+export function mountOf(c: Character | undefined): { horse: HorseDef; label: string; wounds: HorseWounds; panic?: 'wound' | 'yes' } | undefined {
   const m = c?.equipment.mount;
   const horse = horseById(m?.horseId);
   if (!m || !horse) return undefined;
-  return { horse, label: m.name ? `${m.name} (${horseShort(horse).toLowerCase()})` : horseShort(horse), wounds: { ...NO_WOUNDS, ...m.wounds } };
+  return { horse, label: m.name ? `${m.name} (${horseShort(horse).toLowerCase()})` : horseShort(horse), wounds: { ...NO_WOUNDS, ...m.wounds }, panic: m.panic };
 }
+/** What the horse's state brings to the rider's rolls (`mountedRoll`): its training, a Heavy Wound, a fall, a panic. */
+export const mountState = (m: ReturnType<typeof mountOf>) => ({ horse: m?.horse, heavyWound: !!m?.wounds.heavy, down: m?.wounds.down, panicked: !!m?.panic });
 export const rideOf = (d: DerivedCharacter) => abilityTotal(d, 'ride');
 
 /** A list of modifiers in a line: "Mounted +3 Attack, +3 Defense; Cover +6 Defense". */
@@ -183,13 +185,22 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
   const ride = rideOf(d);
   const pen = horseWoundPenalty(wounds);
   const ch = (k: string) => d.characteristics[k as 'Pre'].value;
-  const rolls = riderRolls({ pre: ch('Pre'), dex: ch('Dex'), qik: ch('Qik'), str: ch('Str'), ride, athletics: abilityTotal(d, 'athletics'), enc: d.encumbrance, wounds, gait });
+  const riderPen = actionPenalties(d).total;
+  const rolls = riderRolls({ pre: ch('Pre'), dex: ch('Dex'), qik: ch('Qik'), str: ch('Str'), ride, athletics: abilityTotal(d, 'athletics'), enc: d.encumbrance, pen: riderPen, wounds, gait });
   const push = (s: string) => setMsg((x) => [s, ...x].slice(0, 12));
   // the rider's roll: their own botch dice, a stress die, against the book's Ease Factor
-  const riderRoll = (label: string, bonus: number, ease: number) => {
+  const riderRoll = (k: keyof typeof rolls) => {
+    const { label, bonus, ease } = rolls[k];
     const r = stressDie(rollBotchDice(c, 1, 0));
     const total = bonus + r.value;
-    push(`${label}: ${signed(bonus)} + ${describeStress(r)} = ${r.botches ? 'BOTCH' : total} against ${ease}: ${r.botches ? 'a botch' : total >= ease ? 'success' : 'failure'}.`);
+    const ok = !r.botches && total >= ease;
+    // a panic: the reaction roll at once; if it fails, again as an action until it succeeds (LoM line 5508)
+    let after = '';
+    if (k === 'panicWound' || k === 'panic') {
+      setPanic(ok ? undefined : 'yes');
+      after = ok ? ' The horse is under control.' : ' The horse is still panicked.';
+    }
+    push(`${label}: ${signed(bonus)} + ${describeStress(r)} = ${r.botches ? 'BOTCH' : total} against ${ease}: ${r.botches ? 'a botch' : ok ? 'success' : 'failure'}.${after}`);
   };
   // the horse's own roll: one botch die, as any stress roll (DE)
   const horseRoll = (label: string, bonus: number) => {
@@ -197,12 +208,18 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
     push(`${m.label}’s ${label}: ${signed(bonus)} + ${describeStress(r)} = ${r.botches ? 'BOTCH' : bonus + r.value}.`);
   };
   const setWounds = (w: HorseWounds | undefined) => update((x) => void (x.equipment.mount && (x.equipment.mount.wounds = w)));
+  const setPanic = (p: 'wound' | 'yes' | undefined) => update((x) => void (x.equipment.mount && (p ? (x.equipment.mount.panic = p) : delete x.equipment.mount.panic)));
   const wound = (level: WoundLevel) => {
     const after = addHorseWound(wounds, level);
     setWounds(after);
+    const a = `${m.label} takes ${level === 'incapacitating' ? 'an Incapacitating' : `a ${level[0].toUpperCase()}${level.slice(1)}`} Wound.`;
+    // what a wound does to the rider is Lords of Men's (line 5494); the core rules give a horse wounds as any creature's
+    if (!lom) return push(a);
     const e = horseWoundEffect(level, after);
+    if (e.panics) setPanic('wound');
+    else if (after.down) setPanic(undefined);
     setEffect(e);
-    push(`${m.label} takes ${level === 'incapacitating' ? 'an Incapacitating' : `a ${level[0].toUpperCase()}${level.slice(1)}`} Wound. ${e.text}`);
+    push(`${a} ${e.text}`);
   };
   const giveRider = (w: WoundLevel, text: string) => {
     if (w !== 'none') update((x) => (w === 'dead' ? void (x.wounds.dead = true) : void (x.wounds[w] += 1)));
@@ -213,12 +230,12 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
   const trained = horseTrained(horse, ride);
   const woundsText = wounds.down ? (wounds.down === 'dead' ? 'dead' : 'Incapacitated') : [wounds.light && `${wounds.light} Light`, wounds.medium && `${wounds.medium} Medium`, wounds.heavy && `${wounds.heavy} Heavy`].filter(Boolean).join(', ') || 'unhurt';
   const rollBtn = (k: keyof typeof rolls) => (
-    <button key={k} className="small" onClick={() => riderRoll(rolls[k].label, rolls[k].bonus, rolls[k].ease)}>
+    <button key={k} className="small" onClick={() => riderRoll(k)}>
       {rolls[k].label}: {signed(rolls[k].bonus)} vs {rolls[k].ease}
     </button>
   );
   return (
-    <Card title={`${m.label}, ${c.name || 'their'}’s horse`} tour="mount" fold="mount" summary={`${horseShort(horse)}, Size ${signed(horse.size)}, Soak ${signed(horse.soak)}; ${woundsText}${pen ? ` (${pen})` : ''}`}>
+    <Card title={`${m.label}, ${c.name ? `${c.name}’s` : 'their'} horse`} tour="mount" fold="mount" summary={`${horseShort(horse)}, Size ${signed(horse.size)}, Soak ${signed(horse.soak)}; ${woundsText}${pen ? ` (${pen})` : ''}`}>
       <p className="small" style={{ marginTop: 0 }}>
         Size {signed(horse.size)}, Soak {signed(horse.soak)}
         {horse.soakWorkedOut ? ' (its Stamina: the book prints none)' : ''}, Str {signed(horse.characteristics.Str)}, Dex {signed(horse.characteristics.Dex)}, Qik {signed(horse.characteristics.Qik)}, Pre {signed(horse.characteristics.Pre)}.{' '}
@@ -233,7 +250,7 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
               ? `A palfrey answers in battle only to a rider with Ride 3 or more; ${c.name} has Ride ${ride}. It panics when engaged in melee.`
               : 'Not trained for battle: its rider gets no mounted bonus, and it panics when engaged in melee.'
           : 'The core rules give its rider Ride, at most +3, to Attack and Defense.'}{' '}
-        <BookBadge book="LoM" line={lom ? 5406 : 5476} />
+        {lom ? <BookBadge book="LoM" line={5406} /> : <BookBadge book="DE" line={16929} />}
       </p>
       {horse.hooves && (
         <div className="row">
@@ -261,7 +278,7 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
           </select>
         </label>
         {(pen !== 0 || wounds.down) && (
-          <button className="small ghost" onClick={() => (setWounds(undefined), setEffect(undefined), push(`${m.label}’s wounds are healed.`))}>
+          <button className="small ghost" onClick={() => (setWounds(undefined), setPanic(undefined), setEffect(undefined), push(`${m.label}’s wounds are healed.`))}>
             Healed
           </button>
         )}
@@ -269,10 +286,34 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
       {effect && (
         <div className="row small" style={{ marginTop: 4 }}>
           <span style={{ flex: 1 }}>{effect.text}</span>
-          {effect.rolls.map((k) => rollBtn(k as keyof typeof rolls))}
+          {effect.rolls.filter((k) => k !== 'panicWound').map((k) => rollBtn(k as keyof typeof rolls))}
         </div>
       )}
-      <details className="small" style={{ marginTop: 6 }}>
+      {lom && !wounds.down && (
+        <div className="row small" style={{ marginTop: 4 }}>
+          {m.panic ? (
+            <>
+              <p className="small" style={{ margin: 0, flexBasis: '100%' }}>
+                <b>Panicked.</b> {c.name || 'The rider'} can’t attack, except to finish a charge; they may try to control it, leap from the saddle or fall off. <BookBadge book="LoM" line={5502} />
+              </p>
+              {rollBtn(m.panic === 'wound' ? 'panicWound' : 'panic')}
+              <button className="small ghost" onClick={() => (setPanic(undefined), push(`${m.label} is under control.`))}>
+                Under control
+              </button>
+            </>
+          ) : (
+            <button className="small ghost" title="Magic on the battlefield or a fell being of supernatural power, at the storyguide’s discretion" onClick={() => (setPanic('yes'), push(`${m.label} panics.`))}>
+              It panics
+            </button>
+          )}
+        </div>
+      )}
+      {d.hasGift && !d.virtues.some((v) => v.cv.defId === 'gentle-gift') && (
+        <p className="small warn-text">
+          {c.name || 'They'} {c.name ? 'has' : 'have'} The Gift: without magical aid, a horse tries to throw them off as quickly as possible. <BookBadge book="DE" line={8852} />
+        </p>
+      )}
+      {lom && <details className="small" style={{ marginTop: 6 }}>
         <summary>The rider’s rolls with the horse, and falls</summary>
         <div className="stack" style={{ gap: 6, marginTop: 4 }}>
           <div className="row">
@@ -299,14 +340,10 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
             <BookBadge book="LoM" line={5437} />
           </div>
           <div className="row">
-            {rollBtn('panic')}
             {rollBtn('keepSaddle')}
             {rollBtn('leap')}
             {gait !== 'still' && rollBtn('extended')}
           </div>
-          <span className="muted">
-            A panicked horse: the rider rolls once at once, then again as an action until it is controlled, and does nothing else but finish a charge, leap or fall off. <BookBadge book="LoM" line={5502} />
-          </span>
           <div className="row">
             <button
               className="small"
@@ -332,7 +369,7 @@ export function MountCard({ ed, saga }: { ed: CharEditor; saga?: Saga }) {
             </button>
           </div>
         </div>
-      </details>
+      </details>}
       {msg.length > 0 && (
         <div className="stack small" style={{ gap: 2, marginTop: 6 }} aria-live="polite">
           {msg.map((x, i) => (

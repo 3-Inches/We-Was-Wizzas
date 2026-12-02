@@ -53,13 +53,16 @@ export const GAITS: { id: Gait; label: string; missile: number; fall: number; ea
 export const gaitOf = (g: Gait) => GAITS.find((x) => x.id === g) ?? GAITS[0];
 
 export interface MountedRoll {
-  /** to add to the line's Attack, Defense and Initiative */
+  /** to add to the line's Attack and Defense */
   atk: number;
   dfn: number;
   /** more Defense against a missile only (Option: Defensive Bonus for Moving Horses, line 5518) */
   dfnMissile: number;
-  /** the charge forbids exertion this round (line 5422) */
+  /** a charge this round: the charge forbids exertion (line 5422) */
+  charging: boolean;
   noExertion: boolean;
+  /** the rider of a panicked horse can't attack, except to finish a charge (line 5516) */
+  noAttack: boolean;
   parts: { label: string; atk?: number; dfn?: number }[];
   notes: string[];
 }
@@ -67,22 +70,41 @@ export interface MountedRoll {
 /**
  * A rider's rolls this round. The charge adds the Combat Ability to Attack, the horse (not the rider)
  * spending a Fatigue level, and the rider may not exert that round (line 5420 to 5422); it is a melee
- * attack, and "can't cross difficult terrain and still get the Attack bonus" (line 5424). Shooting from a
- * moving horse takes the gait's penalty (line 5472). A horse with a Heavy Wound "cannot charge or move
- * faster than a trot" (line 5499), and the rider of a panicked horse attacks only to finish a charge (line 5516).
+ * attack, or one with "a hand-hurled weapon such as a javelin or throwing axe, but not with a bow, sling,
+ * or crossbow" (line 5235), and "can't cross difficult terrain and still get the Attack bonus" (line
+ * 5424). Shooting from a moving horse takes the gait's penalty (line 5472). A horse with a Heavy Wound
+ * "cannot charge or move faster than a trot" (line 5499); one Incapacitated or killed "falls instantly"
+ * (line 5500), and its rider fights on foot. "Horses untrained for battle panic whenever they are engaged
+ * in melee" (line 5504), and "Except in the case of a mounted charge, the rider of a panicked horse can't
+ * attack" (line 5516).
  */
 export function mountedRoll(o: {
   ride: number;
   horse?: HorseDef;
   lom: boolean;
   missile: boolean;
+  /** a hand-hurled weapon (the Thrown Weapon Ability), which may charge */
+  thrown?: boolean;
   abilityScore: number;
   gait: Gait;
   charge: boolean;
   movingDefense: boolean;
   heavyWound?: boolean;
+  /** the horse is Incapacitated or dead */
+  down?: 'incapacitated' | 'dead';
   panicked?: boolean;
 }): MountedRoll {
+  if (o.down)
+    return {
+      atk: 0,
+      dfn: 0,
+      dfnMissile: 0,
+      charging: false,
+      noExertion: false,
+      noAttack: false,
+      parts: [],
+      notes: [`The horse is ${o.down === 'dead' ? 'dead' : 'Incapacitated'} and has fallen: no bonus for being mounted, and no charge. They fight on foot.`],
+    };
   const b = mountedBonus(o);
   const parts: MountedRoll['parts'] = [{ label: 'Mounted', atk: b.atk, dfn: b.dfn }];
   const notes = [b.text];
@@ -92,16 +114,23 @@ export function mountedRoll(o: {
     atk += g.missile;
     parts.push({ label: `Shooting at a ${g.label.toLowerCase()}`, atk: g.missile });
   }
-  const charge = o.lom && o.charge && !o.missile && !o.heavyWound;
+  const charge = o.lom && o.charge && (!o.missile || !!o.thrown) && !o.heavyWound;
   if (charge) {
     atk += o.abilityScore;
     parts.push({ label: 'Charge (the Combat Ability)', atk: o.abilityScore });
     notes.push('The horse, not the rider, spends a Fatigue level. No exertion this round, and no charge across difficult terrain.');
   } else if (o.lom && o.charge && o.heavyWound) notes.push('A horse with a Heavy Wound cannot charge or go faster than a trot.');
-  if (o.lom && o.panicked && !charge) notes.push('The horse has panicked: the rider can only try to control it, leap from the saddle or fall off.');
+  const untrainedInMelee = o.lom && !!o.horse && !horseTrained(o.horse, o.ride) && !o.missile;
+  const panicked = o.lom && (!!o.panicked || untrainedInMelee);
+  const noAttack = panicked && !charge;
+  if (noAttack)
+    notes.push(
+      `${o.panicked ? 'The horse has panicked' : 'An untrained horse panics when engaged in melee'}: the rider can’t attack, and can only try to control it, leap from the saddle or fall off.`,
+    );
+  else if (panicked) notes.push('The horse is panicked: the rider may finish the charge, and it behaves as a panicked horse from the next round.');
   if (o.lom && o.gait === 'gallop' && !o.heavyWound) notes.push('A galloping horse makes a Fatigue test each round.');
   const dfnMissile = o.lom && o.movingDefense ? g.dfn : 0;
-  return { atk, dfn: b.dfn, dfnMissile, noExertion: charge, parts, notes };
+  return { atk, dfn: b.dfn, dfnMissile, charging: charge, noExertion: charge, noAttack, parts, notes };
 }
 
 /** A lance is wielded properly only from horseback; "For a dismounted fighter, a lance functions as a long spear" (LoM line 5384; DE line 17080). */
@@ -242,18 +271,32 @@ export function addHorseWound(w: HorseWounds | undefined, level: WoundLevel): Ho
   return x;
 }
 
+/**
+ * The rider's roll to control a horse the moment a wound makes it panic: "a Presence + Ride roll vs. Ease
+ * Factor 9" for a Medium or a Heavy Wound (LoM line 5498 and 5499). The formula of line 5506, "Ease
+ * Factor 6 – horse's total Wound Penalties", is for a horse that panics for another reason, and for each
+ * later attempt, made as an action (line 5508).
+ */
+export const WOUND_PANIC_EASE = 9;
+
 /** What a wound to the horse does to its rider (LoM line 5494 to 5500), with the rolls it calls for. */
-export function horseWoundEffect(level: WoundLevel, after: HorseWounds): { text: string; rolls: ('panic' | 'keepSaddle' | 'leap')[] } {
-  const ease = panicEase(after);
-  if (level === 'light') return { text: 'A Light Wound: no effect on the rider.', rolls: [] };
-  if (level === 'medium') return { text: `A Medium Wound: the horse may panic. The rider rolls Presence + Ride against ${ease} to control it.`, rolls: ['panic'] };
+export function horseWoundEffect(level: WoundLevel, after: HorseWounds): { text: string; rolls: ('panicWound' | 'keepSaddle' | 'leap')[]; panics: boolean } {
+  const later = panicEase(after);
+  if (level === 'light') return { text: 'A Light Wound: no effect on the rider.', rolls: [], panics: false };
+  if (level === 'medium')
+    return {
+      text: `A Medium Wound: the horse panics. The rider rolls Presence + Ride against ${WOUND_PANIC_EASE} to control it; if that fails, again as an action against ${later}.`,
+      rolls: ['panicWound'],
+      panics: true,
+    };
   if (level === 'heavy')
     return {
-      text: `A Heavy Wound: the horse rears or stumbles. The rider rolls Dexterity + Ride against 9 or falls from the saddle. The horse stops, and cannot charge or go faster than a trot. It may panic: Presence + Ride against ${ease}.`,
-      rolls: ['keepSaddle', 'panic'],
+      text: `A Heavy Wound: the horse rears or stumbles. The rider rolls Dexterity + Ride against 9 or falls from the saddle. The horse stops, and cannot charge or go faster than a trot; a charge is aborted. It panics: Presence + Ride against ${WOUND_PANIC_EASE}, and if that fails, again as an action against ${later}.`,
+      rolls: ['keepSaddle', 'panicWound'],
+      panics: true,
     };
-  if (level === 'incapacitating' || level === 'dead') return { text: 'The horse falls at once, and the rider may fall with it: they may leap from the saddle.', rolls: ['leap'] };
-  return { text: 'No wound.', rolls: [] };
+  if (level === 'incapacitating' || level === 'dead') return { text: 'The horse falls at once, and the rider may fall with it: they may leap from the saddle.', rolls: ['leap'], panics: false };
+  return { text: 'No wound.', rolls: [], panics: false };
 }
 
 /** The bonus of a fall from horseback: the horse's Size and the gait's, doubled on a hard surface and halved on a soft one (LoM line 5437 and 5545). The die is rolled on top. */
@@ -265,14 +308,20 @@ export function fallFromHorse(size: number, gait: Gait, surface: 'normal' | 'har
 /** Being Pinned Under a Horse (LoM line 5553): the damage if the horse lands on the rider, and the Strength roll to pull them out. */
 export const pinned = (size: number) => ({ damage: size + 6, pullEase: 6 + size });
 
-/** The rider's rolls with a horse, each "characteristic + Ability (− Encumbrance) vs. Ease Factor" as the book prints it. */
-export function riderRolls(o: { pre: number; dex: number; qik: number; str: number; ride: number; athletics: number; enc: number; wounds?: HorseWounds; gait: Gait }) {
+/**
+ * The rider's rolls with a horse, each "characteristic + Ability (− Encumbrance) vs. Ease Factor" as the
+ * book prints it, with the rider's own penalties for wounds, Fatigue and disease (`pen`), which every roll
+ * of theirs takes (DE, Wounds and Fatigue).
+ */
+export function riderRolls(o: { pre: number; dex: number; qik: number; str: number; ride: number; athletics: number; enc: number; pen?: number; wounds?: HorseWounds; gait: Gait }) {
+  const p = o.pen ?? 0;
   return {
-    panic: { label: 'Control the panicked horse', bonus: o.pre + o.ride, ease: panicEase(o.wounds), line: 5506 },
-    keepSaddle: { label: 'Keep the saddle', bonus: o.dex + o.ride, ease: 9, line: 5499 },
-    leap: { label: 'Leap from the saddle', bonus: o.dex + o.athletics - o.enc, ease: 9, line: 5530 },
-    clear: { label: 'Roll clear of the falling horse', bonus: o.qik + o.ride - o.enc, ease: 6, line: 5553 },
-    extended: { label: 'An extended action at this gait', bonus: o.dex + o.ride, ease: gaitOf(o.gait).ease, line: 5437 },
+    panicWound: { label: 'Control the horse as it panics', bonus: o.pre + o.ride + p, ease: WOUND_PANIC_EASE, line: 5498 },
+    panic: { label: 'Control the panicked horse', bonus: o.pre + o.ride + p, ease: panicEase(o.wounds), line: 5506 },
+    keepSaddle: { label: 'Keep the saddle', bonus: o.dex + o.ride + p, ease: 9, line: 5499 },
+    leap: { label: 'Leap from the saddle', bonus: o.dex + o.athletics - o.enc + p, ease: 9, line: 5530 },
+    clear: { label: 'Roll clear of the falling horse', bonus: o.qik + o.ride - o.enc + p, ease: 6, line: 5553 },
+    extended: { label: 'An extended action at this gait', bonus: o.dex + o.ride + p, ease: gaitOf(o.gait).ease, line: 5437 },
   };
 }
 
@@ -281,8 +330,9 @@ export function riderRolls(o: { pre: number; dex: number; qik: number; str: numb
  * up against the Damage Total before Soak + the horse's Size. Mounted, Dexterity + Ride + the saddle
  * (+3 cantled, −3 without stirrups); on foot, Strength + Size + Combat Ability.
  */
-export function shockOfCharge(o: { damageTotal: number; horseSize: number; targetSize: number }): { applies: boolean; ease: number } {
-  return { applies: o.targetSize < o.horseSize, ease: o.damageTotal + o.horseSize };
+export function shockOfCharge(o: { damageTotal: number; horseSize: number; targetSize: number; targetIsHorse?: boolean }): { applies: boolean; ease: number } {
+  // the shock knocks down the charge's target, a rider or one on foot; a blow struck at the horse beneath a rider is not its target
+  return { applies: !o.targetIsHorse && o.targetSize < o.horseSize, ease: o.damageTotal + o.horseSize };
 }
 
 /** The horse's own stress roll (its hooves, its Brawl): one botch die, as any stress roll (DE, Botches), the horse's, not its rider's. */

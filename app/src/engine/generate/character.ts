@@ -417,8 +417,13 @@ function addTraits(c: Character, role: Role, rng: () => number) {
 /** Arms and armor for the role, by the weapon Ability the build gave the character. */
 function addGear(c: Character, d: DerivedCharacter, role: Role, rng: () => number, data: GameData, lom: boolean) {
   if (!role.gear) return;
-  // a knight rides a warhorse (LoM, Horses, line 2348; DE's destrier without the book)
-  if (role.gear === 'knight') c.equipment.mount = { horseId: lom ? 'destrier' : 'horse-destrier' };
+  // a knight rides a warhorse. With Lords of Men, a courser, "the most common combat-trained warhorses of the
+  // era" (line 2402); a destrier only for "major nobility and the extremely wealthy" (line 2374). Without the
+  // book, the core book's destrier, its courser being a Non-combatant (DE line 18229). "Unless you are Poor,
+  // you may have high quality weapons and armor, and a horse" (DE line 4281): a Poor knight has none
+  const rich = c.virtues.some((v) => v.defId === 'wealthy' || v.defId === 'landed-noble');
+  const poor = c.virtues.some((v) => v.defId === 'poor-flaw');
+  if (role.gear === 'knight' && !poor) c.equipment.mount = { horseId: !lom ? 'horse-destrier' : rich ? 'destrier' : 'courser' };
   const score = (id: string) => d.abilities.find((a) => a.abilityId === id)?.total ?? 0;
   const has = (id: string) => data.weapons.some((w) => w.id === id);
   const add = (weaponId: string, shieldId?: string) => has(weaponId) && c.equipment.weapons.push({ uid: uid(), weaponId, shieldId: shieldId && has(shieldId) ? shieldId : undefined });
@@ -428,6 +433,8 @@ function addGear(c: Character, d: DerivedCharacter, role: Role, rng: () => numbe
   if (best === 'great-weapon') add(pick(rng, ['spear-long', 'pole-axe', 'warhammer']));
   else if (best === 'thrown-weapon') add('javelin-missile');
   else add(role.gear === 'knight' ? 'sword-long' : pick(rng, ['sword-short', 'axe', 'mace', 'spear-short']), role.gear === 'missile' ? undefined : role.gear === 'knight' ? 'shield-heater' : 'shield-round');
+  // "Typical armaments for a mid-13th century knight are lance, sword, heater shield" (DE line 4281)
+  if (role.gear === 'knight' && !poor) add('lance');
   add('dagger');
   const armor = role.gear === 'knight' ? 'chain-mail' : role.gear === 'melee' ? pick(rng, ['heavy-leather', 'metal-reinf-leather', 'leather-scale']) : 'quilted-fur';
   if (data.armor.some((a) => a.id === armor)) {

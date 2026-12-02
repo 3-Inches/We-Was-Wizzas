@@ -38,13 +38,29 @@ describe('the character generator', () => {
     });
   }, 300_000);
 
-  it('gives a knight a warhorse: Lords of Men’s destrier with the book, the core book’s without, and a grog none', () => {
+  it('gives a knight a warhorse and a lance: a courser, a destrier only if wealthy or a landed noble, the core book’s destrier without Lords of Men, none if Poor', () => {
     const noLom = { ...saga('Stonehenge'), enabledBooks: ['HoH:TL'] } as Saga;
-    expect(gen({ type: 'companion', role: 'knight' }, noLom).c.equipment.mount).toEqual({ horseId: 'horse-destrier' });
     const lom = { ...saga('Stonehenge'), enabledBooks: ['LoM'] } as Saga;
-    expect(gen({ type: 'companion', role: 'knight' }, lom).c.equipment.mount).toEqual({ horseId: 'destrier' });
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const c = gen({ type: 'companion', role: 'knight', seed }, lom).c;
+      const has = (id: string) => c.virtues.some((v) => v.defId === id);
+      // LoM line 2374 and 2402; DE line 4281
+      const want = has('poor-flaw') ? undefined : has('wealthy') || has('landed-noble') ? 'destrier' : 'courser';
+      expect(c.equipment.mount?.horseId).toBe(want);
+      expect(c.equipment.weapons.some((w) => w.weaponId === 'lance')).toBe(!has('poor-flaw'));
+      seen.add(String(want));
+    }
+    expect(seen.has('courser')).toBe(true);
+    expect(seen.has('destrier')).toBe(true);
+    // seed 60 makes a Poor knight: no horse and no lance (DE line 4281)
+    const poor = gen({ type: 'companion', role: 'knight', seed: 60 }, lom).c;
+    expect(poor.virtues.some((v) => v.defId === 'poor-flaw')).toBe(true);
+    expect([poor.equipment.mount, poor.equipment.weapons.some((w) => w.weaponId === 'lance')]).toEqual([undefined, false]);
+    const plain = gen({ type: 'companion', role: 'knight', seed: 1 }, noLom).c;
+    if (!plain.virtues.some((v) => v.defId === 'poor-flaw')) expect(plain.equipment.mount).toEqual({ horseId: 'horse-destrier' });
     expect(gen({ type: 'grog', role: 'shield-grog' }, lom).c.equipment.mount).toBeUndefined();
-  });
+  }, 120_000);
 
   it('makes the same character from the same seed', () => {
     const a = gen({ type: 'companion', seed: 42 });
