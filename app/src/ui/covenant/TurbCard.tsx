@@ -167,7 +167,7 @@ export function TurbCard({ cov, update, dc, data }: CovTabProps) {
           A season together makes a group a trained group; a good leader can shorten it. The roll is at the Game Table, with the group (Lords of Men ch.9).
           {lead && ls && ` ${lead.name || 'The best leader'} has Leadership ${ls.lead}: ${ls.lead > 0 ? `leads a trained group of up to ${ls.lead}` : 'leads no trained group'}.`}
         </span>
-        {lead && saga && <Link to={R.dice(saga.id, 'combat', lead.id)}>Drill a group (Dice › Combat &amp; perils) →</Link>}
+        {lead && saga && <Link to={R.dice(saga.id, 'combat', lead.id)}>Drill a group: tick its members under Fighting as a group, on Dice › Combat &amp; perils →</Link>}
       </div>
       <b className="small" style={{ marginTop: 8 }}>
         Rewards and punishments

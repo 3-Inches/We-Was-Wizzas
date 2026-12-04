@@ -254,7 +254,7 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
     // a season on campaign: the army, for the Chronicle, the year's Living Conditions and the flux (engine/campaign.ts)
     if (kind === 'campaign' && army) {
       entry.campaign = { armyId: army.id, army: army.name };
-      entry.told = `marched with ${army.name}`;
+      entry.told = `marched with ${army.name.replace(/^The /, 'the ')}`;
     }
     if (res) entry.sourceQuality = res.advancementTotal;
     if (kind === 'vis' && art) {

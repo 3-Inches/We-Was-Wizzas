@@ -9,10 +9,11 @@ import type { Battle } from '../../engine/armyTypes';
 import { OUTCOME_TEXT, afterTreatment, eventsTally, gainReputation, hasConfidence, likelyOutcome, victoryConfidence } from '../../engine/battlefield';
 import { deriveCharacter } from '../../engine/character/derive';
 import { and } from '../../engine/seasonTold';
-import type { Saga } from '../../engine/types';
-import { useGameData, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
+import type { Character, Saga } from '../../engine/types';
+import { useGameData, useSagaCharacters } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { Field } from '../kit';
+import { canPlay } from '../play';
 import { R } from '../routes';
 import { RulesNote } from '../RulesNote';
 
@@ -27,7 +28,6 @@ type Outcome = NonNullable<Battle['outcome']>;
 /** End the battle: its outcome, and what the victors gain, given once. */
 export function BattleAftermath({ saga, b, say }: { saga: Saga; b: Battle; say: (t: string[]) => void }) {
   const chars = useSagaCharacters(saga.id);
-  const covs = useSagaCovenants(saga.id);
   const data = useGameData(saga);
   const putSagaState = useStore((s) => s.putSagaState);
   const likely = likelyOutcome(b) ?? 'truce';
@@ -35,18 +35,21 @@ export function BattleAftermath({ saga, b, say }: { saga: Saga; b: Battle; say: 
   const commander = b.troupe.commander.characterId ? chars.find((c) => c.id === b.troupe.commander.characterId) : undefined;
   const [repText, setRepText] = useState('');
   const tally = eventsTally(b);
-  const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c) => !!c);
-  const victors = [...heroes, ...(commander && !heroes.includes(commander) ? [commander] : [])].filter(hasConfidence);
+  // the living: a hero who fell in the battle gains no Confidence
+  const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c): c is Character => !!c && canPlay(c));
+  const victors = [...heroes, ...(commander && canPlay(commander) && !heroes.includes(commander) ? [commander] : [])].filter(hasConfidence);
   const points = victoryConfidence({ events: b.events, outcome });
   const reputation = repText.trim() || (b.name ? `Victor at ${b.name.replace(/^The /, 'the ')}` : 'Victorious commander');
   const open = b.events.some((e) => e.won === undefined);
 
   const end = () => {
-    const before = { saga: structuredClone(saga), characters: structuredClone(chars), covenants: structuredClone(covs) };
-    const next = structuredClone(before);
+    // only those it changes: the victors and the commander
+    const changes = outcome === 'won' ? [...victors, ...(commander && !victors.includes(commander) ? [commander] : [])] : [];
+    const next = { saga: structuredClone(saga), characters: structuredClone(changes), covenants: [] };
     const nb = next.saga.battles?.find((x) => x.id === b.id);
     if (!nb || nb.outcome) return;
     nb.outcome = outcome;
+    nb.ended = { year: saga.currentYear, season: saga.currentSeason };
     const lines = [`${b.name || 'The battle'} is over: ${OUTCOME_TEXT[outcome].toLowerCase()}.`];
     if (outcome === 'won') {
       const to: string[] = [];

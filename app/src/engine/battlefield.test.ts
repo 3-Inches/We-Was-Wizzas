@@ -162,11 +162,21 @@ describe('Morale and the rally (line 4338)', () => {
     expect(side.rallyDue).toBe(true);
     noteRally(side, roll(false));
     expect(side).toMatchObject({ order: 'disordered', rallyDue: false });
+    // another event lost, Morale failed again, and the rally owed fails: it routs
+    noteMorale(side, e, { ...roll(false), ease: 6 });
     noteRally(side, roll(false));
     expect(side.order).toBe('routed');
     // a rally that succeeds restores a step (line 5829)
     noteRally(side, roll(true));
     expect(side.order).toBe('disordered');
+  });
+
+  it('lets a disordered army rally by choice (line 5827): a failure then leaves it as it was', () => {
+    const side: Battle['troupe'] = { armyIds: [], commander: { name: 'Ada' }, order: 'disordered' };
+    noteRally(side, roll(false));
+    expect(side.order).toBe('disordered');
+    noteRally(side, roll(true));
+    expect(side.order).toBe('steady');
   });
 });
 
@@ -201,5 +211,32 @@ describe('the aftermath (line 4446)', () => {
     b.events.push({ uid: 'e', ease: 9, characterId: 'c', name: 'Ada', maneuver: 'defend', size: 'even', enemy: 'standard', total: 10, parts: [], weight: 2, won: true });
     b.outcome = 'won';
     expect(battleTold(b, armies)).toBe('At the ford, Graf’s host met the raiders. Ada won the defense against the enemy foot. The day was won.');
+    b.objective = 'to take the bridge';
+    expect(battleTold(b, armies)).toMatch(/^At the ford, fought to take the bridge, Graf’s host/);
+    b.objective = 'the bridge';
+    expect(battleTold(b, armies)).toMatch(/^At the ford \(the bridge\), Graf’s host/);
+  });
+});
+
+describe('the battle in the Chronicle', () => {
+  it('is told in the season it ended, not the one it began, so a battle that runs over the season’s end is told', async () => {
+    const { buildGameData } = await import('../data');
+    const { newSaga } = await import('../store/store');
+    const { newCovenant } = await import('./covenant');
+    const { advanceSeasons, DEFAULT_ADVANCE } = await import('./time');
+    const s = newSaga('T');
+    s.currentYear = 1221;
+    s.currentSeason = 'Summer';
+    s.armies = [army('Graf’s host', 'troupe', { infantry: 10 }), army('The raiders', 'enemy', { infantry: 5 })];
+    const b = newBattle(s.armies, { year: 1221, season: 'Summer' }, 'x');
+    b.name = 'the ford';
+    b.outcome = 'won';
+    b.ended = { year: 1221, season: 'Autumn' };
+    s.battles = [b];
+    const cov = newCovenant(s.id, 1220);
+    const { reports } = advanceSeasons({ saga: s, characters: [], covenants: [cov] }, buildGameData(), 2, DEFAULT_ADVANCE);
+    const told = reports.map((r) => r.story?.find((x) => x.title === 'The battle')?.text);
+    expect(told[0]).toBeUndefined();
+    expect(told[1]).toMatch(/^At the ford, Graf’s host met the raiders\. .*The day was won\.$/);
   });
 });

@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { CHARACTERISTICS, CHAR_NAMES, type Characteristic } from '../../../data';
 import { agingRoll, applyAgingPoint, crisisRoll, lapseLongevity, type AgingResult } from '../../../engine/longterm';
 import { abilityXpForScore } from '../../../engine/xp';
-import { HAZARDS, hazardPenalty } from '../../../engine/disease';
+import { HAZARDS } from '../../../engine/disease';
+import { livingConditions } from '../../../engine/yearEnd';
 import { longevityModifier } from '../../../engine/hermeticMysteries';
 import { Card, Field, Stepper, signed } from '../../kit';
 import { RollAtTable, useAtTable } from '../../play';
@@ -20,12 +21,10 @@ export function AgingCard({ ed }: { ed: CharEditor }) {
   const [anyChar, setAnyChar] = useState<Characteristic>('Sta');
   if (!c || !d || !saga) return null;
   const year = saga.currentYear;
-  const cov = ctx.covenant;
 
-  // Living conditions: DE p.391 table (covenant magus +1/+2, mundane +1/0) + covenant finances + Virtues + half lab Health.
-  const baseLc = cov ? (cov.season === 'Summer' || cov.season === 'Autumn' ? (d.isMagus ? 2 : 1) : d.isMagus ? 1 : 0) : 0;
-  const labHealth = ctx.lab ? Math.floor(ctx.lab.characteristics.Health / 2) : 0;
-  const autoLc = baseLc + (cov?.finances.livingConditions ?? 0) + d.livingConditionsMod + labHealth - hazardPenalty(c);
+  // Living conditions as the year's end reckons them (engine/yearEnd.ts): DE p.391's table, the covenant's
+  // finances, Virtues, half the lab's Health, its site, and a year on campaign (LoM line 4082)
+  const autoLc = livingConditions(d, ctx, year);
   const lc = lcOverride ?? autoLc;
   const lr = longevityModifier(c.longevity);
 

@@ -748,7 +748,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
       news: (saga.tribunalNews ?? []).filter((n) => n.year === year && n.season === season),
       reports: reports.map((r) => r.text),
       armies: (saga.armies ?? []).filter((a) => !a.draft && a.side === 'troupe' && a.year === year && a.season === season).map(armyTold),
-      battles: (saga.battles ?? []).filter((b) => b.outcome && b.year === year && b.season === season).map((b) => battleTold(b, saga.armies)),
+      battles: (saga.battles ?? []).filter((b) => b.outcome && (b.ended ?? b).year === year && (b.ended ?? b).season === season).map((b) => battleTold(b, saga.armies)),
     };
     report.story = writeChronicle(facts, rng);
   }

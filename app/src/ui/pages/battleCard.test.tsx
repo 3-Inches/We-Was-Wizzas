@@ -110,6 +110,13 @@ describe('the battle card', () => {
     const before = fightingGroups(saga(sagaId).armies!.find((a) => a.id === 'theirs')!.groups);
     await act(async () => won.click());
     expect(saga(sagaId).battles![0].events[0].won).toBe(true);
+    // the losing commander rolls Morale before the next event begins (line 4338)
+    expect(v.buttons(/^Begin the event$/)).toHaveLength(0);
+    expect(v.el.textContent).toContain('Roll Morale for Duke Hugo first');
+    const hold = vi.spyOn(Math, 'random').mockReturnValue(0.95);
+    await act(async () => v.buttons(/^Roll Morale for Duke Hugo/)[0].click());
+    hold.mockRestore();
+    expect(v.buttons(/^Begin the event$/)).toHaveLength(1);
     // the defeated lose the event's Size (4) times the winner's Weight of Numbers (2) in groups
     expect(fightingGroups(saga(sagaId).armies!.find((a) => a.id === 'theirs')!.groups)).toBe(before - 8);
 
@@ -121,6 +128,7 @@ describe('the battle card', () => {
     expect(ada.confidence.points).toBe(conf + 1);
     expect(ada.reputations.map((r) => r.text)).toContain('Victorious commander');
     expect(saga(sagaId).battles![0].outcome).toBe('won');
+    expect(saga(sagaId).battles![0].ended).toEqual({ year: 1221, season: 'Summer' });
     v.close();
 
     // ended, it is past: no second reward, and a new battle can begin
@@ -143,6 +151,42 @@ describe('the battle card', () => {
     await act(async () => v.buttons(/^Begin the event$/)[0].click());
     expect((v.buttons(/^Won$/)[0] as HTMLButtonElement).disabled).toBe(true);
     expect(v.el.textContent).toContain('cannot win');
+    v.close();
+  });
+
+  it('gives no Confidence to a hero who fell in the battle', async () => {
+    const { sagaId, charId } = setUp();
+    const bran = newCharacter('companion', sagaId);
+    bran.name = 'Bran';
+    bran.creation.finalized = true;
+    bran.wounds.dead = true;
+    useStore.setState((st) => ({ characters: { ...st.characters, [bran.id]: bran } }));
+    useStore.getState().updateSaga(sagaId, (s) => {
+      s.battles = [{ id: 'b', name: '', year: 1221, season: 'Summer', heroes: [charId, bran.id], events: [{ uid: 'e', ease: 9, characterId: charId, name: 'Ada', maneuver: 'heroic', size: 'alone', enemy: 'special', total: 11, parts: [], weight: 0, won: true, morale: { who: 'Hugo', parts: [], die: 9, dieText: '9', botch: false, total: 9, ease: 6, ok: true } }], troupe: { armyIds: ['ours'], commander: { name: 'Otto' } }, enemy: { armyIds: ['theirs'], commander: { name: 'Hugo' } } }];
+    });
+    const before = useStore.getState().characters[bran.id].confidence.points;
+    const ada = useStore.getState().characters[charId].confidence.points;
+    const v = await mount(sagaId);
+    await v.choose('won');
+    await act(async () => v.buttons(/^End the battle: won/)[0].click());
+    expect(useStore.getState().characters[bran.id].confidence.points).toBe(before);
+    expect(useStore.getState().characters[charId].confidence.points).toBe(ada + 1);
+    v.close();
+  });
+
+  it('takes back the baggage’s bad Reputation with the event, in one Undo (line 4332)', async () => {
+    const { sagaId, charId } = setUp();
+    useStore.getState().updateSaga(sagaId, (s) => {
+      s.battles = [{ id: 'b', name: '', year: 1221, season: 'Summer', heroes: [charId], events: [], troupe: { armyIds: ['ours'], commander: { name: 'Otto' } }, enemy: { armyIds: ['theirs'], commander: { name: 'Hugo' } } }];
+    });
+    const v = await mount(sagaId);
+    await v.choose('baggage');
+    await act(async () => v.buttons(/^Begin the event$/)[0].click());
+    expect(saga(sagaId).battles![0].events).toHaveLength(1);
+    expect(useStore.getState().characters[charId].reputations.map((r) => r.text)).toEqual(['Fell upon the baggage']);
+    await act(async () => void useStore.getState().undo());
+    expect(saga(sagaId).battles![0].events).toHaveLength(0);
+    expect(useStore.getState().characters[charId].reputations).toEqual([]);
     v.close();
   });
 });

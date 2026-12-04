@@ -7,7 +7,7 @@
 // - "A whole year" is four seasons on campaign one after another; each further four owe the roll again.
 // - The disease is the bloody flux, "common in towns and campaigning armies" (Art & Academe, line 1832):
 //   Stable 6, a Serious disease, a stage worse on a botch (line 1738).
-// - The roll is owed in Resolve as the fourth season ends, and kept on that season's entry: Unlog takes it
+// - The roll is owed in Resolve as the fourth season ends, and kept on each season of the run: Unlog of any takes it
 //   back while it waits; once rolled, it stands (owner point 2). It is owed only while the saga uses
 //   Art & Academe's disease (the optional rule Disease and illness).
 
@@ -51,7 +51,12 @@ export function oweCampaignRoll(c: Character, year: number, season: Season, illn
   const text = `A whole year with ${e.campaign?.army || 'a campaigning army'}: roll Disease Avoidance against the bloody flux (Stable ${fluxDef().stable}).`;
   const o: Owed = { uid: uid(), year, season, kind: 'flux', text };
   (c.owed ??= []).push(o);
-  (e.undo ??= {}).owed = [...(e.undo.owed ?? []), o.uid];
+  // on each season of the year's run, so unlogging any of them takes back the roll while it waits
+  for (let i = 0, y = year, si = SEASONS.indexOf(season); i < 4; i++) {
+    const r = campaignEntry(c, y, SEASONS[si]);
+    if (r) (r.undo ??= {}).owed = [...(r.undo.owed ?? []), o.uid];
+    if (--si < 0) [si, y] = [SEASONS.length - 1, y - 1];
+  }
   return text;
 }
 

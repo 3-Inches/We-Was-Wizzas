@@ -21,7 +21,7 @@ import { useBattleChange, useLeaderScores } from './battleHooks';
 
 export function BattleEvents({ saga, b, say }: { saga: Saga; b: Battle; say: (t: string[]) => void }) {
   const change = useBattleChange(saga.id, b.id);
-  const updateCharacter = useStore((s) => s.updateCharacter);
+  const putSagaState = useStore((s) => s.putSagaState);
   const chars = useSagaCharacters(saga.id).filter(canPlay);
   const scoresOf = useLeaderScores(saga);
   const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c);
@@ -47,7 +47,11 @@ export function BattleEvents({ saga, b, say }: { saga: Saga; b: Battle; say: (t:
   const preview = input ? beginEvent({ ease: stage, characterId: hero!.id, name: hero!.name || 'Unnamed', maneuver, size, enemy, weight: w.bonus, input }) : undefined;
   const need = base ? bonusNeeded(base, stage) : 0;
   // the rally due from the last event lost, made as the next begins (line 4338)
-  const rallying = (['troupe', 'enemy'] as const).find((k) => b[k].rallyDue);
+  const rallying = (['troupe', 'enemy'] as const).filter((k) => b[k].rallyDue || (b[k].order && b[k].order !== 'steady'));
+  // the last event's loser rolls Morale before the next begins, and a rally due is made first (line 4338)
+  const last = b.events.at(-1);
+  const moraleDue = last && last.won !== undefined && !last.morale ? eventLoser(last) : undefined;
+  const waiting = moraleDue ? `Roll Morale for ${b[moraleDue].commander.name || 'the losing commander'} first, above.` : (['troupe', 'enemy'] as const).some((k) => b[k].rallyDue) ? 'Make the rally first: it is made at the start of the next event.' : undefined;
   const pickExample = (id: string) => {
     setExample(id);
     const x = EXAMPLE_EVENTS.find((e) => e.id === id);
@@ -62,10 +66,14 @@ export function BattleEvents({ saga, b, say }: { saga: Saga; b: Battle; say: (t:
     const ev = beginEvent({ ease: stage, characterId: hero.id, name: hero.name || 'Unnamed', maneuver, size, enemy, weight: w.bonus, input, ...(example ? { example } : {}), ...(surrendered ? { surrendered } : {}) });
     // choosing the baggage: 1 experience point toward a bad Reputation (line 4332)
     if (enemy === 'baggage') {
+      // the event and the Reputation as one change, so Undo takes back both
       ev.badReputation = 'Fell upon the baggage';
-      updateCharacter(hero.id, (x) => void gainReputation(x, ev.badReputation!, 'Local', 1));
-    }
-    change((x) => void x.events.push(ev));
+      const next = structuredClone(saga);
+      next.battles?.find((x) => x.id === b.id)?.events.push(ev);
+      const h = structuredClone(hero);
+      gainReputation(h, ev.badReputation, 'Local', 1);
+      putSagaState({ saga: next, characters: [h], covenants: [] });
+    } else change((x) => void x.events.push(ev));
     say([`${ev.name} leads the event: Event Total ${ev.total} against ${ev.ease}${canWin(ev) ? '' : ', which cannot be won'}.${ev.badReputation ? ` ${ev.name} gains 1 experience point toward a bad Reputation (${ev.badReputation}).` : ''} Play it out at Dice › Combat & perils.`]);
     setExample('');
     setSurrendered(false);
@@ -83,23 +91,26 @@ export function BattleEvents({ saga, b, say }: { saga: Saga; b: Battle; say: (t:
       {b.events.map((e, i) => (
         <EventRow key={e.uid} saga={saga} b={b} e={e} i={i} say={say} rollFor={rollFor} />
       ))}
-      {rallying && !open && (
-        <div className="row small">
-          <span className="warn-text">{b[rallying].commander.name || 'The commander'} failed the Morale roll: rally before the next event.</span>
-          <button
-            className="small primary"
-            onClick={() => {
-              const r = rollFor(rallying, ATTRITION_RALLY_EASE);
-              let t = '';
-              change((x) => void (t = noteRally(x[rallying], r, x.events.at(-1))));
-              say([`Rally: ${r.parts.map((p) => `${p.label} ${p.value}`).join(' + ')} + ${r.dieText} = ${r.botch ? 'botch' : r.total} against ${ATTRITION_RALLY_EASE}. ${t}`]);
-            }}
-          >
-            Rally ({ATTRITION_RALLY_EASE})
-          </button>
-          {rallying === 'troupe' && <TakeCommand saga={saga} b={b} say={say} />}
-        </div>
-      )}
+      {!open &&
+        rallying.map((k) => (
+          <div key={k} className="row small">
+            <span className={b[k].rallyDue ? 'warn-text' : 'muted'}>
+              {b[k].rallyDue ? `${b[k].commander.name || 'The commander'} failed the Morale roll: rally before the next event.` : `${b[k].commander.name || 'The commander'} may rally the army, as an action (LoM line 5827).`}
+            </span>
+            <button
+              className={`small${b[k].rallyDue ? ' primary' : ''}`}
+              onClick={() => {
+                const r = rollFor(k, ATTRITION_RALLY_EASE);
+                let t = '';
+                change((x) => void (t = noteRally(x[k], r, x[k].rallyDue ? x.events.at(-1) : undefined)));
+                say([`Rally: ${r.parts.map((p) => `${p.label} ${p.value}`).join(' + ')} + ${r.dieText} = ${r.botch ? 'botch' : r.total} against ${ATTRITION_RALLY_EASE}. ${t}`]);
+              }}
+            >
+              Rally ({ATTRITION_RALLY_EASE})
+            </button>
+            {k === 'troupe' && <TakeCommand saga={saga} b={b} say={say} />}
+          </div>
+        ))}
       {(['troupe', 'enemy'] as const).filter((k) => b[k].order && b[k].order !== 'steady').map((k) => (
         <div key={k} className="small warn-text">
           {k === 'troupe' ? 'The troupe’s army' : 'The enemy'} is {ORDER_TEXT[b[k].order!]}.
@@ -109,6 +120,8 @@ export function BattleEvents({ saga, b, say }: { saga: Saga; b: Battle; say: (t:
         <div className="small muted">
           Play {open.name}’s event out as a combat (five rounds unless the storyguide says otherwise) at <Link to={R.dice(saga.id, 'combat', open.characterId)}>Dice › Combat &amp; perils</Link>, then say how it went above.
         </div>
+      ) : waiting ? (
+        <div className="small warn-text">{waiting}</div>
       ) : !heroes.length ? (
         <div className="small muted">Tick who takes part, above: each leads an event in turn.</div>
       ) : (
@@ -255,7 +268,7 @@ function TakeCommand({ saga, b, say }: { saga: Saga; b: Battle; say: (t: string[
   const change = useBattleChange(saga.id, b.id);
   const scoresOf = useLeaderScores(saga);
   const chars = useSagaCharacters(saga.id);
-  const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c && c.id !== b.troupe.commander.characterId);
+  const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c && canPlay(c) && c.id !== b.troupe.commander.characterId);
   const [who, setWho] = useState('');
   const h = heroes.find((x) => x.id === who) ?? heroes[0];
   if (!h || b.tookCommand) return null;

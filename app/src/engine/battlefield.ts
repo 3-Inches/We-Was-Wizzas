@@ -280,9 +280,13 @@ export function noteMorale(side: BattleSide, e: BattleEvent, roll: BattleRoll): 
  */
 export function noteRally(side: BattleSide, roll: BattleRoll, e?: BattleEvent): string {
   if (e) e.rally = roll;
+  // a rally owed after a failed Morale roll worsens the army when it fails; one made by choice, to bring a
+  // disordered army back (line 5827), leaves it as it was
+  const due = !!side.rallyDue;
   side.rallyDue = false;
   const at = ORDER.indexOf(side.order ?? 'steady');
-  side.order = ORDER[Math.max(0, Math.min(ORDER.length - 1, at + (roll.ok ? -1 : 1)))];
+  side.order = ORDER[Math.max(0, Math.min(ORDER.length - 1, at + (roll.ok ? -1 : due ? 1 : 0)))];
+  if (!roll.ok && !due) return `${roll.who} fails to rally (${roll.botch ? 'a botch' : roll.total} against ${roll.ease}): the army is still ${side.order}.`;
   if (roll.ok) return `${roll.who} rallies the army: it is ${side.order}.`;
   return side.order === 'routed'
     ? `${roll.who} fails to rally (${roll.botch ? 'a botch' : roll.total} against ${roll.ease}): the army routs, each group fleeing the field.`
@@ -355,7 +359,7 @@ export function battleTold(b: Battle, armies: Army[] | undefined): string {
   const inner = (n: string) => n.replace(/^The /, 'the ');
   const t = sideArmies(armies, b.troupe).map((a) => inner(a.name));
   const e = sideArmies(armies, b.enemy).map((a) => inner(a.name));
-  const head = `At ${inner(b.name) || 'the battle'}${b.objective ? `, fought ${b.objective.replace(/^to /i, 'to ')}` : ''}, ${t.length ? t.join(' and ') : 'the troupe’s side'} met ${e.length ? e.join(' and ') : 'the enemy'}.`;
+  const head = `At ${inner(b.name) || 'the battle'}${b.objective ? (/^to /i.test(b.objective.trim()) ? `, fought ${b.objective.trim().replace(/^to /i, 'to ')}` : ` (${b.objective.trim()})`) : ''}, ${t.length ? t.join(' and ') : 'the troupe’s side'} met ${e.length ? e.join(' and ') : 'the enemy'}.`;
   const events = b.events
     .filter((x) => x.won !== undefined)
     .map((x) => `${x.name} ${x.won ? 'won' : 'lost'} ${eventPhrase(x)}.`);

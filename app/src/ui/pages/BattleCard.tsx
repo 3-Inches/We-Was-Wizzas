@@ -126,7 +126,11 @@ function BattleUnderWay({ saga, b }: { saga: Saga; b: Battle }) {
 /** One side: its armies, its commander, and its Deployment Total. */
 function SideCard({ saga, b, side, say }: { saga: Saga; b: Battle; side: 'troupe' | 'enemy'; say: (t: string[]) => void }) {
   const change = useBattleChange(saga.id, b.id);
-  const chars = useSagaCharacters(saga.id).filter(canPlay);
+  // the troupe's characters and the storyguide's with a sheet, not a living covenant's people (who are many), by name
+  const all = useSagaCharacters(saga.id);
+  const players = usePlayerCharacters(saga.id);
+  const chosen = all.find((c) => c.id === b[side].commander.characterId);
+  const chars = [...players.filter(canPlay), ...(chosen && !players.includes(chosen) ? [chosen] : [])].sort((x, y) => (x.name || '').localeCompare(y.name || ''));
   const scoresOf = useLeaderScores(saga);
   const [lieutenant, setLieutenant] = useState('');
   const s: BattleSide = b[side];

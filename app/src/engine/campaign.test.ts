@@ -72,6 +72,14 @@ describe('a season on campaign', () => {
     expect((c.owed ?? []).filter((o) => o.kind === 'flux')).toEqual([]);
   });
 
+  it('takes back a waiting flux roll when any season of the year is unlogged, not only the fourth', () => {
+    const c = soldier([1220, 'Spring'], [1220, 'Summer'], [1220, 'Autumn'], [1220, 'Winter']);
+    oweCampaignRoll(c, 1220, 'Winter', true);
+    expect(unlogSeason(c, c.seasonLog[0].uid).ok).toBe(true);
+    expect(campaignRun(c, 1220, 'Winter')).toBe(3);
+    expect((c.owed ?? []).filter((o) => o.kind === 'flux')).toEqual([]);
+  });
+
   it('rolls Stamina + Living Conditions + a stress die against Stable 6: caught below, a stage worse on a botch, and stands once made', () => {
     expect(fluxDef()).toMatchObject({ name: 'Bloody Flux', stage: 'Serious', stable: 6 });
     const o = { year: 1220, season: 'Winter' as Season };

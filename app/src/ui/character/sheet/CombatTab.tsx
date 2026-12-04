@@ -487,7 +487,9 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
   const leaderIdx = picked >= 0 ? picked : members.reduce((best, m, i) => (m.leadership > (members[best]?.leadership ?? -1) ? i : best), 0);
   // one acting apart still leads, if the leader, but adds no Combat Ability to the bonus (LoM line 5759's example)
   const counted = members.map((m, i) => (i > 0 && apart.includes(sheets[i].c.id) ? { ...m, line: { ...m.line, abilityScore: 0 } } : m));
-  const g = members.length > 1 ? groupCombat(counted, 0, leaderIdx, fightsTrained(order, trained)) : null;
+  // trained as the group is, not as ticked: a group larger than its leader's Leadership fights untrained (DE, Groups)
+  const asTrained = members.length > 1 ? groupCombat(counted, 0, leaderIdx, trained).trained : trained;
+  const g = members.length > 1 ? groupCombat(counted, 0, leaderIdx, fightsTrained(order, asTrained)) : null;
   const v = members[0]?.line;
   const split = distributeBlows(blows, members.length);
   return (
@@ -513,7 +515,7 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
               </label>
             ))}
             <span className="muted">
-              A hit lands {groupBlows(fighting.length, order, trained)} blow{groupBlows(fighting.length, order, trained) === 1 ? '' : 's'}.
+              A hit lands {groupBlows(fighting.length, order, asTrained)} blow{groupBlows(fighting.length, order, asTrained) === 1 ? '' : 's'}.
             </span>
           </div>
           <div className="row" style={{ marginTop: 6 }}>
@@ -573,7 +575,7 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
             Wounds on the vanguard lower the group&apos;s totals; others give their full bonus until incapacitated. If the vanguard or leader falls, the group splits. Group exertion: everyone
             spends a Fatigue level for + the vanguard&apos;s Combat Ability ({v.abilityScore}).
           </p>
-          <GroupOrders saga={saga} members={sheets} leader={leaderIdx} trained={trained} order={order} setOrder={setOrder} />
+          <GroupOrders saga={saga} members={sheets} leader={leaderIdx} trained={asTrained} order={order} setOrder={setOrder} />
         </>
       )}
     </Card>

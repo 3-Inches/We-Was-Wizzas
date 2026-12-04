@@ -149,6 +149,8 @@ export interface Battle {
   events: BattleEvent[];
   /** a player character who took command of a failing army (line 4340) */
   tookCommand?: BattleRoll;
+  /** the season the battle was ended in, told in that season's Chronicle (it may be later than it began) */
+  ended?: { year: number; season: Battle['season'] };
   outcome?: 'won' | 'lost' | 'truce';
   /** what the aftermath gave: Confidence Points to each hero, the leader's Reputation (line 4448) */
   rewards?: { confidence: number; to: string[]; reputation?: { characterId: string; text: string } };
