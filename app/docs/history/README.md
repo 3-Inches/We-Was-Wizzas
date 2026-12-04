@@ -111,6 +111,7 @@ Sweep pages are per width, both widths clean unless said. Before #67 the sweep v
 | 98 | 2026-11-30 | Batch I: five small findings from Batches G and H | 148 s and 163 s (main 140 s and 154 s, same container, run in turn) | 1,347 | 2,495 / 0 / 16 | 6, all fixed (1 in the code only: its commit message cannot be amended), and 3 decisions for the owner |  |
 | 100 | 2026-11-30 | Batch J: Sympathy on the clock's botch rolls, repeated Virtues as their books allow, the practice monks, Hermetic Projects' words | 135 s (earlier 165 s, main 149 s, same container, run in turn) | 1,382 | 2,495 / 0 / 16 | 9 and 4 smaller points (7 fixed, 1 kept on the book's line and put to the owner, 1 partly fixed with the rest to Found; the smaller points to Found) |  |
 | 102 | | Batch K: *Lords of Men* split into Batches K to P; the manor as a source of income | 151 s (earlier 170 s; main 148 s, same container, run in turn) | 1,396 | 2,495 / 0 / 16 | 8 (6 fixed; of the smaller points 2 fixed and 1 answered; the roadmap and history done), none to Found |  |
+| 103 | | Batch L: *Lords of Men*, part 2: mounted combat, the horses, the battlefield's situations | 163 s (earlier 170 s and 175 s; main 176 s, same container, run in turn) | 1,426 | 2,495 / 0 / 16 | 9 and 10 smaller points (all 9 fixed, 1 of them put to the owner as a judgment; of the smaller points 8 fixed, 1 answered, 1 to Found) |  |
 
 ## Jumps
 

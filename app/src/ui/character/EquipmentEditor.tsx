@@ -2,12 +2,19 @@ import { uid } from '../../util/id';
 import { allCombatLines } from '../../engine/combat';
 import { Card, Field, signed } from '../kit';
 import { RollAtTable, useEditable } from '../play';
+import { bookOn } from '../../engine/optional';
+import { useSaga } from '../../store/hooks';
+import { horseById, horsesFor } from '../../data/horses';
 import type { CharEditor } from './useChar';
 
 export default function EquipmentEditor({ ed }: { ed: CharEditor }) {
   const { c, d, data, update } = ed;
   const edit = useEditable(c);
+  const saga = useSaga(c?.sagaId);
   if (!c || !d) return null;
+  const horses = horsesFor(bookOn(saga, 'LoM'));
+  const mount = c.equipment.mount;
+  const horse = horseById(mount?.horseId);
   const weapons = data.weapons.filter((w) => !['dodge', 'fist', 'kick'].includes(w.id));
   const shields = data.weapons.filter((w) => /shield/i.test(w.name));
   const lines = allCombatLines(d, data);
@@ -60,6 +67,26 @@ export default function EquipmentEditor({ ed }: { ed: CharEditor }) {
           <button className="small" onClick={() => update((x) => void x.equipment.weapons.push({ uid: uid(), weaponId: weapons[0]?.id ?? 'dagger' }))}>
             + Weapon
           </button>
+          <Field label="Horse">
+            <div className="row">
+              <select
+                value={mount?.horseId ?? ''}
+                onChange={(e) => update((x) => void (x.equipment.mount = e.target.value ? { ...x.equipment.mount, horseId: e.target.value, wounds: undefined } : undefined))}
+                aria-label="Horse"
+              >
+                <option value="">No horse</option>
+                {horse && !horses.includes(horse) && <option value={horse.id}>{horse.name}</option>}
+                {horses.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                    {h.trained === true ? ', trained for battle' : h.trained === 'ride3' ? ', for battle with Ride 3' : ''}
+                    {h.price ? ` (${h.price})` : ''}
+                  </option>
+                ))}
+              </select>
+              {mount && <input value={mount.name ?? ''} placeholder="its name" style={{ width: 110 }} aria-label="The horse’s name" onChange={(e) => update((x) => void (x.equipment.mount && (x.equipment.mount.name = e.target.value || undefined)))} />}
+            </div>
+          </Field>
           <Field label="Other possessions">
             <textarea value={c.equipment.other} onChange={(e) => update((x) => void (x.equipment.other = e.target.value))} rows={3} />
           </Field>
@@ -76,6 +103,11 @@ export default function EquipmentEditor({ ed }: { ed: CharEditor }) {
                   : 'none'}
               </b>
             </div>
+            {horse && (
+              <div>
+                Horse: <b>{mount?.name ? `${mount.name}, a ${horse.name.replace(/ \(.*/, '').toLowerCase()}` : horse.name}</b>
+              </div>
+            )}
             {c.equipment.other && <div style={{ whiteSpace: 'pre-wrap' }}>{c.equipment.other}</div>}
             <RollAtTable sagaId={c.sagaId} who={c.id} where="items" what="Armor and weapons are changed" />
           </div>

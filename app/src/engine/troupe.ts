@@ -180,7 +180,10 @@ export function characterChanges(before: Character, after: Character, data: Game
   compare('Enchanted item', listed(before.items, (i) => i.uid, (i) => `${i.name} (${i.effects.length} effect${i.effects.length === 1 ? '' : 's'})`), listed(after.items, (i) => i.uid, (i) => `${i.name} (${i.effects.length} effect${i.effects.length === 1 ? '' : 's'})`));
   compare('Possession', listed(before.possessions, (x) => x.uid, (x) => x.name), listed(after.possessions, (x) => x.uid, (x) => x.name));
   const same = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
-  if (!same(before.equipment, after.equipment)) changed('Weapons, armor or other equipment');
+  const { mount: horseBefore, ...eb } = before.equipment;
+  const { mount: horseAfter, ...ea } = after.equipment;
+  if (!same(eb, ea)) changed('Weapons, armor or other equipment');
+  if (!same(horseBefore, horseAfter)) changed('Their horse, or its wounds');
   if (!same(before.familiar, after.familiar)) changed(after.familiar ? (before.familiar ? 'The familiar' : 'A familiar bound') : 'The familiar is gone');
   if (!same(before.wounds, after.wounds) || before.fatigueLost !== after.fatigueLost || before.longTermFatigueLost !== after.longTermFatigueLost) changed('Wounds or Fatigue');
   if (!same(before.agingPoints, after.agingPoints)) changed('Aging Points');

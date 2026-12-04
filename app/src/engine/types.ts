@@ -1081,9 +1081,9 @@ export interface Character {
     weapons: WeaponLoadout[];
     armorId?: string;
     armorCoverage: 'none' | 'partial' | 'full';
-    /** the damage the armor has taken (City & Guild, Damaged Goods) */
-    armorCondition?: ItemCondition;
+    /** the damage the armor has taken (City & Guild, Damaged Goods) */ armorCondition?: ItemCondition;
     other: string;
+    /** the horse they ride (Lords of Men, Horses): its template's id in data/horses, its wounds, and its panic (a wound's, whose first roll is at 9) */ mount?: { horseId: string; name?: string; wounds?: { light: number; medium: number; heavy: number; down?: 'incapacitated' | 'dead' }; panic?: 'wound' | 'yes' };
   };
   items: EnchantedItem[];
   /** what else they own: tools, a cart, a craftsman's wondrous item, goods bought at market */

@@ -200,7 +200,7 @@ export const TOOLKIT_GUIDE: RpGuide = {
           list: [
             '**Roll.** Go to **Game Table › Dice › Roll**. It rolls simple, stress and botch dice for anyone, the Tribunal’s people too. Wounds, Fatigue and disease are taken off for you.',
             '**Spend Confidence after the roll.** Under every roll, **After the roll** spends Confidence or Faith Points and offers a reroll of a botch die for All According to Plan.',
-            '**Fight.** On **Dice › Combat & perils**, roll Initiative, Attack and Defense, then a blow from Attack to wound. The wound goes on the defender’s sheet. Falls, fire, poison and disease are there too.',
+            '**Fight.** On **Dice › Combat & perils**, roll Initiative, Attack and Defense, then a blow from Attack to wound. The wound goes on the defender’s sheet. Falls, fire, poison and disease are there too. A rider ticks **Mounted**: their horse, chosen under **Possessions**, adds its bonus and gets a card of its own for its hooves, its wounds, its panic and a fall. **The battlefield** adds cover, higher ground and the rest.',
             '**Recover.** On the Overview, **Health & recovery** lists everyone wounded, tired or ill, the soonest recovery first. Choose who tends them, then pass time: every roll is made and the sheets change.',
           ],
         },
