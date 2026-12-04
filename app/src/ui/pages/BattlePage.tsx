@@ -6,7 +6,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { BATTLE_SOURCES, NOBLE_TITLE_BY_ID, UNIT_KINDS, UNIT_KIND_DEFS, UNIT_KIND_BY_ID, VALUE_LABEL, WEALTH_LABEL } from '../../data/battle';
 import type { Army, ArmyGroups } from '../../engine/armyTypes';
-import { baggageNeeded, baggageShort, fightingGroups, groupsText, leadershipPenalty, mixture, raisedArmies } from '../../engine/battle';
+import { baggageNeeded, baggageShort, fightingGroups, groupsText, leadershipPenalty, mixture, raisedArmies, standingArmies } from '../../engine/battle';
 import { useSaga, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { Card, Confirm, Empty, Field, HowItWorks, Stepper, Total, signed } from '../kit';
@@ -29,14 +29,14 @@ export default function BattlePage() {
           {!usesLoM && ' Lords of Men is not among this saga’s books (Saga Overview → Books).'}
         </p>
         <RaiseArmyCard saga={saga} />
-        <ArmiesCard sagaId={saga.id} armies={raisedArmies(saga.armies)} />
+        <ArmiesCard sagaId={saga.id} armies={standingArmies(saga.armies)} disbanded={raisedArmies(saga.armies).length - standingArmies(saga.armies).length} />
         <UnitKindsCard />
       </div>
     </AtTable>
   );
 }
 
-function ArmiesCard({ sagaId, armies }: { sagaId: string; armies: Army[] }) {
+function ArmiesCard({ sagaId, armies, disbanded }: { sagaId: string; armies: Army[]; disbanded: number }) {
   const troupe = armies.filter((a) => a.side === 'troupe');
   const summary = armies.length
     ? `${armies.length} arm${armies.length === 1 ? 'y' : 'ies'}: ${armies.map((a) => `${a.name} (${fightingGroups(a.groups)})`).join(', ')}.`
@@ -55,12 +55,18 @@ function ArmiesCard({ sagaId, armies }: { sagaId: string; armies: Army[] }) {
           ))}
         </>
       )}
+      {disbanded > 0 && (
+        <div className="small muted">
+          {disbanded} disbanded, kept for their lords’ debts, the year’s spending and the Affinity roll’s penalties.
+        </div>
+      )}
     </Card>
   );
 }
 
 function ArmyRow({ sagaId, a }: { sagaId: string; a: Army }) {
   const updateSaga = useStore((s) => s.updateSaga);
+  const s0 = useSaga(sagaId)!;
   const chars = useSagaCharacters(sagaId);
   const covs = useSagaCovenants(sagaId);
   const change = (fn: (x: Army) => void) => updateSaga(sagaId, (s) => void fn((s.armies ?? []).find((x) => x.id === a.id)!));
@@ -82,7 +88,7 @@ function ArmyRow({ sagaId, a }: { sagaId: string; a: Army }) {
         {rank ? ` (${rank})` : ''}.
         {a.affinity ? ` Affinity roll ${a.affinity.total}.` : ''}
         {a.hired?.pounds ? ` Mercenaries: ${a.hired.pounds} £ from the ${a.hired.from === 'treasury' ? 'treasury' : 'mercenary budget'}.` : ''}
-        {a.hired?.loan ? ` Borrowed ${a.hired.loan.pounds} £, becoming ${WEALTH_LABEL[a.hired.loan.becomes].toLowerCase()}.` : ''}
+        {a.hired?.loan ? ` Borrowed ${a.hired.loan.pounds} £, becoming ${WEALTH_LABEL[a.hired.loan.becomes].toLowerCase()}${a.hired.loan.repaid ? '; paid back' : ''}.` : ''}
       </div>
       <div className="small">
         <Total value={`${size} combat group${size === 1 ? '' : 's'}`} parts={parts} label="Combat groups" />: {groupsText(a.groups)}.
@@ -106,7 +112,12 @@ function ArmyRow({ sagaId, a }: { sagaId: string; a: Army }) {
               <option value="enemy">The enemy’s</option>
             </select>
           </Field>
-          <Confirm label="Disband" danger message={`Disband ${a.name}? Its record goes. Undo brings it back.`} onYes={() => updateSaga(sagaId, (s) => void (s.armies = (s.armies ?? []).filter((x) => x.id !== a.id)))} />
+          <Confirm
+            label="Disband"
+            danger
+            message={`Disband ${a.name}? It leaves the list and the battle. Its record is kept for ${a.lord.name}’s debt, the year’s spending and the Affinity roll’s penalties.`}
+            onYes={() => change((x) => void (x.disbanded = { year: s0.currentYear, season: s0.currentSeason }))}
+          />
         </div>
       </HowItWorks>
     </div>

@@ -6,6 +6,7 @@
 // improved). Seeded: the same seed gives the same saga. Used by the long-play test, and exported for
 // the browser sweep by `npm run qa:saga`.
 
+import { raiseArmy, vassalForces } from '../battle';
 import type { GameData } from '../../data';
 import { newSaga } from '../../store/store';
 import { newEffect, newItem } from '../../ui/items/ItemEditor';
@@ -183,6 +184,15 @@ export function buildTestSaga(data: GameData, o: TestSagaOptions): SagaState {
   }
   const summa = cov.library.find((b) => b.kind === 'summa');
   if (summa) cov.scriptorium = [{ uid: 'sc1', sourceUid: summa.uid, points: 0 }];
+
+  // at war (Lords of Men, Raising an Army): a count's host on the troupe's side, raised with a loan the year
+  // before and since disbanded, a baron's standing host, and the enemy's, for the Massed combat page
+  const when = { year: 1220, season: 'Spring' as const };
+  const host = raiseArmy({ name: 'The count’s host', lord: { name: 'Count Otto' }, side: 'troupe', title: 'earl', wealth: 'wealthy', homeGround: true, parts: [{ source: 'vassals', groups: vassalForces('earl', 'wealthy', true) }, { source: 'mercenaries', groups: { infantry: 10 } }], hired: { pounds: 20, from: 'budget', loan: { becomes: 'average', pounds: 750 } } }, { year: 1219, season: 'Autumn' }, 'army-count');
+  host.disbanded = { year: 1219, season: 'Winter' };
+  const baron = raiseArmy({ name: 'Baron Ulf’s levy', lord: { name: 'Baron Ulf' }, side: 'troupe', title: 'baron', wealth: 'average', homeGround: false, parts: [{ source: 'vassals', groups: vassalForces('baron', 'average', false) }] }, when, 'army-ulf');
+  const enemy = raiseArmy({ name: 'The raiders', lord: { name: 'Duke Hugo' }, side: 'enemy', title: 'duke', wealth: 'average', homeGround: false, parts: [{ source: 'mercenaries', groups: { knights: 4, archers: 20 } }] }, when, 'army-raiders');
+  saga.armies = [baron, enemy, host];
 
   const state: SagaState = { saga, characters: chars, covenants: [cov, abbey] };
   // the Tribunal's living covenants, from its book

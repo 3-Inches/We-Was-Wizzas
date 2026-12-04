@@ -52,9 +52,9 @@ export function SoldiersCard({ cov, update, dc }: Omit<CovTabProps, 'data'>) {
         Soldiers your Boons bring, and their pay.
       </RulesNote>
       {groups.length === 0 && missing.length === 0 && <div className="small muted">None. A soldier Boon (Veteran Fighters, Crossbowmen, Cavalry…) or a Free Choice brings them.</div>}
-      {!cov.living && fightingGroups(covenantSoldierGroups(cov).groups) > 0 && (
+      {!cov.living && (
         <div className="small" data-tour="soldiers-army">
-          At war, the covenant musters them by fives and hires mercenaries: <Link to={R.battle(cov.sagaId, { cov: cov.id })}>Game Table › Massed combat ›</Link>
+          At war, the covenant {fightingGroups(covenantSoldierGroups(cov).groups) > 0 ? 'musters its soldiers by fives and hires mercenaries' : 'hires mercenaries from its treasury'}: <Link to={R.battle(cov.sagaId, { cov: cov.id })}>Game Table › Massed combat ›</Link>
         </div>
       )}
       {groups.map((g) => {

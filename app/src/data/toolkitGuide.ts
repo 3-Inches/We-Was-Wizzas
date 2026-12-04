@@ -402,9 +402,9 @@ export const TOOLKIT_GUIDE: RpGuide = {
           ordered: true,
           list: [
             '**Choose who raises it.** A lord’s rank and wealth set what their vassals bring. Levies come only on home ground.',
-            '**Call the allies.** **Roll Affinity**: Presence + Leadership + Affinity + a simple die. The toolkit ticks the modifiers it knows, such as Winter or the Wealthy Virtue.',
-            '**Hire mercenaries.** A noble spends their mercenary budget, and may borrow against their income. A covenant pays from its treasury.',
-            '**Raise the army.** It is kept under **The saga’s armies**, with the baggage it needs: one unit for every ten.',
+            '**Call the allies.** **Roll Affinity**: Presence + Leadership + Affinity + a simple die. The toolkit ticks the modifiers it knows, such as Winter or the Wealthy Virtue. The roll stands, and a lord raises one army a season.',
+            '**Hire mercenaries.** A noble spends a year’s mercenary budget across the armies they raise in it, and may borrow against their income. A covenant pays from its treasury.',
+            '**Raise the army.** It is kept under **The saga’s armies**, with the baggage it needs: one unit for every ten. A disbanded army’s record is kept for the lord’s debts.',
           ],
         },
         { p: 'An army short of baggage costs its leaders −1 to Leadership for each unit missing. The battle itself is still to come.' },

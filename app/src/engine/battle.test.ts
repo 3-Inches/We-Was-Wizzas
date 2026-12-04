@@ -8,9 +8,9 @@ import { buildGameData } from '../data';
 import { UNIT_KIND_BY_ID } from '../data/battle';
 import type { Army } from './armyTypes';
 import {
-  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, armiesOf, armyTold, baggageNeeded, baggageShort, beginMuster, budgetFor, budgetSpent, covenantSoldierGroups, fightingGroups,
+  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, armiesOf, armyThisSeason, armyTold, baggageNeeded, baggageShort, beginMuster, budgetFor, covenantSoldierGroups, fightingGroups,
   groupsText, hireCost, isLord, leadershipPenalty, loanOptions, lordKey, mercenaryBudget, mixture, musterOf, raiseArmy, raisedArmies, rollAffinity, scutagePounds, splitFoot, vassalForces, wealthAfterLoan, wealthOf,
-  withoutMusters,
+  standingArmies, withoutMusters, yearPurse,
 } from './battle';
 import { deriveCharacter } from './character/derive';
 import { addVirtue, ensureAbility, newCharacter } from './character/factory';
@@ -275,17 +275,51 @@ describe('the muster, the loan and the year’s budget', () => {
     expect(wealthAfterLoan([lent], { name: 'Duke Hugo' })).toBeUndefined();
   });
 
-  it('spends one year’s budget across the armies a lord raises in it (line 1458), and a new year’s afresh', () => {
-    const armies = [army('A', 1221, 'Spring', { pounds: 4, from: 'budget' }), army('B', 1220, 'Winter', { pounds: 10, from: 'budget' }), army('C', 1221, 'Summer', { pounds: 3, from: 'treasury' })];
-    expect(budgetSpent(armies, otto, 1221)).toBe(4);
-    expect(budgetSpent(armies, otto, 1222)).toBe(0);
-    expect(budgetSpent(armies, { name: 'Duke Hugo' }, 1221)).toBe(0);
-    // a baron of average wealth has 40 £ a year (line 4170): 4 spent leaves 36, and the scutage taken comes on top
+  it('keeps the wealth until the loan is paid back, and a disbanded army’s record with it', () => {
+    const lent = army('With a loan', 1221, 'Spring', { pounds: 50, from: 'budget', loan: { becomes: 'poor', pounds: 50 } });
+    lent.disbanded = { year: 1221, season: 'Summer' };
+    expect(standingArmies([lent])).toEqual([]);
+    expect(wealthAfterLoan([lent], otto)!.wealth).toBe('poor');
+    lent.hired!.loan!.repaid = true;
+    expect(wealthAfterLoan([lent], otto)).toBeUndefined();
+  });
+
+  it('raises one army a lord a season, disbanded or not', () => {
+    const a = army('A', 1221, 'Spring');
+    expect(armyThisSeason([a], otto, { year: 1221, season: 'Spring' })).toBe(a);
+    a.disbanded = { year: 1221, season: 'Spring' };
+    expect(armyThisSeason([a], otto, { year: 1221, season: 'Spring' })).toBe(a);
+    expect(armyThisSeason([a], otto, { year: 1221, season: 'Summer' })).toBeUndefined();
+    expect(armyThisSeason([a], { name: 'Duke Hugo' }, { year: 1221, season: 'Spring' })).toBeUndefined();
+    // a muster is no army raised
+    const m = beginMuster(otto, { title: 'earl', wealth: 'average', homeGround: true }, roll, { year: 1221, season: 'Summer' }, 'm');
+    expect(armyThisSeason([m], otto, { year: 1221, season: 'Summer' })).toBeUndefined();
+  });
+
+  it('keeps one purse for the year (line 1458): budget, loan and scutage, less what was spent, and a new year’s afresh', () => {
+    const armies = [
+      army('A', 1221, 'Spring', { pounds: 4, from: 'budget', scutage: 10 }),
+      army('B', 1220, 'Winter', { pounds: 10, from: 'budget' }),
+      army('C', 1221, 'Summer', { pounds: 3, from: 'treasury' }),
+    ];
+    expect(yearPurse(armies, otto, 1221)).toEqual({ spent: 4, borrowed: 0, scutage: 10 });
+    expect(yearPurse(armies, otto, 1222)).toEqual({ spent: 0, borrowed: 0, scutage: 0 });
+    expect(yearPurse(armies, { name: 'Duke Hugo' }, 1221).spent).toBe(0);
+    // a baron of average wealth has 40 £ (line 4170), 10 £ of scutage taken in Spring, 4 £ spent: 46 £ left
     expect(mercenaryBudget('baron', 'average')).toBe(40);
-    expect(budgetFor('baron', 'average', undefined, 10, 4).pounds).toBe(46);
-    expect(budgetFor('baron', 'average', undefined, 0, 4).parts.map((p) => p.value)).toEqual([40, -4]);
-    // what was spent of a loan does not take the year's budget below nothing
-    expect(budgetFor('baron', 'poor', undefined, 0, 50).pounds).toBe(0);
+    const b = budgetFor('baron', 'average', undefined, 0, yearPurse(armies, otto, 1221));
+    expect(b.pounds).toBe(46);
+    expect(b.parts.map((p) => p.value)).toEqual([40, 10, -4]);
+    // scutage taken now comes on top
+    expect(budgetFor('baron', 'average', undefined, 10, yearPurse(armies, otto, 1221)).pounds).toBe(56);
+  });
+
+  it('carries coin borrowed and not spent to the next army of the year, and spends no purse below nothing', () => {
+    // a Wealthy earl becomes Poor and borrows five times 250 £ (line 4177), and hires 150 £ of it
+    const lent = army('First', 1221, 'Spring', { pounds: 150, from: 'budget', loan: { becomes: 'poor', pounds: 1250 } });
+    const next = budgetFor('earl', 'poor', undefined, 0, yearPurse([lent], otto, 1221));
+    expect(next.pounds).toBe(1100);
+    expect(budgetFor('baron', 'poor', undefined, 0, { spent: 50, borrowed: 0, scutage: 0 }).pounds).toBe(0);
   });
 });
 

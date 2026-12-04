@@ -16,7 +16,14 @@
 //   and the loan besides, and stays at that wealth for the armies they raise after.
 // - The mercenary budget is a year's: the book gives no period at line 4136, but the lord of the manor
 //   it describes has "ten pounds to spend on largesse, war, or other discretionary matters" with "two
-//   seasons of free time per year" (line 1458). What the same lord spent earlier in the year comes off it.
+//   seasons of free time per year" (line 1458). Line 1458's ten pounds are not the table's two for the
+//   same lord: the period is taken from it, not the sum. The budget, coin borrowed and scutage taken in a
+//   year are one purse: what the lord spent earlier in the year comes off it, and what is left carries.
+// - A lord raises one army a season: a second would bring the same vassals and call the same allies
+//   again. Groups that come late, or are hired after, go on the army's own numbers.
+// - A disbanded army's record is kept: the lord's debt, the year's purse and the Affinity penalties
+//   are read from it. A loan paid back (line 4177: "with the spoils of war or through stories") is marked
+//   so, and the lord's wealth is their sheet's, or the troupe's choice, again.
 // - The Allied Troops Table's proportion is of the allies, added to the lord's own force: "Half" at 6
 //   can only be read so. Its "must roll better than 12 to raise additional allied forces past his own
 //   core force" (line 4140) is then allies more than the core, at 18 ("Double").
@@ -210,15 +217,38 @@ export function withoutMusters(armies: Army[] | undefined, lord: ArmyLord, when:
   return (armies ?? []).filter((a) => !a.draft || (seasonIndex(a.year, a.season) >= now && !(k && lordKey(a.lord) === k)));
 }
 
-/** The wealth a lord borrowed down to, raising an earlier army (line 4177), with that army; nothing if they never borrowed. */
+/** The armies that stand: raised, and not disbanded. */
+export const standingArmies = (armies: Army[] | undefined) => raisedArmies(armies).filter((a) => !a.disbanded);
+
+/**
+ * The army this lord raised this season, standing or disbanded. A lord raises one army a season: its
+ * vassals and allies come once, and a second roll would call the same allies again (the toolkit's
+ * reading; the book's modifiers, line 4149, count armies raised in seasons before). Groups come late,
+ * or are hired after, through the army's own numbers.
+ */
+export function armyThisSeason(armies: Army[] | undefined, lord: ArmyLord, when: { year: number; season: Season }): Army | undefined {
+  return armiesOf(armies, lord).find((a) => a.year === when.year && a.season === when.season);
+}
+
+/** The wealth a lord borrowed down to, raising an earlier army (line 4177), with that army; nothing if they never borrowed, or paid it back. */
 export function wealthAfterLoan(armies: Army[] | undefined, lord: ArmyLord): { wealth: Wealth; army: Army } | undefined {
-  const a = armiesOf(armies, lord).find((x) => x.hired?.loan);
+  const a = armiesOf(armies, lord).find((x) => x.hired?.loan && !x.hired.loan.repaid);
   return a ? { wealth: a.hired!.loan!.becomes, army: a } : undefined;
 }
 
-/** What the same lord spent of their mercenary budget on armies raised earlier in the year. */
-export const budgetSpent = (armies: Army[] | undefined, lord: ArmyLord, year: number) =>
-  armiesOf(armies, lord).filter((a) => a.year === year && a.hired?.from === 'budget').reduce((t, a) => t + (a.hired!.pounds ?? 0), 0);
+/**
+ * The year's purse, from the armies the same lord raised earlier in it: what they spent of it, and what
+ * they put in by borrowing and scutage. The budget, the coin borrowed and the scutage taken in a year
+ * are one purse for that year (the toolkit's reading): coin left in it is spent on the next army.
+ */
+export function yearPurse(armies: Army[] | undefined, lord: ArmyLord, year: number): { spent: number; borrowed: number; scutage: number } {
+  const mine = armiesOf(armies, lord).filter((a) => a.year === year && a.hired?.from === 'budget');
+  return {
+    spent: mine.reduce((t, a) => t + (a.hired!.pounds ?? 0), 0),
+    borrowed: mine.reduce((t, a) => t + (a.hired!.loan?.pounds ?? 0), 0),
+    scutage: mine.reduce((t, a) => t + (a.hired!.scutage ?? 0), 0),
+  };
+}
 
 export interface AffinityContext {
   saga: Pick<Saga, 'currentYear' | 'currentSeason' | 'armies'>;
@@ -310,13 +340,24 @@ export function loanOptions(title: NobleTitle, wealth: Wealth): LoanOption[] {
 
 /**
  * The pounds a lord may spend on mercenaries: the year's budget of the wealth they have (or become,
- * borrowing), less what they spent of it earlier in the year, a loan, and scutage taken.
+ * borrowing), a loan and scutage taken now, and what is left in the year's purse from the armies raised
+ * earlier in it (`yearPurse`).
  */
-export function budgetFor(title: NobleTitle, wealth: Wealth, loan?: LoanOption, scutage = 0, spent = 0): { pounds: number; parts: Part[] } {
+export function budgetFor(
+  title: NobleTitle,
+  wealth: Wealth,
+  loan?: LoanOption,
+  scutage = 0,
+  earlier: { spent: number; borrowed: number; scutage: number } = { spent: 0, borrowed: 0, scutage: 0 },
+): { pounds: number; parts: Part[] } {
   const w = loan?.becomes ?? wealth;
-  const year = mercenaryBudget(title, w);
-  const parts: Part[] = [{ label: `Mercenary budget (${w})`, value: year }];
-  if (spent > 0 && year > 0) parts.push({ label: 'Spent earlier this year', value: -Math.min(year, spent) });
+  const parts: Part[] = [{ label: `Mercenary budget (${w})`, value: mercenaryBudget(title, w) }];
+  if (earlier.borrowed) parts.push({ label: 'Borrowed earlier this year', value: earlier.borrowed });
+  if (earlier.scutage) parts.push({ label: 'Scutage earlier this year', value: earlier.scutage });
+  if (earlier.spent) {
+    const had = parts.reduce((t, p) => t + p.value, 0);
+    parts.push({ label: 'Spent earlier this year', value: -Math.min(had, earlier.spent) });
+  }
   if (loan) parts.push({ label: 'Borrowed', value: loan.pounds });
   if (scutage) parts.push({ label: 'Scutage', value: scutage });
   return { pounds: parts.reduce((t, p) => t + p.value, 0), parts };

@@ -9,8 +9,8 @@ import {
   AFFINITY_BONUS, BATTLE_SOURCES, BUDGET_ROW_LABEL, FIGHTING_KINDS, NOBLE_TITLES, NOBLE_TITLE_BY_ID, UNIT_KIND_BY_ID, WEALTH_LABEL, type NobleTitle, type Wealth,
 } from '../../data/battle';
 import {
-  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, baggageNeeded, beginMuster, budgetFor, budgetSpent, covenantSoldierGroups, fightingGroups, groupsText, hireCost,
-  isLord, loanOptions, lordKey, musterOf, raiseArmy, rollAffinity, scutagePounds, vassalForces, vassalRow, wealthAfterLoan, wealthOf, withoutMusters, type ArmyPlan,
+  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, armyThisSeason, baggageNeeded, beginMuster, budgetFor, covenantSoldierGroups, fightingGroups, groupsText, hireCost,
+  isLord, loanOptions, lordKey, musterOf, raiseArmy, rollAffinity, scutagePounds, vassalForces, vassalRow, wealthAfterLoan, wealthOf, withoutMusters, yearPurse, type ArmyPlan,
 } from '../../engine/battle';
 import type { ArmyGroups, ArmyLord } from '../../engine/armyTypes';
 import { deriveCharacter } from '../../engine/character/derive';
@@ -20,7 +20,7 @@ import type { Character, Covenant, Saga } from '../../engine/types';
 import { useGameData, usePlayerCharacters, usePlayerCovenants, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { uid } from '../../util/id';
-import { Card, Field, HowItWorks, Stepper, Total, signed } from '../kit';
+import { Card, Confirm, Field, HowItWorks, Stepper, Total, signed } from '../kit';
 import { ResultLog, canPlay, groupPeople } from '../play';
 import { RulesNote } from '../RulesNote';
 
@@ -186,8 +186,7 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
   // the mercenaries, and what pays for them
   const loans = isCov ? [] : loanOptions(title, wealth);
   const loan = loans.find((l) => l.id === loanId);
-  const spent = isCov ? 0 : budgetSpent(saga.armies, lord, saga.currentYear);
-  const budget = isCov ? undefined : budgetFor(title, wealth, loan, scutagePounds(scut), spent);
+  const budget = isCov ? undefined : budgetFor(title, wealth, loan, scutagePounds(scut), yearPurse(saga.armies, lord, saga.currentYear));
   const cost = hireCost(hire);
   const funds = cov ? cov.finances.treasury : (budget?.pounds ?? 0);
   const over = cost > funds + 1e-9;
@@ -233,13 +232,24 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
 
   const titleDef = NOBLE_TITLE_BY_ID.get(title)!;
   const row = vassalRow(title, wealth);
+  const already = armyThisSeason(saga.armies, lord, when);
+  const nameField = choice.kind === 'other' && (
+    <Field label="The lord’s name">
+      <input value={otherName} onChange={(e) => setOtherName(e.target.value)} placeholder="Count Otto" />
+    </Field>
+  );
+  if (already)
+    return (
+      <div className="stack" style={{ gap: 8 }}>
+        {nameField}
+        <div className="small muted">
+          {lordName} raised {already.name} this season{already.disbanded ? ', since disbanded' : ''}. A lord raises one army a season: its vassals and allies come once. Groups that come late, or mercenaries hired after, go on the army’s own numbers under The saga’s armies.
+        </div>
+      </div>
+    );
   return (
     <div className="stack" style={{ gap: 8 }}>
-      {choice.kind === 'other' && (
-        <Field label="The lord’s name">
-          <input value={otherName} onChange={(e) => setOtherName(e.target.value)} placeholder="Count Otto" />
-        </Field>
-      )}
+      {nameField}
       {pendingOthers.length > 0 && (
         <div className="row small" style={{ flexWrap: 'wrap' }}>
           <span className="muted">Musters begun this season:</span>
@@ -275,7 +285,16 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
             </Field>
             {wealthWhy ? (
               <Field label="Wealth" hint={wealthWhy}>
-                <span>{WEALTH_LABEL[wealth]}</span>
+                <span className="row" style={{ gap: 6 }}>
+                  {WEALTH_LABEL[wealth]}
+                  {borrowed && (
+                    <Confirm
+                      label="Paid back"
+                      message={`${lordName} paid back the ${borrowed.army.hired!.loan!.pounds} £ borrowed for ${borrowed.army.name}, with the spoils of war or through stories (LoM line 4177)? Their wealth is ${c ? 'their sheet’s' : 'the troupe’s to choose'} again.`}
+                      onYes={() => updateSaga(saga.id, (s) => void ((s.armies ?? []).find((x) => x.id === borrowed.army.id)!.hired!.loan!.repaid = true))}
+                    />
+                  )}
+                </span>
               </Field>
             ) : (
               <Field label="Wealth" hint="The Wealthy Virtue or the Poor Flaw">

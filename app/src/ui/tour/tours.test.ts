@@ -184,10 +184,14 @@ describe('tutorials', () => {
       if (id === 'faerie') {
         expect(faerieArts(d)).toMatchObject({ methods: ['evocation'], powers: expect.arrayContaining(['weal']) });
         expect(ch.virtues.some((v) => v.defId === 'summoning'), id).toBe(true);
-        // one Faerie Sympathy, not repeatable (DE line 2898), and its Trait on the sheet
+        // a Faerie Sympathy or more ("This Virtue may be taken more than once", RoP: Faerie line 6372; a
+        // random build takes two Minor ones about one time in twelve), each with its own Trait on the sheet
+        // at +3 for the Major Virtue, +1 for the Minor (line 6369)
         const sympathies = ch.virtues.filter((v) => v.defId === 'faerie-sympathy');
-        expect(sympathies).toHaveLength(1);
-        expect(ch.sympathy).toMatchObject([{ trait: sympathies[0].param, score: sympathies[0].size === 'Major' ? 3 : 1 }]);
+        expect(sympathies.length).toBeGreaterThanOrEqual(1);
+        expect(new Set(sympathies.map((v) => v.param?.toLowerCase())).size).toBe(sympathies.length);
+        expect(ch.sympathy).toHaveLength(sympathies.length);
+        expect(ch.sympathy).toMatchObject(sympathies.map((v) => ({ trait: v.param, score: v.size === 'Major' ? 3 : 1 })));
       }
       if (id === 'mysteries') {
         expect(['cabal-legacy-flaw', 'hermetic-dream-interpreter', 'divination-and-augury'].filter((x) => !ch.virtues.some((v) => v.defId === x)), id).toEqual([]);

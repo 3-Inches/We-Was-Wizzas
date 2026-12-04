@@ -36,6 +36,11 @@ export interface Army {
    * in its place. It is not yet an army: the list, the Chronicle and the modifiers leave it out.
    */
   draft?: boolean;
+  /**
+   * When it was disbanded. The record is kept, as the lord's debt, the year's spending and the
+   * Affinity penalties for armies raised before are read from it; the battle and the list leave it out.
+   */
+  disbanded?: { year: number; season: Season };
   name: string;
   lord: ArmyLord;
   /** whose side it fights on, for the battle: the troupe's, or the enemy's */
@@ -54,6 +59,6 @@ export interface Army {
   raised: { source: ArmySource; groups: ArmyGroups }[];
   affinity?: AffinityRoll;
   /** pounds spent on mercenaries, and where they came from */
-  hired?: { pounds: number; from: 'budget' | 'treasury'; scutage?: number; loan?: { becomes: Wealth; pounds: number } };
+  hired?: { pounds: number; from: 'budget' | 'treasury'; scutage?: number; loan?: { becomes: Wealth; pounds: number; repaid?: boolean } };
   notes?: string;
 }
