@@ -2,7 +2,7 @@
 // Church, a quick trial, an etiquette performance, and a debate against another character. A lord's
 // card also links to raising an army (Game Table › Massed combat).
 
-import { RollAtTable, useAtTable, ResultLog } from '../../play';
+import { RollAtTable, useAtTable, ResultLog, canPlay } from '../../play';
 import { Link } from 'react-router-dom';
 import { isLord } from '../../../engine/battle';
 import { R } from '../../routes';
@@ -26,7 +26,7 @@ export function SocietyCard({ ed }: { ed: CharEditor }) {
   if (!c || !saga || c.type === 'grog') return null;
   const tools = { petitions: optionOn(saga, 'petitions'), courts: optionOn(saga, 'courts'), etiquette: optionOn(saga, 'etiquette'), debate: optionOn(saga, 'debate') };
   // a lord raises an army on Game Table › Massed combat (Lords of Men, Raising an Army)
-  const army = isLord(c) && (
+  const army = isLord(c) && canPlay(c) && (
     <div className="small" data-tour="society-army">
       A lord raises an army of vassals, allies and mercenaries: <Link to={R.battle(c.sagaId, { who: c.id })}>Game Table › Massed combat ›</Link>
     </div>

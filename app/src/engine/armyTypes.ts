@@ -30,6 +30,12 @@ export interface AffinityRoll {
 
 export interface Army {
   id: string;
+  /**
+   * A muster begun and not yet raised: the lord's Affinity roll is made, and stands (owner point 2). It
+   * holds the rank, wealth and home ground the roll was made at; raising the army puts the whole record
+   * in its place. It is not yet an army: the list, the Chronicle and the modifiers leave it out.
+   */
+  draft?: boolean;
   name: string;
   lord: ArmyLord;
   /** whose side it fights on, for the battle: the troupe's, or the enemy's */

@@ -13,7 +13,24 @@
 // - The Allied Troops Table's proportion multiplies each column of the lord's own vassal army, before
 //   scutage (line 4116), rounded down: a part of a group is no group.
 // - A lord who borrows against their wealth (line 4177) spends the budget of the wealth they become,
-//   and the loan besides.
+//   and the loan besides, and stays at that wealth for the armies they raise after.
+// - The mercenary budget is a year's: the book gives no period at line 4136, but the lord of the manor
+//   it describes has "ten pounds to spend on largesse, war, or other discretionary matters" with "two
+//   seasons of free time per year" (line 1458). What the same lord spent earlier in the year comes off it.
+// - The Allied Troops Table's proportion is of the allies, added to the lord's own force: "Half" at 6
+//   can only be read so. Its "must roll better than 12 to raise additional allied forces past his own
+//   core force" (line 4140) is then allies more than the core, at 18 ("Double").
+// - The army's size, for the record and the Chronicle, is its fighting groups, baggage left out, as
+//   the baggage rule counts it (line 4086). The book also says "The size of an army is measured in
+//   standard combat groups of five individuals" (line 4250) and gives baggage a row of the Standard
+//   Combat Groups table (line 4472): whether Weight of Numbers counts baggage is Batch O's to settle.
+//   The record keeps the baggage, so either reading can be taken from it.
+// - The Affinity roll is for "A character who acts as the leader of a region" (line 4116): a lord with
+//   no Affinity bonus (line 1038's ladder starts at a banneret) does not make it.
+// - A covenant's soldiers fight as the kind nearest their Boon: veterans, criminals and others as
+//   infantry, crossbowmen, tenants with missile weapons, hunters and sailors as archers, cavalry as
+//   serjeants, heavy cavalry as knights, peasants as levies, home ground or not (a covenant has no
+//   vassals' customs to keep them home).
 // - "Social Virtue" in the Affinity modifiers is a Social Status Virtue: Lords of Men's own table of
 //   them (line 1114) names Landed Noble as a Major Social Virtue and Knight as a Minor one.
 
@@ -25,6 +42,7 @@ import type { AffinityRoll, Army, ArmyGroups, ArmyLord, ArmySource } from './arm
 import type { DerivedCharacter } from './character/derive';
 import { defaultRng, simpleDie, type Rng } from './dice';
 import type { Part } from './magic';
+import { SEASONS } from './effects';
 import type { Character, Covenant, Saga, Season } from './types';
 
 // ------------------------------------------------------------------------------ Counting groups
@@ -150,11 +168,57 @@ export function rollAffinity(i: AffinityInput, rng: Rng = defaultRng): AffinityR
   return { die, total, parts: [...t.parts, { label: 'Simple die', value: die }], mult: alliedProportion(total)?.mult ?? 0 };
 }
 
-const SEASONS: Season[] = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const seasonIndex = (year: number, season: Season) => year * 4 + SEASONS.indexOf(season);
 
-/** The key an army's lord is known by, to find the armies the same lord raised before. */
-export const lordKey = (l: ArmyLord) => (l.characterId ? `c:${l.characterId}` : l.covenantId ? `v:${l.covenantId}` : `n:${l.name.trim().toLowerCase()}`);
+/** The key an army's lord is known by, to find the armies the same lord raised before; a lord with no sheet and no name has none. */
+export const lordKey = (l: ArmyLord): string | undefined =>
+  l.characterId ? `c:${l.characterId}` : l.covenantId ? `v:${l.covenantId}` : l.name.trim() ? `n:${l.name.trim().toLowerCase()}` : undefined;
+
+/** The armies raised, a muster begun left out. */
+export const raisedArmies = (armies: Army[] | undefined) => (armies ?? []).filter((a) => !a.draft);
+
+/** The same lord's armies raised, newest first. */
+export function armiesOf(armies: Army[] | undefined, lord: ArmyLord): Army[] {
+  const k = lordKey(lord);
+  return k ? raisedArmies(armies).filter((a) => lordKey(a.lord) === k).sort((a, b) => seasonIndex(b.year, b.season) - seasonIndex(a.year, a.season)) : [];
+}
+
+/** The muster this lord began this season with their Affinity roll, if one waits. */
+export function musterOf(armies: Army[] | undefined, lord: ArmyLord, when: { year: number; season: Season }): Army | undefined {
+  const k = lordKey(lord);
+  return k ? (armies ?? []).find((a) => a.draft && lordKey(a.lord) === k && a.year === when.year && a.season === when.season) : undefined;
+}
+
+/**
+ * A muster begun: the Affinity roll made (line 4118), kept on the saga so it stands (owner point 2),
+ * with the rank, wealth and home ground it was made at. Raising the army takes its place.
+ */
+export function beginMuster(
+  lord: ArmyLord,
+  at: { title: NobleTitle; wealth: Wealth; homeGround: boolean },
+  affinity: AffinityRoll,
+  when: { year: number; season: Season },
+  id: string,
+): Army {
+  return { id, draft: true, name: '', lord, side: 'troupe', ...at, year: when.year, season: when.season, groups: {}, raised: [], affinity };
+}
+
+/** The saga's armies without this lord's muster, nor any muster of a season gone by (an army not raised in its season was not raised). */
+export function withoutMusters(armies: Army[] | undefined, lord: ArmyLord, when: { year: number; season: Season }): Army[] {
+  const k = lordKey(lord);
+  const now = seasonIndex(when.year, when.season);
+  return (armies ?? []).filter((a) => !a.draft || (seasonIndex(a.year, a.season) >= now && !(k && lordKey(a.lord) === k)));
+}
+
+/** The wealth a lord borrowed down to, raising an earlier army (line 4177), with that army; nothing if they never borrowed. */
+export function wealthAfterLoan(armies: Army[] | undefined, lord: ArmyLord): { wealth: Wealth; army: Army } | undefined {
+  const a = armiesOf(armies, lord).find((x) => x.hired?.loan);
+  return a ? { wealth: a.hired!.loan!.becomes, army: a } : undefined;
+}
+
+/** What the same lord spent of their mercenary budget on armies raised earlier in the year. */
+export const budgetSpent = (armies: Army[] | undefined, lord: ArmyLord, year: number) =>
+  armiesOf(armies, lord).filter((a) => a.year === year && a.hired?.from === 'budget').reduce((t, a) => t + (a.hired!.pounds ?? 0), 0);
 
 export interface AffinityContext {
   saga: Pick<Saga, 'currentYear' | 'currentSeason' | 'armies'>;
@@ -185,7 +249,7 @@ export interface AffinityModifier {
 export function affinityModifiers(x: AffinityContext): AffinityModifier[] {
   const { currentYear: year, currentSeason: season } = x.saga;
   const now = seasonIndex(year, season);
-  const mine = (x.saga.armies ?? []).filter((a) => lordKey(a.lord) === lordKey(x.lord));
+  const mine = armiesOf(x.saga.armies, x.lord);
   const prev = mine.find((a) => seasonIndex(a.year, a.season) === now - 1);
   const earlier = mine.find((a) => a.year === year && seasonIndex(a.year, a.season) <= now && seasonIndex(a.year, a.season) !== now - 1);
   const has = (id: string) => !!x.d?.virtues.some((v) => v.cv.defId === id);
@@ -244,10 +308,15 @@ export function loanOptions(title: NobleTitle, wealth: Wealth): LoanOption[] {
   return [];
 }
 
-/** The pounds a lord may spend on mercenaries: the budget of the wealth they have (or become, borrowing), a loan, and scutage taken. */
-export function budgetFor(title: NobleTitle, wealth: Wealth, loan?: LoanOption, scutage = 0): { pounds: number; parts: Part[] } {
+/**
+ * The pounds a lord may spend on mercenaries: the year's budget of the wealth they have (or become,
+ * borrowing), less what they spent of it earlier in the year, a loan, and scutage taken.
+ */
+export function budgetFor(title: NobleTitle, wealth: Wealth, loan?: LoanOption, scutage = 0, spent = 0): { pounds: number; parts: Part[] } {
   const w = loan?.becomes ?? wealth;
-  const parts: Part[] = [{ label: `Mercenary budget (${w})`, value: mercenaryBudget(title, w) }];
+  const year = mercenaryBudget(title, w);
+  const parts: Part[] = [{ label: `Mercenary budget (${w})`, value: year }];
+  if (spent > 0 && year > 0) parts.push({ label: 'Spent earlier this year', value: -Math.min(year, spent) });
   if (loan) parts.push({ label: 'Borrowed', value: loan.pounds });
   if (scutage) parts.push({ label: 'Scutage', value: scutage });
   return { pounds: parts.reduce((t, p) => t + p.value, 0), parts };

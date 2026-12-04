@@ -8,8 +8,9 @@ import { buildGameData } from '../data';
 import { UNIT_KIND_BY_ID } from '../data/battle';
 import type { Army } from './armyTypes';
 import {
-  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, armyTold, baggageNeeded, baggageShort, budgetFor, covenantSoldierGroups, fightingGroups, groupsText, hireCost, isLord, leadershipPenalty,
-  loanOptions, mercenaryBudget, mixture, raiseArmy, rollAffinity, scutagePounds, splitFoot, vassalForces, wealthOf,
+  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, armiesOf, armyTold, baggageNeeded, baggageShort, beginMuster, budgetFor, budgetSpent, covenantSoldierGroups, fightingGroups,
+  groupsText, hireCost, isLord, leadershipPenalty, loanOptions, lordKey, mercenaryBudget, mixture, musterOf, raiseArmy, raisedArmies, rollAffinity, scutagePounds, splitFoot, vassalForces, wealthAfterLoan, wealthOf,
+  withoutMusters,
 } from './battle';
 import { deriveCharacter } from './character/derive';
 import { addVirtue, ensureAbility, newCharacter } from './character/factory';
@@ -229,15 +230,75 @@ it('reads a Leadership score from the sheet for the roll', () => {
   expect(d.characteristics.Pre.value).toBe(2);
 });
 
+describe('the muster, the loan and the year’s budget', () => {
+  const otto = { name: 'Count Otto' };
+  const roll = { die: 7, total: 14, parts: [{ label: 'Simple die', value: 7 }], mult: 1 };
+  const army = (name: string, year: number, season: Army['season'], hired?: Army['hired'], lord = otto) =>
+    raiseArmy({ name, lord, side: 'troupe', title: 'baron', wealth: 'average', homeGround: true, parts: [{ source: 'mercenaries', groups: { infantry: 1 } }], ...(hired ? { hired } : {}) }, { year, season }, name);
+
+  it('knows no unnamed lord with no sheet, so armies of different unnamed lords are not one lord’s', () => {
+    expect(lordKey({ name: '  ' })).toBeUndefined();
+    expect(lordKey({ name: 'Count Otto ' })).toBe(lordKey({ name: 'count otto' }));
+    expect(lordKey({ characterId: 'x', name: 'Count Otto' })).not.toBe(lordKey(otto));
+    const unnamed = [army('A', 1221, 'Spring', undefined, { name: '' })];
+    expect(armiesOf(unnamed, { name: '' })).toEqual([]);
+    expect(affinityModifiers({ saga: { currentYear: 1221, currentSeason: 'Summer', armies: unnamed }, lord: { name: '' }, wealth: 'average' }).find((m) => m.id === 'previous-season')!.on).toBe(false);
+  });
+
+  it('keeps the roll as a muster for its season, left out of the armies raised', () => {
+    const m = beginMuster(otto, { title: 'earl', wealth: 'wealthy', homeGround: false }, roll, { year: 1221, season: 'Spring' }, 'm');
+    const armies = [m, army('Old', 1220, 'Autumn')];
+    expect(musterOf(armies, otto, { year: 1221, season: 'Spring' })).toBe(m);
+    expect(musterOf(armies, otto, { year: 1221, season: 'Summer' })).toBeUndefined();
+    expect(musterOf(armies, { name: 'Duke Hugo' }, { year: 1221, season: 'Spring' })).toBeUndefined();
+    expect(raisedArmies(armies).map((a) => a.name)).toEqual(['Old']);
+    // a muster is not an army raised before: no penalty for it
+    const mods = affinityModifiers({ saga: { currentYear: 1221, currentSeason: 'Summer', armies }, lord: otto, wealth: 'average' });
+    expect(mods.find((x) => x.id === 'previous-season')!.on).toBe(false);
+  });
+
+  it('drops the lord’s muster when the army is raised, and any muster of a season gone by', () => {
+    const now = { year: 1221, season: 'Summer' as const };
+    const mine = beginMuster(otto, { title: 'earl', wealth: 'average', homeGround: true }, roll, now, 'mine');
+    const theirs = beginMuster({ name: 'Duke Hugo' }, { title: 'duke', wealth: 'average', homeGround: true }, roll, now, 'theirs');
+    const stale = beginMuster({ name: 'Baron Ulf' }, { title: 'baron', wealth: 'average', homeGround: true }, roll, { year: 1221, season: 'Spring' }, 'stale');
+    const raised = army('Old', 1220, 'Autumn');
+    expect(withoutMusters([mine, theirs, stale, raised], otto, now).map((a) => a.id)).toEqual(['theirs', 'Old']);
+  });
+
+  it('keeps a lord at the wealth they borrowed down to (line 4177)', () => {
+    expect(wealthAfterLoan([army('A', 1221, 'Spring')], otto)).toBeUndefined();
+    const lent = army('With a loan', 1221, 'Spring', { pounds: 50, from: 'budget', loan: { becomes: 'poor', pounds: 50 } });
+    const after = wealthAfterLoan([army('Later', 1221, 'Summer'), lent], otto)!;
+    expect(after.wealth).toBe('poor');
+    expect(after.army.name).toBe('With a loan');
+    expect(wealthAfterLoan([lent], { name: 'Duke Hugo' })).toBeUndefined();
+  });
+
+  it('spends one year’s budget across the armies a lord raises in it (line 1458), and a new year’s afresh', () => {
+    const armies = [army('A', 1221, 'Spring', { pounds: 4, from: 'budget' }), army('B', 1220, 'Winter', { pounds: 10, from: 'budget' }), army('C', 1221, 'Summer', { pounds: 3, from: 'treasury' })];
+    expect(budgetSpent(armies, otto, 1221)).toBe(4);
+    expect(budgetSpent(armies, otto, 1222)).toBe(0);
+    expect(budgetSpent(armies, { name: 'Duke Hugo' }, 1221)).toBe(0);
+    // a baron of average wealth has 40 £ a year (line 4170): 4 spent leaves 36, and the scutage taken comes on top
+    expect(mercenaryBudget('baron', 'average')).toBe(40);
+    expect(budgetFor('baron', 'average', undefined, 10, 4).pounds).toBe(46);
+    expect(budgetFor('baron', 'average', undefined, 0, 4).parts.map((p) => p.value)).toEqual([40, -4]);
+    // what was spent of a loan does not take the year's budget below nothing
+    expect(budgetFor('baron', 'poor', undefined, 0, 50).pounds).toBe(0);
+  });
+});
+
 describe('the Chronicle', () => {
-  it('tells an army the troupe raised in the season, and not the enemy’s', async () => {
+  it('tells an army the troupe raised in the season, and not the enemy’s, nor a muster not raised', async () => {
     const { newSaga } = await import('../store/store');
     const { advanceSeasons, DEFAULT_ADVANCE } = await import('./time');
     const s = newSaga('T');
     s.currentYear = 1221;
     s.currentSeason = 'Spring';
     const plan = (name: string, side: Army['side']) => raiseArmy({ name, lord: { name: 'Count Otto' }, side, title: 'earl', wealth: 'average', homeGround: true, parts: [{ source: 'vassals', groups: vassalForces('earl', 'average', true) }] }, { year: 1221, season: 'Spring' }, name);
-    s.armies = [plan('The Count’s host', 'troupe'), plan('The rebels', 'enemy')];
+    const muster = beginMuster({ name: 'Duke Hugo' }, { title: 'duke', wealth: 'average', homeGround: true }, { die: 3, total: 9, parts: [], mult: 0.5 }, { year: 1221, season: 'Spring' }, 'm');
+    s.armies = [plan('The Count’s host', 'troupe'), plan('The rebels', 'enemy'), muster];
     const cov = newCovenant(s.id, 1220);
     cov.name = 'Testhold';
     const { reports } = advanceSeasons({ saga: s, characters: [], covenants: [cov] }, data, 1, DEFAULT_ADVANCE);

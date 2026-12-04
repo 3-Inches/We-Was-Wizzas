@@ -9,10 +9,10 @@ import {
   AFFINITY_BONUS, BATTLE_SOURCES, BUDGET_ROW_LABEL, FIGHTING_KINDS, NOBLE_TITLES, NOBLE_TITLE_BY_ID, UNIT_KIND_BY_ID, WEALTH_LABEL, type NobleTitle, type Wealth,
 } from '../../data/battle';
 import {
-  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, baggageNeeded, budgetFor, covenantSoldierGroups, fightingGroups, groupsText, hireCost, isLord, loanOptions,
-  raiseArmy, rollAffinity, scutagePounds, vassalForces, vassalRow, wealthOf, type ArmyPlan,
+  addGroups, affinityModifiers, affinityTotal, alliedForces, alliedProportion, baggageNeeded, beginMuster, budgetFor, budgetSpent, covenantSoldierGroups, fightingGroups, groupsText, hireCost,
+  isLord, loanOptions, lordKey, musterOf, raiseArmy, rollAffinity, scutagePounds, vassalForces, vassalRow, wealthAfterLoan, wealthOf, withoutMusters, type ArmyPlan,
 } from '../../engine/battle';
-import type { AffinityRoll, ArmyGroups, ArmyLord } from '../../engine/armyTypes';
+import type { ArmyGroups, ArmyLord } from '../../engine/armyTypes';
 import { deriveCharacter } from '../../engine/character/derive';
 import { lsd } from '../../engine/economy';
 import { pay } from '../../engine/market';
@@ -43,7 +43,7 @@ export function RaiseArmyCard({ saga }: { saga: Saga }) {
   const { groups, ownCovs, playerIds } = useLords(saga);
   const [params] = useSearchParams();
   const lordChars = groups.flatMap((g) => g.people);
-  const firstLord = lordChars.find((c) => playerIds.has(c.id)) ?? lordChars[0];
+  const firstLord = lordChars.find((c) => playerIds.has(c.id) && !c.npc) ?? lordChars[0];
   const soldiered = ownCovs.find((c) => fightingGroups(covenantSoldierGroups(c).groups) > 0);
   const asked = params.get('who') ? `c:${params.get('who')}` : params.get('cov') ? `v:${params.get('cov')}` : '';
   const [pick, setPick] = useState(asked);
@@ -95,7 +95,7 @@ export function RaiseArmyCard({ saga }: { saga: Saga }) {
         key={`${value}-${round}`}
         saga={saga}
         choice={choice}
-        troupe={choice.kind === 'covenant' || (choice.kind === 'character' && playerIds.has(choice.c.id))}
+        troupe={choice.kind === 'covenant' || (choice.kind === 'character' && playerIds.has(choice.c.id) && !choice.c.npc)}
         onRaised={(text) => {
           setLines((l) => [text, ...l]);
           setRound((r) => r + 1);
@@ -126,22 +126,22 @@ function KindSteppers({ value, onChange, price, max }: { value: ArmyGroups; onCh
 function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: LordChoice; troupe: boolean; onRaised: (text: string) => void }) {
   const data = useGameData(saga);
   const putSagaState = useStore((s) => s.putSagaState);
+  const updateSaga = useStore((s) => s.updateSaga);
   const c = choice.kind === 'character' ? choice.c : undefined;
   const cov = choice.kind === 'covenant' ? choice.cov : undefined;
   const d = useMemo(() => (c ? deriveCharacter(c, data, saga.houseRules) : undefined), [c, data, saga.houseRules]);
-  const sheetWealth = c ? wealthOf(c) : 'average';
+  const when = { year: saga.currentYear, season: saga.currentSeason };
   const [otherName, setOtherName] = useState('');
-  const [title, setTitle] = useState<NobleTitle>('landed-noble');
-  const [wealth, setWealth] = useState<Wealth>(sheetWealth);
-  const [homeGround, setHomeGround] = useState(true);
+  const [titlePick, setTitle] = useState<NobleTitle>('landed-noble');
+  const [wealthPick, setWealth] = useState<Wealth>();
+  const [homePick, setHomeGround] = useState(true);
   const [side, setSide] = useState<'troupe' | 'enemy'>(troupe ? 'troupe' : 'enemy');
   const [scutage, setScutage] = useState(0);
-  const [bonus, setBonus] = useState<number>(NOBLE_TITLE_BY_ID.get('landed-noble')!.affinity);
+  const [bonusPick, setBonus] = useState<number>();
   const [divided, setDivided] = useState(false);
   const [pre, setPre] = useState(0);
   const [lead, setLead] = useState(0);
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
-  const [roll, setRoll] = useState<AffinityRoll>();
   const [ally, setAlly] = useState<ArmyGroups>(ZERO);
   const [hire, setHire] = useState<ArmyGroups>(ZERO);
   const [loanId, setLoanId] = useState('');
@@ -150,7 +150,20 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
 
   const isCov = !!cov;
   const lordName = c ? c.name || 'Unnamed' : cov ? cov.name || 'The covenant' : otherName.trim() || 'The lord';
-  const lord: ArmyLord = c ? { characterId: c.id, name: lordName } : cov ? { covenantId: cov.id, name: lordName } : { name: lordName };
+  const lord: ArmyLord = c ? { characterId: c.id, name: lordName } : cov ? { covenantId: cov.id, name: lordName } : { name: otherName.trim() };
+  const named = !!lordKey(lord);
+
+  // A muster begun this season holds the roll, and the rank, wealth and home ground it was made at (owner point 2).
+  const muster = isCov ? undefined : musterOf(saga.armies, lord, when);
+  const roll = muster?.affinity;
+  const borrowed = isCov ? undefined : wealthAfterLoan(saga.armies, lord);
+  const sheetWealth = c ? wealthOf(c) : undefined;
+  const title = muster?.title ?? titlePick;
+  const wealth: Wealth = muster?.wealth ?? borrowed?.wealth ?? sheetWealth ?? wealthPick ?? 'average';
+  const homeGround = muster?.homeGround ?? homePick;
+  const bonus = bonusPick ?? NOBLE_TITLE_BY_ID.get(title)!.affinity;
+  const wealthWhy = borrowed ? `${WEALTH_LABEL[borrowed.wealth]} since borrowing for ${borrowed.army.name} (LoM line 4177)` : c ? 'from their sheet: the Wealthy Virtue or the Poor Flaw' : '';
+  const pendingOthers = choice.kind === 'other' && !named ? (saga.armies ?? []).filter((a) => a.draft && !a.lord.characterId && !a.lord.covenantId && a.year === when.year && a.season === when.season) : [];
 
   // what the lord's own people bring
   const core = isCov ? ZERO : vassalForces(title, wealth, homeGround);
@@ -168,11 +181,13 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
   const input = { presence, leadership, bonus, divided, mods: chosen.map((m) => ({ label: m.label, value: m.mod })) };
   const before = affinityTotal(input);
   const allied = roll ? alliedForces(core, roll.mult) : ZERO;
+  const noRoll = bonus === 0 ? 'A lord with no Affinity leads no region, and calls no allies (LoM line 4116).' : !named ? 'Name the lord first: the roll stands, and is kept under their name.' : '';
 
   // the mercenaries, and what pays for them
   const loans = isCov ? [] : loanOptions(title, wealth);
   const loan = loans.find((l) => l.id === loanId);
-  const budget = isCov ? undefined : budgetFor(title, wealth, loan, scutagePounds(scut));
+  const spent = isCov ? 0 : budgetSpent(saga.armies, lord, saga.currentYear);
+  const budget = isCov ? undefined : budgetFor(title, wealth, loan, scutagePounds(scut), spent);
   const cost = hireCost(hire);
   const funds = cov ? cov.finances.treasury : (budget?.pounds ?? 0);
   const over = cost > funds + 1e-9;
@@ -185,6 +200,12 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
   const total = fightingGroups(all);
   const why = total === 0 ? 'Nothing to raise yet: hire some mercenaries, or add an ally’s forces.' : over ? `The mercenaries cost ${cost} £; ${cov ? `${lordName}’s treasury holds ${lsd(funds)}` : `the budget is ${funds} £`}.` : '';
 
+  const rollNow = () => {
+    const r = rollAffinity(input);
+    const m = beginMuster(lord, { title, wealth, homeGround }, r, when, uid());
+    updateSaga(saga.id, (s) => void (s.armies = [m, ...withoutMusters(s.armies, lord, when)]));
+  };
+
   const raise = () => {
     setErr('');
     const plan: ArmyPlan = {
@@ -193,20 +214,21 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
       ...(roll ? { affinity: roll } : {}),
       ...(cost || scut || loan ? { hired: { pounds: cost, from: isCov ? 'treasury' : 'budget', ...(scut ? { scutage: scutagePounds(scut) } : {}), ...(loan ? { loan: { becomes: loan.becomes, pounds: loan.pounds } } : {}) } } : {}),
     } as ArmyPlan;
-    const army = raiseArmy(plan, { year: saga.currentYear, season: saga.currentSeason }, uid());
+    const army = raiseArmy(plan, when, uid());
     const next = structuredClone(saga);
-    next.armies = [army, ...(next.armies ?? [])];
+    next.armies = [army, ...withoutMusters(next.armies, lord, when)];
     const covs: Covenant[] = [];
     if (cov && cost) {
       const x = structuredClone(cov);
-      const fail = pay({ kind: 'covenant', cov: x }, cost, `Mercenaries hired for ${army.name}`, { year: saga.currentYear, season: saga.currentSeason });
+      const fail = pay({ kind: 'covenant', cov: x }, cost, `Mercenaries hired for ${army.name}`, when);
       if (fail) return setErr(fail);
       covs.push(x);
     }
     putSagaState({ saga: next, characters: [], covenants: covs });
+    const g = fightingGroups(army.groups);
     const paid = cov && cost ? ` ${lsd(cost)} paid from ${lordName}’s treasury.` : '';
-    const loanText = loan && c ? ` ${lordName} borrowed ${loan.pounds} £ and is now ${WEALTH_LABEL[loan.becomes].toLowerCase()}: change Wealthy or Poor on their sheet, as the troupe decides.` : '';
-    onRaised(`Raised ${army.name}: ${fightingGroups(army.groups)} combat groups, with ${groupsText(army.groups)}.${paid}${loanText} It is kept under The saga’s armies.`);
+    const loanText = loan && c ? ` ${lordName} borrowed ${loan.pounds} £ and is ${WEALTH_LABEL[loan.becomes].toLowerCase()} from now on: change Wealthy or Poor on their sheet, as the troupe decides.` : '';
+    onRaised(`Raised ${army.name}: ${g} combat group${g === 1 ? '' : 's'}, with ${groupsText(army.groups)}.${paid}${loanText} It is kept under The saga’s armies.`);
   };
 
   const titleDef = NOBLE_TITLE_BY_ID.get(title)!;
@@ -218,45 +240,65 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
           <input value={otherName} onChange={(e) => setOtherName(e.target.value)} placeholder="Count Otto" />
         </Field>
       )}
-      {!isCov && (
+      {pendingOthers.length > 0 && (
         <div className="row small" style={{ flexWrap: 'wrap' }}>
-          <Field label="Rank" hint={c && title !== 'landed-noble' ? 'Their sheet has Landed Noble: a greater rank is the Great Noble Virtue (LoM line 1462).' : titleDef.gloss}>
-            <select
-              value={title}
-              onChange={(e) => {
-                const t = e.target.value as NobleTitle;
-                setTitle(t);
-                setBonus(NOBLE_TITLE_BY_ID.get(t)!.affinity);
-                setLoanId('');
-              }}
-            >
-              {NOBLE_TITLES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Wealth" hint={c ? `On the sheet: ${WEALTH_LABEL[sheetWealth]}` : 'The Wealthy Virtue or the Poor Flaw'}>
-            <select
-              value={wealth}
-              onChange={(e) => {
-                setWealth(e.target.value as Wealth);
-                setLoanId('');
-              }}
-            >
-              {(['poor', 'average', 'wealthy'] as Wealth[]).map((w) => (
-                <option key={w} value={w}>
-                  {WEALTH_LABEL[w]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <label className="inline">
-            <input type="checkbox" checked={homeGround} onChange={(e) => setHomeGround(e.target.checked)} /> on home ground (levies come)
-          </label>
+          <span className="muted">Musters begun this season:</span>
+          {pendingOthers.map((a) => (
+            <button key={a.id} onClick={() => setOtherName(a.lord.name)}>
+              {a.lord.name}
+            </button>
+          ))}
         </div>
       )}
+      {!isCov &&
+        (muster ? (
+          <div className="small">
+            <b>{titleDef.label}</b>, {WEALTH_LABEL[wealth].toLowerCase()}, {homeGround ? 'on home ground' : 'away from home ground'}: as the Affinity roll was made this season, and they stand with it.
+          </div>
+        ) : (
+          <div className="row small" style={{ flexWrap: 'wrap' }}>
+            <Field label="Rank" hint={c && title !== 'landed-noble' ? 'Their sheet has Landed Noble: a greater rank is the Great Noble Virtue (LoM line 1462).' : titleDef.gloss}>
+              <select
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value as NobleTitle);
+                  setBonus(undefined);
+                  setLoanId('');
+                }}
+              >
+                {NOBLE_TITLES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {wealthWhy ? (
+              <Field label="Wealth" hint={wealthWhy}>
+                <span>{WEALTH_LABEL[wealth]}</span>
+              </Field>
+            ) : (
+              <Field label="Wealth" hint="The Wealthy Virtue or the Poor Flaw">
+                <select
+                  value={wealth}
+                  onChange={(e) => {
+                    setWealth(e.target.value as Wealth);
+                    setLoanId('');
+                  }}
+                >
+                  {(['poor', 'average', 'wealthy'] as Wealth[]).map((w) => (
+                    <option key={w} value={w}>
+                      {WEALTH_LABEL[w]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <label className="inline">
+              <input type="checkbox" checked={homeGround} onChange={(e) => setHomeGround(e.target.checked)} /> on home ground (levies come)
+            </label>
+          </div>
+        ))}
 
       {isCov ? (
         <div className="small">
@@ -280,45 +322,54 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
       {!isCov && (
         <div className="small" data-tour="battle-affinity">
           <b>Allies.</b> A lord who leads a region calls lesser nobles to the banner: Presence + Leadership + Affinity + a simple die. 6 brings half their own vassal army again, 12 as many, 18 double, 24 treble.
-          <div className="row" style={{ flexWrap: 'wrap', marginTop: 4 }}>
-            {!d && (
-              <>
-                <Field label="Presence">
-                  <Stepper value={pre} min={-5} max={5} width={34} onChange={setPre} />
-                </Field>
-                <Field label="Leadership">
-                  <Stepper value={lead} min={0} max={20} width={34} onChange={setLead} />
-                </Field>
-              </>
-            )}
-            <Field label="Affinity" hint="The lord’s standing in the region (LoM line 1038)">
-              <select value={bonus} onChange={(e) => setBonus(Number(e.target.value))}>
-                {AFFINITY_BONUS.map((a) => (
-                  <option key={a.value} value={a.value}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <label className="inline">
-              <input type="checkbox" checked={divided} onChange={(e) => setDivided(e.target.checked)} /> the region is divided between two warring affinities (halved)
-            </label>
-          </div>
-          <HowItWorks label="The book’s modifiers" summary={chosen.length ? `Modifiers: ${chosen.map((m) => `${m.label.replace(/^The lord has (the |a )?/, '')} ${signed(m.mod)}`).join('; ')}.` : 'No modifiers ticked.'}>
-            {mods.map((m) => (
-              <label key={m.id} className="inline" style={{ display: 'flex' }}>
-                <input type="checkbox" checked={isOn(m.id, m.on)} onChange={(e) => setTicks({ ...ticks, [m.id]: e.target.checked })} /> {m.label} ({signed(m.mod)}){m.why ? <span className="muted">: {m.why}</span> : null}
-              </label>
-            ))}
-          </HowItWorks>
           {roll ? (
             <div>
               Affinity roll: <Total value={roll.total} parts={roll.parts} label="Affinity roll" />. {alliedProportion(roll.total) ? `${alliedProportion(roll.total)!.label}: allies bring ${groupsText(allied)}.` : 'Under 6: no allies come.'} A roll made stands.
             </div>
           ) : (
-            <button onClick={() => setRoll(rollAffinity(input))}>
-              Roll Affinity (simple die {signed(before.total)})
-            </button>
+            <>
+              <div className="row" style={{ flexWrap: 'wrap', marginTop: 4 }}>
+                {!d && (
+                  <>
+                    <Field label="Presence">
+                      <Stepper value={pre} min={-5} max={5} width={34} onChange={setPre} />
+                    </Field>
+                    <Field label="Leadership">
+                      <Stepper value={lead} min={0} max={20} width={34} onChange={setLead} />
+                    </Field>
+                  </>
+                )}
+                <Field label="Affinity" hint="The lord’s standing in the region (LoM line 1038)">
+                  <select value={bonus} onChange={(e) => setBonus(Number(e.target.value))}>
+                    {AFFINITY_BONUS.map((a) => (
+                      <option key={a.value} value={a.value}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <label className="inline">
+                  <input type="checkbox" checked={divided} onChange={(e) => setDivided(e.target.checked)} /> the region is divided between two warring affinities (halved)
+                </label>
+              </div>
+              <HowItWorks label="The book’s modifiers" summary={chosen.length ? `Modifiers: ${chosen.map((m) => `${m.label.replace(/^The lord has (the |a )?/, '')} ${signed(m.mod)}`).join('; ')}.` : 'No modifiers ticked.'}>
+                {mods.map((m) => (
+                  <label key={m.id} className="inline" style={{ display: 'flex' }}>
+                    <input type="checkbox" checked={isOn(m.id, m.on)} onChange={(e) => setTicks({ ...ticks, [m.id]: e.target.checked })} /> {m.label} ({signed(m.mod)}){m.why ? <span className="muted">: {m.why}</span> : null}
+                  </label>
+                ))}
+              </HowItWorks>
+              {noRoll ? (
+                <div className="muted">{noRoll}</div>
+              ) : (
+                <div className="row" style={{ flexWrap: 'wrap' }}>
+                  <span>
+                    Before the die: <Total value={signed(before.total)} parts={before.parts} label="Affinity roll" />
+                  </span>
+                  <button onClick={rollNow}>Roll Affinity</button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -333,7 +384,7 @@ function RaiseFor({ saga, choice, troupe, onRaised }: { saga: Saga; choice: Lord
           <>A covenant hires with what its treasury holds: {lsd(cov.finances.treasury)}.</>
         ) : (
           <>
-            A noble hires from the money they usually spend on luxuries: <Total value={`${budget!.pounds} £`} parts={budget!.parts} label="Mercenary budget" /> ({BUDGET_ROW_LABEL[title]}, {WEALTH_LABEL[loan?.becomes ?? wealth].toLowerCase()}).
+            A noble hires from the money they usually spend on luxuries, a year’s at a time: <Total value={`${budget!.pounds} £`} parts={budget!.parts} label="Mercenary budget" /> ({BUDGET_ROW_LABEL[title]}, {WEALTH_LABEL[loan?.becomes ?? wealth].toLowerCase()}).
           </>
         )}
         {loans.length > 0 && (

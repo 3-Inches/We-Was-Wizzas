@@ -6,7 +6,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { BATTLE_SOURCES, NOBLE_TITLE_BY_ID, UNIT_KINDS, UNIT_KIND_DEFS, UNIT_KIND_BY_ID, VALUE_LABEL, WEALTH_LABEL } from '../../data/battle';
 import type { Army, ArmyGroups } from '../../engine/armyTypes';
-import { baggageNeeded, baggageShort, fightingGroups, groupsText, leadershipPenalty, mixture } from '../../engine/battle';
+import { baggageNeeded, baggageShort, fightingGroups, groupsText, leadershipPenalty, mixture, raisedArmies } from '../../engine/battle';
 import { useSaga, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { Card, Confirm, Empty, Field, HowItWorks, Stepper, Total, signed } from '../kit';
@@ -29,7 +29,7 @@ export default function BattlePage() {
           {!usesLoM && ' Lords of Men is not among this saga’s books (Saga Overview → Books).'}
         </p>
         <RaiseArmyCard saga={saga} />
-        <ArmiesCard sagaId={saga.id} armies={saga.armies ?? []} />
+        <ArmiesCard sagaId={saga.id} armies={raisedArmies(saga.armies)} />
         <UnitKindsCard />
       </div>
     </AtTable>
@@ -89,14 +89,14 @@ function ArmyRow({ sagaId, a }: { sagaId: string; a: Army }) {
       </div>
       <div className={`small ${short ? 'warn-text' : 'muted'}`}>
         Baggage: {a.groups.baggage ?? 0} of the {baggageNeeded(a.groups)} it needs.
-        {short ? ` Its leaders take ${signed(leadershipPenalty(a.groups))} to every total with Leadership.` : ''}
+        {short ? ` Its leaders take ${signed(leadershipPenalty(a.groups))} to every total with Leadership (LoM line 4086), for the troupe to apply until the battle is built.` : ''}
       </div>
       <div className="small muted">
         For every ten units: {mixture(a.groups).map((m) => `${m.per10} ${m.label} (a captain looks for ${m.wanted})`).join(', ')}.
       </div>
       <HowItWorks label="Change its numbers" summary="">
         <p className="small muted" style={{ margin: '0 0 4px' }}>
-          For groups lost, renewed or come late: a lord may replace household knights and levies at no cost (LoM line 4100).
+          For groups lost, renewed or come late. A lord may renew the cavalry at no cost during a war, and levies too if they can recruit peasants from outside their lands (LoM line 4106).
         </p>
         <GroupSteppers value={a.groups} onChange={(g) => change((x) => void (x.groups = g))} />
         <div className="row small" style={{ marginTop: 6, flexWrap: 'wrap' }}>

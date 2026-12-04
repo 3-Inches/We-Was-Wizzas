@@ -743,7 +743,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
         : {}),
       news: (saga.tribunalNews ?? []).filter((n) => n.year === year && n.season === season),
       reports: reports.map((r) => r.text),
-      armies: (saga.armies ?? []).filter((a) => a.side === 'troupe' && a.year === year && a.season === season).map(armyTold),
+      armies: (saga.armies ?? []).filter((a) => !a.draft && a.side === 'troupe' && a.year === year && a.season === season).map(armyTold),
     };
     report.story = writeChronicle(facts, rng);
   }
