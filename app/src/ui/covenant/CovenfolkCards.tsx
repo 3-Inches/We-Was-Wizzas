@@ -7,6 +7,9 @@ import { craftsmanSaving } from '../../engine/covenantRules';
 import { memberCraft } from '../../engine/covenant';
 import { ResultLog } from '../play';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { R } from '../routes';
+import { covenantSoldierGroups, fightingGroups } from '../../engine/battle';
 import { ART_NAMES, type Form, type Technique } from '../../data';
 import { deriveCharacter } from '../../engine/character/derive';
 import {
@@ -49,6 +52,11 @@ export function SoldiersCard({ cov, update, dc }: Omit<CovTabProps, 'data'>) {
         Soldiers your Boons bring, and their pay.
       </RulesNote>
       {groups.length === 0 && missing.length === 0 && <div className="small muted">None. A soldier Boon (Veteran Fighters, Crossbowmen, Cavalry…) or a Free Choice brings them.</div>}
+      {!cov.living && (
+        <div className="small" data-tour="soldiers-army">
+          At war, the covenant {fightingGroups(covenantSoldierGroups(cov).groups) > 0 ? 'musters its soldiers by fives and hires mercenaries' : 'hires mercenaries from its treasury'}: <Link to={R.battle(cov.sagaId, { cov: cov.id })}>Game Table › Massed combat ›</Link>
+        </div>
+      )}
       {groups.map((g) => {
         const k = SOLDIER_KIND_BY_ID.get(g.kind);
         const hb = cov.hooksBoons.find((h) => h.uid === g.hbUid);

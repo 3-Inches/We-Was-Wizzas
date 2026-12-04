@@ -10,7 +10,7 @@ export const tableTour: Tour = {
   steps: [
     {
       title: 'The Game Table',
-      body: 'The Game Table is where the saga is played, in pages along its top: the **Overview** (what needs attention), **Seasons** (what everyone does, and moving time on), **Dice** (every roll), **Possessions**, the **Market & Treasury**, and **City & Guild**. Come back here whenever you are unsure what to do next. What changes in play changes here, not on the sheets.',
+      body: 'The Game Table is where the saga is played, in pages along its top: the **Overview** (what needs attention), **Seasons** (what everyone does, and moving time on), **Dice** (every roll), **Possessions**, the **Market & Treasury**, **City & Guild** and **Massed combat**. Come back here when unsure what to do next. What changes in play changes here, not on the sheets.',
       at: table('overview'), needs: 'saga', target: 'nav-table',
     },
     {
@@ -92,6 +92,11 @@ export const tableTour: Tour = {
       title: 'Travel, trade and intrigue',
       body: 'Folded sections for what City & Guild adds at the table: a journey’s days and cost, cargo and Area Lore, ships in a fight; bribes, hired criminals and sabotage; intrigue against the powerful; a house’s Reputation, largesse and warehouses; a dowry. Costs can be paid from a purse or the treasury.',
       at: table('guild'), needs: 'saga', target: 'table-trade',
+    },
+    {
+      title: 'Massed combat',
+      body: 'When war comes, a lord or the covenant **raises an army** here: vassals by the lord’s rank, allies drawn by an **Affinity** roll, mercenaries from a budget or the treasury, and the baggage it needs. Each army is kept below, for the battle.',
+      at: table('battle'), needs: 'saga', target: ['battle-raise', 'battle-armies'],
     },
   ],
 };

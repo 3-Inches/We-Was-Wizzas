@@ -113,6 +113,7 @@ Sweep pages are per width, both widths clean unless said. Before #67 the sweep v
 | 102 | | Batch K: *Lords of Men* split into Batches K to P; the manor as a source of income | 151 s (earlier 170 s; main 148 s, same container, run in turn) | 1,396 | 2,495 / 0 / 16 | 8 (6 fixed; of the smaller points 2 fixed and 1 answered; the roadmap and history done), none to Found |  |
 | 103 | | Batch L: *Lords of Men*, part 2: mounted combat, the horses, the battlefield's situations | 163 s (earlier 170 s and 175 s; main 176 s, same container, run in turn) | 1,426 | 2,495 / 0 / 16 | 9 and 10 smaller points (all 9 fixed, 1 of them put to the owner as a judgment; of the smaller points 8 fixed, 1 answered, 1 to Found) |  |
 | 105 | | Batch M: *Lords of Men*, part 3: arms and armor | 150 s (main 153 s, same container, run in turn) | 1,455 | 2,495 / 0 / 16 | 7 and 10 smaller points (5 fixed, 1 partly fixed with the rest to Found, 1 to Found; of the smaller points 7 fixed, 3 answered) |  |
+| 107 | | Batch N: *Lords of Men*, part 4: raising an army, on a new Massed combat page | 171 s (earlier 182 s; main 178 s, same container, run in turn) | 1,493 | 2,504 / 0 / 16 | Two reviews: 10 and 13 smaller points (8 fixed, 2 stated as readings for the owner; 12 smaller fixed, 1 answered), then 10 on the fixes (7 fixed, 1 answered, 2 to Found); a fault come back from #103 traced, made a rule |  |
 
 ## Jumps
 
@@ -179,6 +180,10 @@ Claims of "every" overclaimed too: #51's "checked against the books' examples" w
 
 **14. A helper made shared, and the old callers left.** #60 made `gainWarping` and said "every source of Warping goes through it", but vis study and the lab still added Warping their own way (audit 3, A1); its guard looked for `warpingPoints +=` and missed `entry.warpingPoints`. #55 fixed C5 on the Faerie cards alone. #86 wrote a second list of the hedge traditions' Virtues beside the one the rules check reads.
 *Rule (CLAUDE.md, "Before writing a list or a rule"):* a pull request that makes a helper to replace a way of doing something converts every old caller, or names those it leaves in Found. A guard on the model of `CHANGES_WARPING` (`src/quality.test.ts`) holds it where the old way can be matched. Batch I's first guard for the Sympathy botch dice looked at a card's own `stressDie(` and missed 13 rolls a card hands to the engine; the review found them, and a second guard (`handsOffSympathy`) holds them. The evidence is four systems (Warping, the Faerie cards, the tradition lists, the botch dice); the rule is for a helper that replaces a way of doing something, not for every function shared.
+
+**15. A test of a random build that asserted what only most builds give.** `tours.test.ts` asserted one Faerie Sympathy on the faerie practice character, "not repeatable", written before the rule for repeated Virtues (`src/data/repeats.ts`) let it be taken more than once, as RoP: Faerie line 6372 says. Quick build takes two Minor Sympathies in about one build of twelve. It failed once in Batch L (#103), passed a scratch run there and went to Found untraced; it failed again in Batch N, where 150 builds traced it.
+*Cost:* two pull requests, and a Found item for one wrong line of a test.
+*Rule (CLAUDE.md, "A test of a randomly built character"):* assert only what every build gives, and run a test's assertions over 150 builds before committing it, or when it fails once. `makePractice` takes no seed, so no test can fix the builds yet (Found).
 
 ## The eras compared
 

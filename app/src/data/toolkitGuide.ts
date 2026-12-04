@@ -72,6 +72,7 @@ export const TOOLKIT_GUIDE: RpGuide = {
               ['Possessions', 'What each character owns: things, arms and armor, enchanted items, a talisman, a familiar.'],
               ['Market & Treasury', 'Buying at the book prices, and moving pounds and vis between the treasury and the purses.'],
               ['City & Guild', 'Craftsmen and merchants at work, going to market, travel and trade.'],
+              ['Massed combat', 'Raising an army for a lord or the covenant, and the saga’s armies, kept for the battle.'],
             ],
           },
         },
@@ -389,6 +390,24 @@ export const TOOLKIT_GUIDE: RpGuide = {
           ],
         },
         { p: 'The covenant’s own craftsmen are on the same page, each with their Labor Points. A guild member has a **Guild** card beside the workshop.' },
+      ],
+    },
+    {
+      id: 'army',
+      title: 'Raising an army',
+      summary: 'Massed combat (Lords of Men): vassals, allies and mercenaries, kept for the battle',
+      blocks: [
+        { p: 'When war comes to the saga, an army is raised on **Game Table › Massed combat**. A lord is a character with the Landed Noble Virtue, or a lord the storyguide plays. A covenant musters its own soldiers instead.' },
+        {
+          ordered: true,
+          list: [
+            '**Choose who raises it.** A lord’s rank and wealth set what their vassals bring. Levies come only on home ground.',
+            '**Call the allies.** **Roll Affinity**: Presence + Leadership + Affinity + a simple die. The toolkit ticks the modifiers it knows, such as Winter or the Wealthy Virtue. The roll stands, and a lord raises one army a season.',
+            '**Hire mercenaries.** A noble spends a year’s mercenary budget across the armies they raise in it, and may borrow against their income. A covenant pays from its treasury.',
+            '**Raise the army.** It is kept under **The saga’s armies**, with the baggage it needs: one unit for every ten. A disbanded army’s record is kept for the lord’s debts.',
+          ],
+        },
+        { p: 'An army short of baggage costs its leaders −1 to Leadership for each unit missing. The battle itself is still to come.' },
       ],
     },
     {

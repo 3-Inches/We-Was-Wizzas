@@ -69,6 +69,8 @@ export interface ChronicleFacts {
   news: TribunalNews[];
   /** what the players' agents heard */
   reports?: string[];
+  /** armies the troupe's side raised this season, each told in a sentence (engine/battle.ts, armyTold) */
+  armies?: string[];
 }
 
 const pick = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length) % xs.length];
@@ -330,6 +332,7 @@ export function writeChronicle(f: ChronicleFacts, rng: Rng): ChronicleSection[] 
     if (age.length) out.push({ title: 'The passing year', text: age.join(' ') });
   }
 
+  if (f.armies?.length) out.push({ title: 'Under arms', text: f.armies.join(' ') });
   if (f.reports?.length) out.push({ title: 'What the agents heard', text: f.reports.join(' ') });
 
   // the Tribunal's news, as a Redcap would bring it

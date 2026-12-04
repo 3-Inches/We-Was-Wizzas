@@ -1,10 +1,10 @@
 // Where each page lives, in one place, so a page that moves keeps every link to it. The saga's pages
 // sit under /saga/:id: the Saga Overview (its settings, in tabs), the Game Table (play, in pages of
-// its own: Overview, Seasons, Dice, Market & Treasury, City & Guild), the Covenants and People lists,
+// its own: Overview, Seasons, Dice, Market & Treasury, City & Guild, Massed combat), the Covenants and People lists,
 // a covenant's page and a character's sheet.
 
 /** The Game Table's pages, in order. */
-export const TABLE_TABS = ['overview', 'seasons', 'chronicle', 'dice', 'society', 'items', 'market', 'guild'] as const;
+export const TABLE_TABS = ['overview', 'seasons', 'chronicle', 'dice', 'society', 'items', 'market', 'guild', 'battle'] as const;
 export type TableTab = (typeof TABLE_TABS)[number];
 
 /** The Dice page's parts: any roll, combat and perils, spellcasting and certamen, and the holy: miracles, saints, God's aid (RoP: The Divine). */
@@ -33,6 +33,8 @@ export const R = {
   /** the Seasons page, planning one character's season in full; `to` names a card on it to scroll to */
   seasonsFor: (sagaId: string, who?: string, to?: string) => R.table(sagaId, 'seasons', undefined, { who, to }),
   market: (sagaId: string) => R.table(sagaId, 'market'),
+  /** Massed combat, opened on raising an army for a lord (?who=) or a covenant (?cov=) */
+  battle: (sagaId: string, o: { who?: string; cov?: string } = {}) => R.table(sagaId, 'battle', undefined, o),
   /** City & Guild, opened on a character's livelihood or a covenant's craftsmen */
   guild: (sagaId: string, o: { who?: string; cov?: string } = {}) => R.table(sagaId, 'guild', undefined, o),
   people: (sagaId: string) => `/saga/${sagaId}/people`,
