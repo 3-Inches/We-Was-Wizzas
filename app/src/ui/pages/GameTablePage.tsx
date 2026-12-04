@@ -1,8 +1,8 @@
 // The Game Table: where the saga is played. Its pages: the Overview (what needs attention, the
 // covenants, after a story), Seasons (what everyone does, and moving time on), the Chronicle (each
 // season told as a story), Dice (every roll at the
-// table), Possessions (what each one owns: items, a talisman, a familiar), the Market & Treasury, and
-// City & Guild.
+// table), Possessions (what each one owns: items, a talisman, a familiar), the Market & Treasury,
+// City & Guild, and Massed combat (raising an army, Lords of Men).
 
 import { lazy, Suspense, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -19,8 +19,9 @@ const DicePage = lazy(() => import('./DicePage'));
 const PossessionsPage = lazy(() => import('./PossessionsPage'));
 const MarketPage = lazy(() => import('./MarketPage'));
 const CityGuildPage = lazy(() => import('./CityGuildPage'));
+const BattlePage = lazy(() => import('./BattlePage'));
 
-const LABELS: Record<TableTab, string> = { overview: 'Overview', seasons: 'Seasons', chronicle: 'Chronicle', society: 'Society & the Tribunal', dice: 'Dice', items: 'Possessions', market: 'Market & Treasury', guild: 'City & Guild' };
+const LABELS: Record<TableTab, string> = { overview: 'Overview', seasons: 'Seasons', chronicle: 'Chronicle', society: 'Society & the Tribunal', dice: 'Dice', items: 'Possessions', market: 'Market & Treasury', guild: 'City & Guild', battle: 'Massed combat' };
 
 export default function GameTablePage() {
   const { sagaId } = useParams();
@@ -56,6 +57,7 @@ export default function GameTablePage() {
         {tab === 'items' && <PossessionsPage />}
         {tab === 'market' && <MarketPage />}
         {tab === 'guild' && <CityGuildPage />}
+        {tab === 'battle' && <BattlePage />}
       </Suspense>
     </div>
   );

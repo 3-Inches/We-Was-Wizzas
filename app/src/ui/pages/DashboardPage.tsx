@@ -1,6 +1,6 @@
 // The Game Table's Overview: what needs attention, what is coming, the covenants' money and loyalty at
 // a glance, quick changes, experience after a story, a quick die, and a list of what comes up in play
-// with a link straight to where it is done. Seasons, Dice, the Market and City & Guild are its other pages.
+// with a link straight to where it is done. Seasons, Dice, the Market, City & Guild and Massed combat are its other pages.
 
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -260,6 +260,7 @@ function PlayIndex({ S, sagaId, home, covLink }: { S: string; sagaId: string; ho
     { label: 'A craftsman works, earns from a story, or invests', hint: 'City & Guild: a character’s workshop and Labor Points, stories and investments, the guild; the covenant’s craftsmen.', to: R.guild(sagaId) },
     { label: 'A journey, a bribe, a crime, a rumor about a noble', hint: 'City & Guild: travel, trade and intrigue: days and cost of a journey, Area Lore, ships in a fight, bribes, hired criminals, sabotage, intrigue, largesse, a dowry.', to: R.guild(sagaId) },
     { label: 'An item may break', hint: 'City & Guild: damaged goods: damage levels, the check against 15, repair.', to: R.guild(sagaId) },
+    { label: 'War: a lord or the covenant raises an army', hint: 'Massed combat: vassals by rank, allies from an Affinity roll, mercenaries from a budget or the treasury, and the baggage an army needs.', to: R.battle(sagaId) },
     { label: 'Experience after a story', hint: 'After a story, below on this page: Adventure experience for everyone, and Labor Points for craftsmen and merchants. A Reputation gained is kept on the sheet.', to: '#after-story' },
     { label: 'Another covenant, a Redcap, the next Tribunal', hint: 'The Tribunal: its living covenants and their magi, what they have brought to your covenant, the coming gatherings, and the Great Library.', to: `${S}/tribunal` },
     { label: 'A rule is in question', hint: 'Game mechanics: every rule in the reviewed books, with the book’s text a click away.', to: '/mechanics' },

@@ -16,10 +16,6 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch N. *Lords of Men*, part 4: raising an army
-
-*Judgment.* M. A new Game Table page for massed combat (Next item 1's placement), opening with the army: what a noble can raise and what it costs. Medieval Armies (LoM line 4076): the kinds of unit, the mixture a captain looks for, the baggage an army needs (line 4086: one unit for every ten, a −1 to Leadership totals for each missing); Raising an Army (line 4090): vassal forces by title (line 4094), allies (line 4110), Affinity (line 4114), the mercenary budget (line 4132) and the price of troops (line 4183). The army is a record of the saga, kept for the battle (Batch O), with its count of combat groups. The page's place in the Game Table's menu, a link from the lord's or covenant's Society card where one is kept, the tutorials' and tour's places. Files: a new `src/engine/battle.ts` with its test, `src/data/battle.ts`, a page in `src/ui/pages/`. Big files: none expected.
-
 ### Batch O. *Lords of Men*, part 5: the battle
 
 *Judgment.* M. On N's page. Heroic Endeavors (LoM line 4209) as the player characters' part in a battle: each leads a combat group; Territorial Advantage (line 4215, magic to seize it at line 4244), Weight of Numbers (line 4248), Battlefield Events (line 4262: the event's Maneuver, Size and Enemy as its Ease Factor, lines 4290 to 4320; wounds and attrition, line 4334; the book's example events, line 4344) and the Aftermath of Battle (line 4446). Morale and Discipline (line 5767: disordered and routed groups, rallying, groups with no leader) and Advanced Group Combat (line 5731: accelerated training, the leader's actions), with the core book's combat groups. A season on campaign (line 4082): −1 Living Conditions for each year with a season in a campaigning army, and a Disease Avoidance roll after a whole year (*Art & Academe*), in Resolve. Rolls at the Game Table (owner's point 1). Files: N's, and the season planner where a season on campaign is logged. Big files: none expected.
@@ -53,7 +49,7 @@ In the owner's order. Before each, apply principle 11: build what a troupe will 
 
 Already built: *Hedge Magic*, *Realms of Power: Faerie*, *The Mysteries*, *The Church*, *Hermetic Projects*.
 
-1. ***Lords of Men*.** Split into Batches K to Q (K to M done; N to Q under Now): the manor, mounted combat, arms and armor, raising an army, the battle, sieges, a lord's household, and pointers for the rest.
+1. ***Lords of Men*.** Split into Batches K to Q (K to N done; O to Q under Now): the manor, mounted combat, arms and armor, raising an army, the battle, sieges, a lord's household, and pointers for the rest.
 2. ***Apprentices*.** *Judgment.* M. Gifted children: child characters in the builder (apprentices in play are built already), Turbulence as a roll, the stages of maturing, Cantations as a spell list, the schools.
 3. ***Ancient Magic*.** *Judgment.* L. Each lost tradition as a Breakthrough to research, with its book's Insight sources (original research is built); Defixio and Hyperborean hymns as magic to use. Point at the rest until a saga wants it.
 4. ***Realms of Power: The Infernal*.** *Judgment.* L. Copy the shape of the Faith page. The Maleficia (RoP_I line 5032), the three Goetic Arts not yet built (line 5807), infernal characters, Infernal Warping and its causes (line 566), possession and exorcism (Church line 1568, RoP_D line 4011).
@@ -91,6 +87,9 @@ Out of scope:
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch N** (*Lords of Men*, part 4, raising an army):
+- A new Game Table page, **Massed combat** (LoM line 4072): raising an army for a lord with a sheet, a covenant or a lord the storyguide plays; vassals by rank and wealth (line 4098), allies from an Affinity roll with the book's modifiers read from the sheet and the saga's armies (lines 4114 and 4149), an ally's forces, mercenaries from the budget, scutage or a loan (lines 4132 to 4195) or a covenant's treasury; the baggage an army needs and the Leadership its shortage costs (line 4086); the army kept on the saga for Batch O, told in the Chronicle; links from a lord's Society card and the covenant's Soldiers card.
 
 **Batch M** (*Lords of Men*, part 3, arms and armor):
 - The supplement's weapon and armor tables (LoM line 5858) read beside the core book's, marked with their book: the new weapons, crossbows (on Bows, no Strength to Damage, no untrained botch dice), the bastard sword, damage types and levels, the period each was in use; quality, stone and blunted weapons, untrained use; the expanded armor by material and outfitting, with surcoats and greaves, its fractions summed then rounded up; three options, the other end, the clash of weapons and fighting without a helmet; the equipment editor, the combat rolls, Possessions' damage levels and the reference tables.

@@ -8,7 +8,7 @@ It runs locally in the browser. Data is stored in IndexedDB and shared as files 
 
 The sidebar holds one saga at a time. **Saga Overview** sets the saga's books, optional rules and house rules. **Game Table** is where the saga is played. **Covenants** and **People** hold what the troupe builds, and **The Tribunal** holds the covenants around them. Below are the **Tools** (Quick build, Spells & Design, Enchantments) and the **Reference** (the Guide, Game Mechanics and the books).
 
-**A character sheet is built, then is for reference.** It shows where the character stands, and each card on it says where at the Game Table that thing changes. The Game Table's pages are Overview, Seasons, Chronicle, Dice, Society & the Tribunal, Possessions, Market & Treasury, and City & Guild.
+**A character sheet is built, then is for reference.** It shows where the character stands, and each card on it says where at the Game Table that thing changes. The Game Table's pages are Overview, Seasons, Chronicle, Dice, Society & the Tribunal, Possessions, Market & Treasury, City & Guild, and Massed combat.
 
 **To learn it,** open the **Guide**. Its tutorials walk through the real app, in a practice saga when they make something. Its pages **Using the toolkit**, **Playing the game** and **Running the game** explain the rest.
 
@@ -33,6 +33,7 @@ One line an area. The Guide has each one as steps, and the Game Mechanics page s
 | Society | Agents, debate, petitions to the Church, the Tribunal's news, and its gatherings and votes. | *Houses of Hermes: Societates*, *The Church* |
 | The Tribunal | The Rhine's ten covenants as living covenants, their magi as full characters, with the Tribunal's gatherings. Each Tribunal with a Fifth Edition book has customs to turn on. | *Guardians of the Forests*, *The Lion and the Lily*, *The Sundered Eagle*, *Against the Dark* |
 | City & Guild | Workshops and Labor Points, craftsmen, guilds and their ranks, trade and wondrous items. | *City & Guild* |
+| Massed combat | Raising an army: vassals by rank, allies from an Affinity roll, mercenaries from a budget or a covenant's treasury, and the baggage an army needs, kept for the battle. | *Lords of Men* |
 | Faith and miracles | Holy powers and Methods, miracles, the saints, holy magic, and the Divine Ascent. | *Realms of Power: The Divine* |
 | The Church | Devotions to the saints, pilgrimages, and the mystic's path, with their seasons on Seasons. | *The Church* |
 | Faerie | Faerie characters, faerie wizardry, Sympathy Traits, rites, bargaining and Faerie Calling. | *Realms of Power: Faerie* |
@@ -57,7 +58,8 @@ Rules the toolkit shows as text or reminders, kept here for later work.
 - **The Rhine:** only the motions the book names come before a gathering. The Tourney's other teams are not played (the final rank is entered), and the Path of the Heartbeast has no preset. The book's timeline is shown, not played out, and a covenant's sponsor is recorded by the troupe, not rolled.
 - **Society:** the Gratitude system, lords' retinues, feasts and hunting, buying, renting and improving a manor, the manor court, artists' Reputation and polemic are reference only. A Tribunal proposal case is debated as one opponent.
 - **Market:** lab texts have no book price, so one is agreed by hand. Buildings are paid for at once rather than built over years, and goods bought are noted in the record rather than added to an inventory.
-- **Combat:** *Lords of Men*'s mass combat, tournaments and sieges; splitting groups, disengaging and the special maneuvers; trained animal groups. Its Combat Round, Tactical Movement, Non-Lethal Combat, Advanced Group Combat and Complex Armor Design have a pointer to the book, not a card. A horse's Fatigue, healing and aging are the troupe's to keep.
+- **Combat:** *Lords of Men*'s battle, tournaments and sieges; splitting groups, disengaging and the special maneuvers; trained animal groups. Its Combat Round, Tactical Movement, Non-Lethal Combat, Advanced Group Combat and Complex Armor Design have a pointer to the book, not a card. A horse's Fatigue, healing and aging are the troupe's to keep.
+- **Massed combat:** the battle itself, a chevauchee, and a crusade raised by Senior Clergy. A lord who borrows and becomes Poor is changed on their sheet by hand.
 - **Covenants:** the effect of low Loyalty on productivity. *Hermetic Projects*' building rituals are added to a building's height by hand, and a menagerie's beasts are not kept on record.
 - **Lab projects:** several activities in one season other than inventing spells, such as instilling several powers at once. The Warping side effects and modified effects are rolled and noted, and described by the troupe. Free lab Virtues are added on the lab's card, and their Upkeep bought on the Market & Treasury page.
 - **Mysteries, recorded but not played:** writing a new Script by experiment, the Inner Heartbeast refinements' resonant bonuses, and a Criamon's stations on an earlier Path, which are recorded but not switched off.

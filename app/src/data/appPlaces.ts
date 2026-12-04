@@ -84,7 +84,7 @@ export const APP_PLACES: Record<string, AppPlace[]> = {
   'wounds-and-recovery': [{ text: `${SHEET} → Combat & Health → Wounds (and the covenant's aura, if it heals or festers)` }],
   fatigue: [{ text: `${SHEET} → Combat & Health → Fatigue` }],
   'encumbrance-and-carrying': [{ text: 'Character wizard → Personality & Gear' }, { text: `${SHEET} → Combat & Health → Weapons, armor & combat` }],
-  'mass-combat-and-sieges': [{ text: 'Game Table › Dice › Combat & perils → the combat rolls: the battlefield’s situation (cover, concealment, higher ground)', page: 'dice', tab: 'combat' }],
+  'mass-combat-and-sieges': [{ text: 'Game Table › Massed combat → Raise an army (vassals by rank, allies from an Affinity roll, mercenaries), and the saga’s armies', page: 'table', tab: 'battle' }, { text: 'Game Table › Dice › Combat & perils → the combat rolls: the battlefield’s situation (cover, concealment, higher ground)', page: 'dice', tab: 'combat' }],
   'other-hazards': [{ text: 'Game Table › Dice › Combat & perils → Perils: falls, fire, poison, going without', page: 'dice', tab: 'combat' }],
   travel: [{ text: 'Game Table → City & Guild → Travel, trade and intrigue: a journey’s days and cost, cargo, Area Lore, ships in a fight', page: 'guild' }, { text: 'Game Table → Market & Treasury → Services and hospitality (travel and lodging)', page: 'market' }],
   'disease-and-poison': [{ text: `${SHEET} → Combat & Health → Illness (and disease in a town)` }, { text: `${SHEET} → Seasons & Aging → aging: bad-air trades, mines, leper colonies` }],

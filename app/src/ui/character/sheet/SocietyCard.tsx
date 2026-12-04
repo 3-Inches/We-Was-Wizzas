@@ -1,7 +1,11 @@
 // Society: the optional social contests a troupe uses, each folded until needed: petitioning the
-// Church, a quick trial, an etiquette performance, and a debate against another character.
+// Church, a quick trial, an etiquette performance, and a debate against another character. A lord's
+// card also links to raising an army (Game Table › Massed combat).
 
 import { RollAtTable, useAtTable, ResultLog } from '../../play';
+import { Link } from 'react-router-dom';
+import { isLord } from '../../../engine/battle';
+import { R } from '../../routes';
 import { useMemo, useState } from 'react';
 import { deriveCharacter } from '../../../engine/character/derive';
 import { optionOn } from '../../../engine/optional';
@@ -21,18 +25,26 @@ export function SocietyCard({ ed }: { ed: CharEditor }) {
   const atTable = useAtTable();
   if (!c || !saga || c.type === 'grog') return null;
   const tools = { petitions: optionOn(saga, 'petitions'), courts: optionOn(saga, 'courts'), etiquette: optionOn(saga, 'etiquette'), debate: optionOn(saga, 'debate') };
-  if (!Object.values(tools).some(Boolean)) return null;
+  // a lord raises an army on Game Table › Massed combat (Lords of Men, Raising an Army)
+  const army = isLord(c) && (
+    <div className="small" data-tour="society-army">
+      A lord raises an army of vassals, allies and mercenaries: <Link to={R.battle(c.sagaId, { who: c.id })}>Game Table › Massed combat ›</Link>
+    </div>
+  );
+  if (!Object.values(tools).some(Boolean) && !army) return null;
   // all of it is played out: on the sheet, only where
   const names = [tools.debate && 'a debate', tools.petitions && 'a petition to the Church', tools.courts && 'a court’s decision', tools.etiquette && 'etiquette'].filter(Boolean) as string[];
   if (!atTable)
     return (
       <Card title="Society" tour="society">
-        <RollAtTable sagaId={c.sagaId} who={c.id} where="society" what={`${names.join(', ').replace(/^./, (x) => x.toUpperCase())}: played out`} />
+        {names.length > 0 && <RollAtTable sagaId={c.sagaId} who={c.id} where="society" what={`${names.join(', ').replace(/^./, (x) => x.toUpperCase())}: played out`} />}
+        {army}
       </Card>
     );
   return (
     <Card title="Society" tour="society">
       <div className="stack" style={{ gap: 4 }}>
+        {army}
         {tools.debate && <DebateTool ed={ed} />}
         {tools.petitions && <PetitionTool ed={ed} />}
         {tools.courts && <CourtTool ed={ed} />}

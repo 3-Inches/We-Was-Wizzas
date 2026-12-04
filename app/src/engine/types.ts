@@ -121,6 +121,7 @@ export interface Saga {
   founding?: CovenantFounding;
   /** the order the players take their turns in as the seasons pass (the Seasons page): player names */
   playerOrder?: string[];
+  /** the armies raised in the saga, kept for the battle (Game Table › Massed combat; engine/armyTypes.ts) */ armies?: import('./armyTypes').Army[];
 }
 
 /** A choice a season left for the troupe to make, kept until it is made (the Seasons page's Resolve). */

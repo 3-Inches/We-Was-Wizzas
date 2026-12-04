@@ -12,6 +12,7 @@ import { deriveLab } from './lab';
 import { specAbilities, specChar } from './covenantRules';
 import { DEFAULT_YEAR_END, applyYearEnd, planYearEnd, rollIncomeYear, type YearEndOptions } from './covenantYear';
 import { seasonTelling, writeChronicle, type ChronicleFacts } from './chronicle';
+import { armyTold } from './battle';
 import { agentReports } from './agency';
 import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import { payAllowance } from './economy';
@@ -742,6 +743,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
         : {}),
       news: (saga.tribunalNews ?? []).filter((n) => n.year === year && n.season === season),
       reports: reports.map((r) => r.text),
+      armies: (saga.armies ?? []).filter((a) => a.side === 'troupe' && a.year === year && a.season === season).map(armyTold),
     };
     report.story = writeChronicle(facts, rng);
   }
