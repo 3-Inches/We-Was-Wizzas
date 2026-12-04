@@ -8,6 +8,7 @@ import { BATTLEFIELD_SOURCES } from '../../data/battlefield';
 import type { Battle } from '../../engine/armyTypes';
 import { OUTCOME_TEXT, afterTreatment, eventsTally, gainReputation, hasConfidence, likelyOutcome, victoryConfidence } from '../../engine/battlefield';
 import { deriveCharacter } from '../../engine/character/derive';
+import { and } from '../../engine/seasonTold';
 import type { Saga } from '../../engine/types';
 import { useGameData, useSagaCharacters, useSagaCovenants } from '../../store/hooks';
 import { useStore } from '../../store/store';
@@ -37,7 +38,7 @@ export function BattleAftermath({ saga, b, say }: { saga: Saga; b: Battle; say: 
   const heroes = b.heroes.map((id) => chars.find((c) => c.id === id)).filter((c) => !!c);
   const victors = [...heroes, ...(commander && !heroes.includes(commander) ? [commander] : [])].filter(hasConfidence);
   const points = victoryConfidence({ events: b.events, outcome });
-  const reputation = repText.trim() || (b.name ? `Victor at ${b.name}` : 'Victorious commander');
+  const reputation = repText.trim() || (b.name ? `Victor at ${b.name.replace(/^The /, 'the ')}` : 'Victorious commander');
   const open = b.events.some((e) => e.won === undefined);
 
   const end = () => {
@@ -56,7 +57,7 @@ export function BattleAftermath({ saga, b, say }: { saga: Saga; b: Battle; say: 
         to.push(c.id);
       }
       nb.rewards = { confidence: points, to };
-      if (to.length) lines.push(`${to.map((id) => chars.find((c) => c.id === id)?.name || 'Unnamed').join(', ')} gain ${points} Confidence Point${points === 1 ? '' : 's'}, one for each event won.`);
+      if (to.length) lines.push(`${and(to.map((id) => chars.find((c) => c.id === id)?.name || 'Unnamed'))} gain ${points} Confidence Point${points === 1 ? '' : 's'}, one for each event won.`);
       const lead = commander && next.characters.find((x) => x.id === commander.id);
       if (lead) {
         const r = gainReputation(lead, reputation, 'Local', 1);
@@ -88,7 +89,7 @@ export function BattleAftermath({ saga, b, say }: { saga: Saga; b: Battle; say: 
           <>
             <div>
               {victors.length
-                ? `${victors.map((c) => c.name || 'Unnamed').join(', ')} gain ${points} Confidence Point${points === 1 ? '' : 's'}, one for each event won, whether they took part in it or not.`
+                ? `${and(victors.map((c) => c.name || 'Unnamed'))} gain ${points} Confidence Point${points === 1 ? '' : 's'}, one for each event won, whether they took part in it or not.`
                 : 'No player character with Confidence fought in it.'}
             </div>
             {commander && (
