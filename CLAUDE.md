@@ -11,6 +11,7 @@ This repository holds the *Ars Magica* open-license books as markdown (`reviewed
 | `app/docs/design-principles.md` | How the toolkit should work and read, with the checklists a change must pass, the integration checklist among them. |
 | `app/docs/audits/` | The audits. The open one has the findings the roadmap refers to, each with file, line and fix. Its `README.md` says how to do one. |
 | `app/README.md` | What the toolkit does, and how it is built. |
+| `app/docs/lead.md` | How the lead session reviews, merges and starts each batch. Read it if you are the lead. |
 
 ## Commands
 
