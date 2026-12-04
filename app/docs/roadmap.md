@@ -16,10 +16,6 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch O. *Lords of Men*, part 5: the battle
-
-*Judgment.* M. On N's page. Heroic Endeavors (LoM line 4209) as the player characters' part in a battle: each leads a combat group; Territorial Advantage (line 4215, magic to seize it at line 4244), Weight of Numbers (line 4248), Battlefield Events (line 4262: the event's Maneuver, Size and Enemy as its Ease Factor, lines 4290 to 4320; wounds and attrition, line 4334; the book's example events, line 4344) and the Aftermath of Battle (line 4446). Morale and Discipline (line 5767: disordered and routed groups, rallying, groups with no leader) and Advanced Group Combat (line 5731: accelerated training, the leader's actions), with the core book's combat groups. A season on campaign (line 4082): −1 Living Conditions for each year with a season in a campaigning army, and a Disease Avoidance roll after a whole year (*Art & Academe*), in Resolve. Rolls at the Game Table (owner's point 1). From N: settle whether Weight of Numbers counts the baggage groups (line 4250 measures an army in combat groups; N leaves baggage out of its size, as line 4086 counts ten units against one of baggage; the record keeps both), and apply the Leadership penalty for baggage short (line 4086) to the leaders' totals, which N only shows. Files: N's, and the season planner where a season on campaign is logged. Big files: none expected.
-
 ### Batch P. *Lords of Men*, part 6: sieges
 
 *Judgment.* M. Siegecraft (LoM line 4488) on the massed-combat page: the siege's seasons (a siege that lasts a season is a season's work for those in it, so it goes through `useSeasonWork` and the Resolve step), engines, mining, supply and starvation, assault. Files: N's and O's, and the covenant's defenses where it is the one besieged (*Covenants* fortifications, `src/engine/covenant.ts`, a big file: split first).
@@ -88,6 +84,9 @@ Out of scope:
 ## Done
 
 One line each, newest first. The pull request has the detail.
+
+**Batch O** (*Lords of Men*, part 5, the battle):
+- The battle on the Massed combat page (LoM line 4209): each side's armies and commander, the Deployment Totals and Territorial Advantage with magic (lines 4215 and 4244), Weight of Numbers with baggage left out (line 4248), battlefield events led by the player characters with their Event Total against the stage, attrition, Morale and rallying (lines 4262 to 4344), and the aftermath's Confidence, Reputation and wounded (line 4446), told in the Chronicle; the baggage-short Leadership penalty on the leaders' totals; the group's orders under Fighting as a group (Advanced Group Combat, line 5731; the optional Morale and Discipline, line 5767), the drill moved there from the Turb card; a season on campaign on Plan a season, its Living Conditions and the flux in Resolve (line 4082).
 
 **Batch N** (*Lords of Men*, part 4, raising an army):
 - A new Game Table page, **Massed combat** (LoM line 4072): raising an army for a lord with a sheet, a covenant or a lord the storyguide plays; vassals by rank and wealth (line 4098), allies from an Affinity roll with the book's modifiers read from the sheet and the saga's armies (lines 4114 and 4149), an ally's forces, mercenaries from the budget, scutage or a loan (lines 4132 to 4195) or a covenant's treasury; the baggage an army needs and the Leadership its shortage costs (line 4086); the army kept on the saga for Batch O, told in the Chronicle; links from a lord's Society card and the covenant's Soldiers card.
