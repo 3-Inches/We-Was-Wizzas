@@ -26,6 +26,7 @@ export type SeasonActivityKind =
   | 'lab-improvement'
   | 'work'
   | 'worship'
+  | 'campaign'
   | 'other';
 
 /** A tradition's own record on a character, which a season's work may change (the season cards' undo). */
@@ -67,6 +68,8 @@ export interface SeasonLogEntry {
    * magus in the lab and their helpers. Unlog takes them all back (engine/unlog.ts, `unlogLinked`).
    */
   link?: string;
+  /** a season on campaign (Lords of Men, line 4082): the army it was spent with (engine/campaign.ts) */
+  campaign?: { armyId: string; army: string };
 }
 
 /**

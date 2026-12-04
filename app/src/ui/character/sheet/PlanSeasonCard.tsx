@@ -27,9 +27,11 @@ import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
 import { characterContext } from '../../../engine/context';
 import { teaches } from '../../../engine/covenfolk';
 import { seasonWarping } from '../../../engine/warping';
+import { standingArmies } from '../../../engine/battle';
+import { campaignRun } from '../../../engine/campaign';
 import { bestAbility, learnsArts } from '../../../engine/firstChoice';
 
-type Kind = 'summa' | 'tractatus' | 'teacher' | 'training' | 'practice' | 'exposure' | 'adventure' | 'vis' | 'worship' | 'lab' | 'other';
+type Kind = 'summa' | 'tractatus' | 'teacher' | 'training' | 'practice' | 'exposure' | 'campaign' | 'adventure' | 'vis' | 'worship' | 'lab' | 'other';
 
 const KIND_LABEL: Record<Kind, string> = {
   summa: 'Read a summa',
@@ -38,6 +40,7 @@ const KIND_LABEL: Record<Kind, string> = {
   training: 'Trained by a master',
   practice: 'Practice',
   exposure: 'Exposure (while working)',
+  campaign: 'On campaign with an army (Exposure)',
   adventure: 'Adventure experience',
   vis: 'Study raw vis',
   worship: 'Worship (a church’s Dominion)',
@@ -46,7 +49,7 @@ const KIND_LABEL: Record<Kind, string> = {
 };
 
 const ACTIVITY: Record<Kind, SeasonLogEntry['activity']> = {
-  summa: 'study-book', tractatus: 'study-book', teacher: 'taught', training: 'trained', practice: 'practice', exposure: 'exposure', adventure: 'adventure', vis: 'study-vis', worship: 'worship', lab: 'other', other: 'other',
+  summa: 'study-book', tractatus: 'study-book', teacher: 'taught', training: 'trained', practice: 'practice', exposure: 'exposure', campaign: 'campaign', adventure: 'adventure', vis: 'study-vis', worship: 'worship', lab: 'other', other: 'other',
 };
 
 /** The study planner: one season, from the source chosen, logged with its experience. */
@@ -87,6 +90,7 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
   const year = saga?.currentYear ?? 1220;
   const season: SeasonLogEntry['season'] = saga?.currentSeason ?? 'Spring';
   const [insightArts, setInsightArts] = useState<string[]>([]);
+  const [armyId, setArmyId] = useState('');
   if (!c || !d || !saga) return null;
 
   // the Arts, and raw vis, which teaches only an Art (DE, Studying from Vis), are for a magus alone: a
@@ -175,12 +179,22 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
     case 'training': src = { kind, masterScore: teacherScore, subject, labTeaching }; break;
     case 'practice': src = { kind, quality, subject }; break;
     case 'exposure': src = { kind, subject }; break;
+    // a season in a campaigning army is work: Exposure (LoM line 4082 gives no other experience)
+    case 'campaign': src = { kind: 'exposure', subject }; break;
     case 'adventure': src = { kind, quality: Math.min(quality, 5), subject }; break;
     case 'worship': src = { kind, quality, subject }; break;
     case 'vis': src = visDie === null ? null : { kind, art: art ?? 'Vi', dieRoll: visDie, aura: ctx.aura.realm === 'Magic' ? ctx.aura.strength : 0, botched: visBotch > 0 }; break;
     default: src = null;
   }
   const cov = ctx.covenant;
+  // the armies that stand, to campaign with (LoM line 4082); the troupe's first
+  const armies = standingArmies(saga.armies).sort((a, b) => (a.side === b.side ? 0 : a.side === 'troupe' ? -1 : 1));
+  const army = armies.find((a) => a.id === armyId) ?? armies[0];
+  // a season on campaign costs a point of Living Conditions this year, and four in a row a Disease Avoidance roll
+  const inRow = kind === 'campaign' ? campaignRun({ seasonLog: [...c.seasonLog, { year, season, activity: 'campaign' } as SeasonLogEntry] }, year, season) : 0;
+  const campaignNote = kind === 'campaign' && army
+    ? `−1 Living Conditions for ${year}, on the aging roll and Disease Avoidance (LoM line 4082). This would be ${inRow} season${inRow === 1 ? '' : 's'} on campaign in a row; at four, a Disease Avoidance roll against the bloody flux waits in Resolve.`
+    : '';
   // a magic character's Might comes off its Advancement Totals; vis it eats lessens that (RoP: Magic)
   const might = d.magicChar && d.magicChar.might > 0 ? d.magicChar.might : 0;
   const eaten = might ? Math.min(eat, Math.ceil(might / 2)) : 0;
@@ -212,10 +226,11 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
   const taken = seasonTaken(c, year, season);
   const plan = seasonsOf(c, d);
   const used = seasonsUsed(c, year);
-  const asExtra = taken.length > 0 && kind !== 'adventure' && kind !== 'lab' && plan.extra > used.extra && !loggedThisSeason(c, year, season).some((e) => e.extra);
+  // a season on campaign is the whole season with the army, not an extra one
+  const asExtra = taken.length > 0 && kind !== 'adventure' && kind !== 'lab' && kind !== 'campaign' && plan.extra > used.extra && !loggedThisSeason(c, year, season).some((e) => e.extra);
   const doubled = taken.length > 0 && kind !== 'adventure' && !asExtra;
   // a working character's free seasons, once spent, leave only work (Exposure) and Worship for the year
-  const freeKind = !['exposure', 'worship', 'other'].includes(kind);
+  const freeKind = !['exposure', 'campaign', 'worship', 'other'].includes(kind);
   const overFree = !taken.length && freeKind && used.free >= plan.free - plan.worship;
   const plan0 = kind === 'lab' && project ? planProject(project, c, d, ctx, { subject: sagaChars.find((x) => x.id === project.subjectId), data, helpers: previewHelpers(helperIds, sagaChars, c, data, saga.houseRules) }) : undefined;
   const short = plan0 && project ? visShort(project, c, ctx, plan0) : undefined;
@@ -236,6 +251,11 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
     const link = mate && mateD && logTeacher && teacherSlot ? uid() : undefined;
     if (link) entry.link = link;
     if (asExtra) entry.extra = true;
+    // a season on campaign: the army, for the Chronicle, the year's Living Conditions and the flux (engine/campaign.ts)
+    if (kind === 'campaign' && army) {
+      entry.campaign = { armyId: army.id, army: army.name };
+      entry.told = `marched with ${army.name}`;
+    }
     if (res) entry.sourceQuality = res.advancementTotal;
     if (kind === 'vis' && art) {
       entry.visUsed = [{ art, pawns: visPawns }];
@@ -372,13 +392,24 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
               if (k === 'worship') setQuality(4);
             }}
           >
-            {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => (k !== 'vis' || canStudyArts) && (k !== 'lab' || d.isMagus)).map((k) => (
+            {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => (k !== 'vis' || canStudyArts) && (k !== 'lab' || d.isMagus) && (k !== 'campaign' || armies.length > 0)).map((k) => (
               <option key={k} value={k}>
                 {KIND_LABEL[k]}
               </option>
             ))}
           </select>
         </Field>
+        {kind === 'campaign' && army && (
+          <Field label="With" hint={<Link to={R.table(saga.id, 'battle')}>a standing army, on Game Table › Massed combat</Link>}>
+            <select value={army.id} onChange={(e) => setArmyId(e.target.value)}>
+              {armies.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         {kind === 'lab' && (
           <Field label="Project" hint="Plan projects on the Lab, Items & Familiar tab">
             <select value={project?.uid ?? ''} onChange={(e) => setProjectUid(e.target.value)}>
@@ -603,6 +634,7 @@ export function PlanSeasonCard({ ed }: { ed: CharEditor }) {
           </>
         )}
       </div>
+      {campaignNote && <p className="small muted">{campaignNote}</p>}
       {trainingNotAllowed && <p className="small bad-text">Arts cannot be learned by training (DE p.377); use teaching instead.</p>}
       {visNotAllowed && <p className="small bad-text">Raw vis teaches a Hermetic Art; choose an Art as the subject.</p>}
       {(kind === 'summa' || kind === 'tractatus') && unreadable.length > 0 && <p className="small muted">{notOfferedLine(d, unreadable)}. A book is read only in a language of 4 or more, with Artes Liberales for its alphabet (DE, Reading Books).</p>}

@@ -75,7 +75,7 @@ export function seasonsUsed(c: Character, year: number): { free: number; work: n
 function seasonUse(e: SeasonLogEntry): 'free' | 'work' | 'worship' | 'extra' {
   if (e.extra) return 'extra';
   if (e.activity === 'worship') return 'worship';
-  if (e.activity === 'exposure' || e.activity === 'work') return 'work';
+  if (e.activity === 'exposure' || e.activity === 'work' || e.activity === 'campaign') return 'work';
   return 'free';
 }
 

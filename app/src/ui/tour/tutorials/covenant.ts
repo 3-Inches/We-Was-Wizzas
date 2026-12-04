@@ -71,7 +71,7 @@ export const covenantTour: Tour = {
     },
     {
       title: 'The turb’s day',
-      body: 'Who stands which watch (day or night patrol, four watches, single or double duty) and who is on duty, off duty or asleep at any hour; the rolls to stay awake on sentry and against double duty’s Fatigue; drilling a group faster; and rewards and punishments marked on a grog’s sheet, with the Loyalty Points one a magus orders costs.',
+      body: 'Who stands which watch (day or night patrol, four watches, single or double duty) and who is on duty, off duty or asleep at any hour; the rolls to stay awake on sentry and against double duty’s Fatigue; and rewards and punishments marked on a grog’s sheet, with the Loyalty Points one a magus orders costs.',
       at: covenant('folk&sub=people'), needs: 'covenant', target: 'turb',
     },
     {

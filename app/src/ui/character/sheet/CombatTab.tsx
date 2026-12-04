@@ -22,6 +22,8 @@ import { NO_SITUATION, combatBotchDice, isLargeWeapon, mountedRoll, situationMod
 import { bookOn, optionOn } from '../../../engine/optional';
 import { useSaga } from '../../../store/hooks';
 import { RoundRules, SituationFields, mountOf, mountState, partsLine, rideOf } from './MountedCombat';
+import { GroupOrders } from '../../pages/GroupOrders';
+import { fightsTrained, groupBlows, type GroupOrder } from '../../../engine/morale';
 
 const WOUND_KEYS: { key: keyof Omit<WoundState, 'dead'>; label: string; pen: number }[] = [
   { key: 'light', label: 'Light', pen: -1 },
@@ -463,6 +465,9 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
   const [trained, setTrained] = useState(true);
   const [onAtk, setOnAtk] = useState(true);
   const [blows, setBlows] = useState(0);
+  // members acting apart this round, not counted in the bonus or the blows (LoM line 5757), and the group's order (Morale and Discipline)
+  const [apart, setApart] = useState<string[]>([]);
+  const [order, setOrder] = useState<GroupOrder>('steady');
   if (!c || !d || !saga) return null;
   // those who fight beside the vanguard: their own side, the players' people or the vanguard's own covenant of the Tribunal
   const groups = groupPeople(others.filter((o) => o.creation.finalized && !o.wounds.dead), covs);
@@ -472,12 +477,17 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
   const lead = (x: typeof d) => x.abilities.find((a) => a.abilityId === 'leadership')?.total ?? 0;
   const derived = ids.map((id) => pool.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o).map((o) => ({ c: o, d: deriveCharacter(o, data, saga.houseRules) }));
   const all = [{ c, d }, ...derived];
-  const members: GroupMember[] = all.map((m) => ({ name: m.c.name || 'Unnamed', line: allCombatLines(m.d, data)[0], leadership: lead(m.d) })).filter((m) => !!m.line);
+  const sheets = all.filter((m) => !!allCombatLines(m.d, data)[0]);
+  const members: GroupMember[] = sheets.map((m) => ({ name: m.c.name || 'Unnamed', line: allCombatLines(m.d, data)[0], leadership: lead(m.d) }));
+  // those who fight this round: the vanguard always, the rest unless acting apart
+  const fighting = members.filter((_, i) => i === 0 || !apart.includes(sheets[i].c.id));
   if (!pool.length) return null;
   // the leader defaults to whoever has the best Leadership
-  const picked = all.findIndex((m) => m.c.id === leaderId);
+  const picked = sheets.findIndex((m) => m.c.id === leaderId);
   const leaderIdx = picked >= 0 ? picked : members.reduce((best, m, i) => (m.leadership > (members[best]?.leadership ?? -1) ? i : best), 0);
-  const g = members.length > 1 ? groupCombat(members, 0, leaderIdx, trained) : null;
+  // one acting apart still leads, if the leader, but adds no Combat Ability to the bonus (LoM line 5759's example)
+  const counted = members.map((m, i) => (i > 0 && apart.includes(sheets[i].c.id) ? { ...m, line: { ...m.line, abilityScore: 0 } } : m));
+  const g = members.length > 1 ? groupCombat(counted, 0, leaderIdx, fightsTrained(order, trained)) : null;
   const v = members[0]?.line;
   const split = distributeBlows(blows, members.length);
   return (
@@ -496,13 +506,23 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
       </div>
       {g && v && (
         <>
+          <div className="row small">
+            {sheets.slice(1).map((m) => (
+              <label key={m.c.id} className="inline" title="Does something else this round (casts a spell, say): not counted in the bonus or the blows (LoM line 5757)">
+                <input type="checkbox" checked={apart.includes(m.c.id)} onChange={(e) => setApart((l) => (e.target.checked ? [...l, m.c.id] : l.filter((x) => x !== m.c.id)))} /> {m.c.name || 'Unnamed'} acts apart
+              </label>
+            ))}
+            <span className="muted">
+              A hit lands {groupBlows(fighting.length, order, trained)} blow{groupBlows(fighting.length, order, trained) === 1 ? '' : 's'}.
+            </span>
+          </div>
           <div className="row" style={{ marginTop: 6 }}>
             <label className="inline small" title="They spent a season improving combat skills together">
               <input type="checkbox" checked={trained} onChange={(e) => setTrained(e.target.checked)} /> Trained together
             </label>
             <Field label="Leader">
-              <select value={all[leaderIdx].c.id} onChange={(e) => setLeaderId(e.target.value)}>
-                {all.map((m, i) => (
+              <select value={sheets[leaderIdx].c.id} onChange={(e) => setLeaderId(e.target.value)}>
+                {sheets.map((m, i) => (
                   <option key={m.c.id} value={m.c.id}>
                     {m.c.name || 'Unnamed'} (Leadership {members[i]?.leadership ?? 0})
                   </option>
@@ -547,12 +567,13 @@ export function GroupCombat({ ed }: { ed: CharEditor }) {
             <Field label="Blows taken by the group">
               <Stepper value={blows} min={0} max={30} width={36} onChange={setBlows} />
             </Field>
-            {blows > 0 && <span>{all.map((m, i) => `${m.c.name || 'Unnamed'} ${split[i]}`).join(', ')} (vanguard first; work out each wound against that member&apos;s Soak).</span>}
+            {blows > 0 && <span>{sheets.map((m, i) => `${m.c.name || 'Unnamed'} ${split[i]}`).join(', ')} (vanguard first; work out each wound against that member&apos;s Soak).</span>}
           </div>
           <p className="small muted" style={{ margin: 0 }}>
             Wounds on the vanguard lower the group&apos;s totals; others give their full bonus until incapacitated. If the vanguard or leader falls, the group splits. Group exertion: everyone
             spends a Fatigue level for + the vanguard&apos;s Combat Ability ({v.abilityScore}).
           </p>
+          <GroupOrders saga={saga} members={sheets} leader={leaderIdx} trained={trained} order={order} setOrder={setOrder} />
         </>
       )}
     </Card>

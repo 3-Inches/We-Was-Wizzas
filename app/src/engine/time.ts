@@ -13,6 +13,7 @@ import { specAbilities, specChar } from './covenantRules';
 import { DEFAULT_YEAR_END, applyYearEnd, planYearEnd, rollIncomeYear, type YearEndOptions } from './covenantYear';
 import { seasonTelling, writeChronicle, type ChronicleFacts } from './chronicle';
 import { armyTold } from './battle';
+import { battleTold } from './battlefield';
 import { agentReports } from './agency';
 import { defaultRng, describeStress, stressDie, type Rng } from './dice';
 import { payAllowance } from './economy';
@@ -40,6 +41,7 @@ import { apprenticesYearEnd, tribunalGathering, wanderersSeasonStart, wanderersY
 import { workshopSeason, workshopYearEnd } from './workshop';
 import { holySeason } from './holy';
 import { oweSeasonEndRolls } from './seasonRolls';
+import { oweCampaignRoll } from './campaign';
 import { seasonWarping } from './warping';
 import { twilightYear } from './livingTwilight';
 import { livingSeasonEnd } from './livingReactions';
@@ -689,6 +691,8 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
     for (const t of holySeason(c, next.year, next.season)) lines.push({ who: c.name || 'Unnamed', kind: 'effect', text: t });
     // the rolls this season's work left (a curse woven, a ring first recited, a search): made in Resolve
     oweSeasonEndRolls(c, year, season);
+    // a whole year in a campaigning army: Disease Avoidance, in Resolve (LoM line 4082)
+    oweCampaignRoll(c, year, season, optionOn(saga, 'illness'));
     // a living covenant's people roll what their Warping owes (Twilight, the Witch Moon, Nátt-thel, a Calling): nobody plays them to settle it in Resolve
     const lr = tribunalOf(c) ? livingSeasonEnd(c, derive, ctxOf(c).aura.strength, tribunalOf(c) === 'wanderers' ? undefined : tribunalOf(c), year, season, rng, state.covenants.find((x) => x.id === tribunalOf(c))) : undefined;
     for (const t of lr?.lines ?? []) lines.push({ who: c.name || 'Unnamed', kind: 'warping', text: t, tribunal: tribunalOf(c) });
@@ -744,6 +748,7 @@ export function advanceSeason(input: SagaState, data: GameData, o: AdvanceOption
       news: (saga.tribunalNews ?? []).filter((n) => n.year === year && n.season === season),
       reports: reports.map((r) => r.text),
       armies: (saga.armies ?? []).filter((a) => !a.draft && a.side === 'troupe' && a.year === year && a.season === season).map(armyTold),
+      battles: (saga.battles ?? []).filter((b) => b.outcome && b.year === year && b.season === season).map((b) => battleTold(b, saga.armies)),
     };
     report.story = writeChronicle(facts, rng);
   }

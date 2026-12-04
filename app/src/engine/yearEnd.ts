@@ -10,6 +10,7 @@ import { stressDie, type Rng } from './dice';
 import { characterBotchDice } from './botchDice';
 import { constantWarping, effectExpiry, seasonIndex } from './effects';
 import { hazardPenalty } from './disease';
+import { campaignLiving } from './campaign';
 import { agingRoll, applyAgingPoint, crisisRoll, decrepitudeScore, lapseLongevity, neverAges, sparestCharacteristic } from './longterm';
 import { routineYear } from './labRoutines';
 import { auraOf, changeAura, dominionYearEnd, newAuraTrack, noteVisRitual, rollAuraYear, yearlyAuraModifier } from './aura';
@@ -32,13 +33,14 @@ export function inPlay(c: Character): boolean {
 }
 
 /** Living Conditions for the aging roll (DE p.391 with the covenant's finances, Virtues and half the lab's Health). */
-export function livingConditions(d: DerivedCharacter, ctx: CharacterContext): number {
+/** The Living Conditions Modifier (DE, Aging), with a year's season on campaign (LoM line 4082) when the year is given. */
+export function livingConditions(d: DerivedCharacter, ctx: CharacterContext, year?: number): number {
   const cov = ctx.covenant;
   const base = cov ? (cov.season === 'Summer' || cov.season === 'Autumn' ? (d.isMagus ? 2 : 1) : d.isMagus ? 1 : 0) : 0;
   const labHealth = ctx.lab ? Math.floor(ctx.lab.characteristics.Health / 2) : 0;
   // a Healthy Feature (+1) or Unhealthy Environment (−1, not with a longevity ritual) at the covenant (Covenants ch.2)
   const site = environmentAging(cov, !!d.char.longevity).reduce((t, p) => t + p.value, 0);
-  return base + (cov?.finances.livingConditions ?? 0) + d.livingConditionsMod + labHealth + site - hazardPenalty(d.char);
+  return base + (cov?.finances.livingConditions ?? 0) + d.livingConditionsMod + labHealth + site - hazardPenalty(d.char) + campaignLiving(d.char, year);
 }
 
 /** Someone who can tend a character through an aging crisis (DE, Aging: Int + Medicine against 6 adds their Medicine to the survival roll). */
@@ -170,7 +172,7 @@ export function ageCharacter(c: Character, d: DerivedCharacter, ctx: CharacterCo
 /** One Aging roll and what it brings (DE, Aging). */
 function ageOnce(c: Character, d: DerivedCharacter, ctx: CharacterContext, rng: Rng, livingMod: number, who: string, lines: Line[], year: number, attendant?: Attendant): void {
   const lr = longevityModifier(c.longevity);
-  const r = agingRoll(c.age, livingConditions(d, ctx) + livingMod + rationsModifier(c, year), lr, d.agingRollParts, rng, !!c.longevity && c.age < 35);
+  const r = agingRoll(c.age, livingConditions(d, ctx, year) + livingMod + rationsModifier(c, year), lr, d.agingRollParts, rng, !!c.longevity && c.age < 35);
   const notes: string[] = [];
   if (r.apparentAging) c.apparentAge = (c.apparentAge ?? c.age - 1) + 1;
   for (const p of r.agingPoints) notes.push(applyAgingPoint(c, p.char as Characteristic, p.points));

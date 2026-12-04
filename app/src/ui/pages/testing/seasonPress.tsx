@@ -66,6 +66,9 @@ export function prepared(): [string, SagaState][] {
     if (reader) ensureAbility(reader, 'ars-notoria', { laterLife: 5 });
     // and a Devotion to a saint and a spiritual path, so the seasons of devotion are all offered
     if (reader) Object.assign(reader, { devotions: [{ uid: `dev-${reader.id}`, saint: 'peter', points: 3 }], spiritualPath: { revelation: 'Ascent', total: 0, components: [] } });
+    // a standing army, so a season on campaign is offered (LoM line 4082)
+    if (!(st.saga.armies ?? []).some((a) => !a.draft && !a.disbanded))
+      st.saga.armies = [...(st.saga.armies ?? []), { id: 'press-army', name: 'The count’s host', lord: { name: 'The count' }, side: 'troupe', year: st.saga.currentYear, season: st.saga.currentSeason, groups: { infantry: 4, baggage: 1 }, raised: [] }];
     return [name, st];
   });
 }

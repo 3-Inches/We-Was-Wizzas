@@ -7,6 +7,8 @@
 // the browser sweep by `npm run qa:saga`.
 
 import { raiseArmy, vassalForces } from '../battle';
+import { characterBotchDice } from '../botchDice';
+import { battleRoll, beginEvent, deploymentParts, eventResult, newBattle, sheetScores } from '../battlefield';
 import type { GameData } from '../../data';
 import { newSaga } from '../../store/store';
 import { newEffect, newItem } from '../../ui/items/ItemEditor';
@@ -193,6 +195,29 @@ export function buildTestSaga(data: GameData, o: TestSagaOptions): SagaState {
   const baron = raiseArmy({ name: 'Baron Ulf’s levy', lord: { name: 'Baron Ulf' }, side: 'troupe', title: 'baron', wealth: 'average', homeGround: false, parts: [{ source: 'vassals', groups: vassalForces('baron', 'average', false) }] }, when, 'army-ulf');
   const enemy = raiseArmy({ name: 'The raiders', lord: { name: 'Duke Hugo' }, side: 'enemy', title: 'duke', wealth: 'average', homeGround: false, parts: [{ source: 'mercenaries', groups: { knights: 4, archers: 20 } }] }, when, 'army-raiders');
   saga.armies = [baron, enemy, host];
+  // and a battle (Heroic Endeavors): one fought and won that season, told in the Chronicle, and one under
+  // way, both sides deployed, one event won and the next begun
+  const roll = seeded(o.seed + 41);
+  const os = sheetScores(deriveCharacter(owl, data, rules));
+  const fight = (id: string, name: string) => {
+    const b = newBattle(saga.armies, when, id);
+    b.name = name;
+    b.heroes = [owl.id, magi[0].id];
+    b.troupe.commander = { characterId: owl.id, name: owl.name };
+    b.enemy.commander = { name: 'Duke Hugo', int: 1, areaLore: 3, presence: 1, leadership: 4 };
+    b.troupe.deployment = { commander: battleRoll({ name: owl.name, characterId: owl.id }, deploymentParts(os), characterBotchDice(owl, 1), undefined, roll) };
+    b.enemy.deployment = { commander: battleRoll({ name: 'Duke Hugo' }, deploymentParts({ int: 1, areaLore: 3, presence: 1, leadership: 4, stamina: 0 }), characterBotchDice(undefined, 1), undefined, roll) };
+    const input = { stamina: os.stamina, leadership: os.leadership, advantage: 0, weight: 0, maneuver: 'heroic' as const, size: 'alone' as const, enemy: 'special' as const, baggage: 0 };
+    const e = beginEvent({ ease: 9, characterId: owl.id, name: owl.name, maneuver: 'heroic', size: 'alone', enemy: 'special', weight: 0, input });
+    b.events.push(e);
+    eventResult(b, saga.armies!, e, true);
+    return b;
+  };
+  const fought = fight('battle-mill', 'The mill at Hagen');
+  fought.outcome = 'won';
+  const open = fight('battle-ford', 'The ford at Elsheim');
+  open.events.push(beginEvent({ ease: 9, characterId: magi[0].id, name: magi[0].name, maneuver: 'attack', size: 'even', enemy: 'standard', weight: 0, input: { stamina: 0, leadership: 0, advantage: 0, weight: 0, maneuver: 'attack', size: 'even', enemy: 'standard', baggage: 0 } }));
+  saga.battles = [fought, open];
 
   const state: SagaState = { saga, characters: chars, covenants: [cov, abbey] };
   // the Tribunal's living covenants, from its book

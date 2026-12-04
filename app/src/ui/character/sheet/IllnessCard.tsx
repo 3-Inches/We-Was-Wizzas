@@ -30,7 +30,7 @@ export function IllnessCard({ ed }: { ed: CharEditor }) {
   if (!c || !d) return null;
   // turned off for the saga: still shown while the character is ill, so an illness can be cured
   if (!optionOn(saga, 'illness') && !(c.illnesses ?? []).length) return null;
-  const living = livingConditions(d, ctx);
+  const living = livingConditions(d, ctx, saga?.currentYear);
   const def = DISEASES.find((x) => x.id === pick);
   const ills = c.illnesses ?? [];
   const note = (t: string) => setLog((l) => [t, ...l].slice(0, 10));

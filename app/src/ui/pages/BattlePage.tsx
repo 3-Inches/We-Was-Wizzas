@@ -1,7 +1,7 @@
 // Game Table › Massed combat (Lords of Men, Chapter Eight). Raising an army comes first; the saga's
 // armies are kept below it, with what the battle will need of each: its combat groups, its baggage and
-// the Leadership its leaders lose for baggage short. The kinds of unit, folded, last. The battle itself
-// (Heroic Endeavors, line 4209) is to come on this page.
+// the Leadership its leaders lose for baggage short. The battle (Heroic Endeavors, line 4209) is fought
+// on its card, second (BattleCard.tsx). The kinds of unit, folded, last.
 
 import { Link, useParams } from 'react-router-dom';
 import { BATTLE_SOURCES, NOBLE_TITLE_BY_ID, UNIT_KINDS, UNIT_KIND_DEFS, UNIT_KIND_BY_ID, VALUE_LABEL, WEALTH_LABEL } from '../../data/battle';
@@ -13,6 +13,7 @@ import { Card, Confirm, Empty, Field, HowItWorks, Stepper, Total, signed } from 
 import { AtTable } from '../play';
 import { RulesNote } from '../RulesNote';
 import { R } from '../routes';
+import { BattleCard } from './BattleCard';
 import { RaiseArmyCard } from './RaiseArmyCard';
 
 export default function BattlePage() {
@@ -25,10 +26,11 @@ export default function BattlePage() {
       <div className="stack">
         <p className="small muted" style={{ marginTop: 0 }}>
           Massed combat is war in <i>Lords of Men</i>: a lord calls up vassals, allies and mercenaries, and the player characters lead them in battle. Raise an army here and it is kept for the
-          battle. The battle itself is not built yet.
+          battle; fight it on the card below, one event for each player character.
           {!usesLoM && ' Lords of Men is not among this saga’s books (Saga Overview → Books).'}
         </p>
         <RaiseArmyCard saga={saga} />
+        <BattleCard saga={saga} />
         <ArmiesCard sagaId={saga.id} armies={standingArmies(saga.armies)} disbanded={raisedArmies(saga.armies).length - standingArmies(saga.armies).length} />
         <UnitKindsCard />
       </div>
@@ -95,7 +97,7 @@ function ArmyRow({ sagaId, a }: { sagaId: string; a: Army }) {
       </div>
       <div className={`small ${short ? 'warn-text' : 'muted'}`}>
         Baggage: {a.groups.baggage ?? 0} of the {baggageNeeded(a.groups)} it needs.
-        {short ? ` Its leaders take ${signed(leadershipPenalty(a.groups))} to every total with Leadership (LoM line 4086), for the troupe to apply until the battle is built.` : ''}
+        {short ? ` Its leaders take ${signed(leadershipPenalty(a.groups))} to every total with Leadership (LoM line 4086): the battle card takes it off Event Totals, Morale and rallying.` : ''}
       </div>
       <div className="small muted">
         For every ten units: {mixture(a.groups).map((m) => `${m.per10} ${m.label} (a captain looks for ${m.wanted})`).join(', ')}.
