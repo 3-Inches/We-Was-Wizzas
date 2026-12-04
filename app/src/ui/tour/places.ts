@@ -35,8 +35,14 @@ export const concept = (body: string, target: string[] = ['guided-build', 'step-
   detour: { tour: 'guided', label: 'Walk me through the guided build' },
 });
 
-// the optional rules that start off, and the Tribunals with customs of their own, as the rules list has them
-export const startOff = OPTIONAL_RULES.filter((r) => !r.defaultOn && !r.tribunal).map((r) => r.label.toLowerCase());
+// the options that start off, the combat options named together so the step stays short
+const offRules = OPTIONAL_RULES.filter((r) => !r.defaultOn && !r.tribunal);
+const lomCombat = (r: (typeof offRules)[number]) => r.group === 'Combat' && r.book === 'LoM';
+const offCombat = offRules.filter(lomCombat);
+export const startOff = [
+  ...(offCombat.length > 1 ? ['the combat options of Lords of Men'] : offCombat.map((r) => r.label.toLowerCase())),
+  ...offRules.filter((r) => !lomCombat(r)).map((r) => r.label.toLowerCase()),
+];
 export const tribunals = [...new Set(OPTIONAL_RULES.flatMap((r) => (r.tribunal ? [r.tribunal] : [])))];
 export const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : (xs[0] ?? ''));
 

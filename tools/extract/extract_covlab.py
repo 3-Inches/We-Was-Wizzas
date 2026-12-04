@@ -334,8 +334,71 @@ def weapons():
     write_json("armor.json", armor)
 
 
+def _quoted_table(lines, start):
+    """A table inside a blockquote ("> | a | b |"): its rows as cells, each with its 1-based line."""
+    i = start
+    unq = lambda l: re.sub(r"^\s*>\s?", "", l).strip()
+    while i < len(lines) and not unq(lines[i]).startswith("|"):
+        i += 1
+    i += 2
+    rows = []
+    while i < len(lines) and unq(lines[i]).startswith("|"):
+        rows.append(([c.strip() for c in unq(lines[i]).strip("|").split("|")], i + 1))
+        i += 1
+    return rows
+
+
+def to_dec(v):
+    """A number that may be a half (+2.5), or n/a."""
+    v = v.replace("\\*", "").replace("*", "").replace("–", "-").replace("—", "-").strip()
+    if v in ("n/a", ""):
+        return None
+    f = float(v.replace("+", ""))
+    return int(f) if f == int(f) else f
+
+
+def lom_arms():
+    """Lords of Men's Supplement: Arms & Armor (LoM line 5858): the consolidated weapon tables and the
+    Expanded Armor Table, each row with its line. data/arms.ts merges them with the core book's."""
+    lm = read_book("LoM").split("\n")
+    sup = find_line(lm, r"^# Supplement: Arms & Armor")
+    me = find_line(lm, r"^> ## Melee Weapon Table", sup)
+    ms = find_line(lm, r"^> ## Missile Weapon Table", sup)
+    body = find_line(lm, r"^> #### Body Armors", sup)
+    sur = find_line(lm, r"^> #### Surcoats and Greaves", sup)
+    types = lambda t: [x.strip() for x in t.split(",") if x.strip() and x.strip() != "n/a"]
+    weapons = []
+    for r, line in _quoted_table(lm, me):
+        name = r[0].replace("\\*", "").replace("*", "").strip()
+        weapons.append({"name": name, "kind": "melee", "ability": r[1], "init": to_num(r[2]), "atk": to_num(r[3]),
+                        "dfn": to_num(r[4]), "dam": to_num(r[5]), "str": to_num(r[6]), "load": to_num(r[7]),
+                        "cost": r[8], "avail": r[9], "types": types(r[10]), "damageLevels": to_num(r[11]),
+                        "note": r[12], "line": line})
+    for r, line in _quoted_table(lm, ms):
+        name = r[0].replace("\\*", "").replace("*", "").strip()
+        weapons.append({"name": name, "kind": "missile", "ability": r[1], "init": to_num(r[2]), "atk": to_num(r[3]),
+                        "dfn": to_num(r[4]), "dam": to_dec(r[5]), "noStrength": "*" in r[5], "range": to_num(r[6]),
+                        "str": to_num(r[7]), "load": to_num(r[8]), "cost": r[9], "avail": r[10],
+                        "types": types(r[11]), "damageLevels": to_num(r[12]), "note": r[13], "line": line})
+    outfits = ["cuirass", "haubergeon", "hauberk", "full"]
+    armor = []
+    for r, line in _quoted_table(lm, body):
+        a = {"name": r[0], "line": line}
+        for k, o in enumerate(outfits):
+            p, l = to_dec(r[1 + 2 * k]), to_dec(r[2 + 2 * k])
+            a[o] = None if p is None else {"prot": p, "load": l}
+        armor.append(a)
+    extras = []
+    for r, line in _quoted_table(lm, sur):
+        extras.append({"name": r[0].replace("\\*", "").replace("*", "").strip(), "prot": to_dec(r[1]),
+                       "load": to_dec(r[2]), "cost": r[3], "greaves": "*" in r[0], "line": line})
+    print("LoM weapons", len(weapons), "armor", len(armor), "extras", len(extras))
+    write_json("armsLoM.json", {"weapons": weapons, "bodyArmor": armor, "extras": extras})
+
+
 if __name__ == "__main__":
     lab_data()
     hooks_boons()
     shape_material()
     weapons()
+    lom_arms()

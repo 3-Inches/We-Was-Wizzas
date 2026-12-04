@@ -183,6 +183,7 @@ const SIZE_POINTS: Record<string, number> = { Major: 3, Minor: 1, Free: 0 };
 
 import { vfDisplayName } from './vfName';
 import { resolveEffects } from './effects';
+import { armorOf } from '../arms';
 export { vfDisplayName };
 
 /** The character's best total in an Ability (0 without it): the highest when several specialities or parameters share it. */
@@ -754,13 +755,10 @@ export function deriveCharacter(char: Character, data: GameData, rules: HouseRul
   const str = characteristics.Str.value;
   let armorProt = 0;
   let load = 0;
-  if (char.equipment.armorId && char.equipment.armorCoverage !== 'none') {
-    const a = data.armorById.get(char.equipment.armorId);
-    if (a) {
-      const full = char.equipment.armorCoverage === 'full' && a.fullProt !== null;
-      armorProt = (full ? a.fullProt : a.partialProt) ?? 0;
-      load += (full ? a.fullLoad : a.partialLoad) ?? 0;
-    }
+  const worn = armorOf(char.equipment, data);
+  if (worn) {
+    armorProt = worn.prot;
+    load += worn.load;
   }
   for (const w of char.equipment.weapons) {
     load += data.weaponById.get(w.weaponId)?.load ?? 0;

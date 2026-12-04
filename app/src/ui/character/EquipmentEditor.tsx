@@ -6,64 +6,58 @@ import { bookOn } from '../../engine/optional';
 import { useSaga } from '../../store/hooks';
 import { horseById, horsesFor } from '../../data/horses';
 import type { CharEditor } from './useChar';
+import { ArmorFields, WeaponMake, WeaponOptions, periodNote } from './ArmsFields';
+import { armorOf, offeredWeapons, qualityName } from '../../engine/arms';
 
 export default function EquipmentEditor({ ed }: { ed: CharEditor }) {
   const { c, d, data, update } = ed;
   const edit = useEditable(c);
   const saga = useSaga(c?.sagaId);
   if (!c || !d) return null;
-  const horses = horsesFor(bookOn(saga, 'LoM'));
+  const lom = bookOn(saga, 'LoM');
+  const horses = horsesFor(lom);
   const mount = c.equipment.mount;
   const horse = horseById(mount?.horseId);
-  const weapons = data.weapons.filter((w) => !['dodge', 'fist', 'kick'].includes(w.id));
-  const shields = data.weapons.filter((w) => /shield/i.test(w.name));
+  const offered = offeredWeapons(data);
+  const weapons = offered.filter((w) => !['dodge', 'fist', 'kick'].includes(w.id));
+  const shields = offered.filter((w) => /shield/i.test(w.name));
+  const worn = armorOf(c.equipment, data);
+  const q = (n?: number) => (n ? `${qualityName(n)} ` : '');
   const lines = allCombatLines(d, data);
   return (
     <Card title="Weapons, armor & combat" tour="equipment">
       <div className="grid grid-2">
         {edit ? <div>
-          <Field label="Armor">
-            <div className="row">
-              <select value={c.equipment.armorId ?? ''} onChange={(e) => update((x) => { x.equipment.armorId = e.target.value || undefined; if (!e.target.value) x.equipment.armorCoverage = 'none'; else if (x.equipment.armorCoverage === 'none') x.equipment.armorCoverage = 'partial'; })}>
-                <option value="">No armor</option>
-                {data.armor.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.cost})
-                  </option>
-                ))}
-              </select>
-              <select value={c.equipment.armorCoverage} onChange={(e) => update((x) => void (x.equipment.armorCoverage = e.target.value as 'none' | 'partial' | 'full'))}>
-                <option value="none">—</option>
-                <option value="partial">partial</option>
-                <option value="full">full</option>
-              </select>
-            </div>
-          </Field>
+          <ArmorFields c={c} data={data} update={update} lom={lom} />
           <div className="small" style={{ marginTop: 8 }}>
             <b>Weapons & loadouts</b>
           </div>
-          {c.equipment.weapons.map((w) => (
-            <div key={w.uid} className="row" style={{ marginBottom: 4 }}>
-              <select value={w.weaponId} onChange={(e) => update((x) => void (x.equipment.weapons.find((y) => y.uid === w.uid)!.weaponId = e.target.value))}>
-                {weapons.map((wd) => (
-                  <option key={wd.id} value={wd.id}>
-                    {wd.name} ({wd.ability})
-                  </option>
-                ))}
-              </select>
-              <select value={w.shieldId ?? ''} onChange={(e) => update((x) => void (x.equipment.weapons.find((y) => y.uid === w.uid)!.shieldId = e.target.value || undefined))}>
-                <option value="">no shield</option>
-                {shields.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    + {s.name}
-                  </option>
-                ))}
-              </select>
-              <button className="small ghost" onClick={() => update((x) => void (x.equipment.weapons = x.equipment.weapons.filter((y) => y.uid !== w.uid)))}>
-                ✕
-              </button>
-            </div>
-          ))}
+          {c.equipment.weapons.map((w) => {
+            const def = data.weaponById.get(w.weaponId);
+            const set = (fn: (lo: typeof w) => void) => update((x) => void fn(x.equipment.weapons.find((y) => y.uid === w.uid)!));
+            return (
+              <div key={w.uid}>
+                <div className="row" style={{ marginBottom: 4 }}>
+                  <select value={w.weaponId} aria-label="Weapon" onChange={(e) => set((lo) => void (lo.weaponId = e.target.value))}>
+                    {def && !weapons.includes(def) && <option value={def.id}>{def.name}</option>}
+                    <WeaponOptions list={weapons} />
+                  </select>
+                  <select value={w.shieldId ?? ''} aria-label="Shield" onChange={(e) => set((lo) => void (lo.shieldId = e.target.value || undefined))}>
+                    <option value="">no shield</option>
+                    {shields.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        + {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="small ghost" onClick={() => update((x) => void (x.equipment.weapons = x.equipment.weapons.filter((y) => y.uid !== w.uid)))}>
+                    ✕
+                  </button>
+                </div>
+                {lom && <WeaponMake w={w} def={def} shield={w.shieldId ? data.weaponById.get(w.shieldId) : undefined} set={set} />}
+              </div>
+            );
+          })}
           <button className="small" onClick={() => update((x) => void x.equipment.weapons.push({ uid: uid(), weaponId: weapons[0]?.id ?? 'dagger' }))}>
             + Weapon
           </button>
@@ -93,13 +87,13 @@ export default function EquipmentEditor({ ed }: { ed: CharEditor }) {
         </div> : (
           <div className="small stack" style={{ gap: 4 }}>
             <div>
-              Armor: <b>{c.equipment.armorId ? `${data.armor.find((a) => a.id === c.equipment.armorId)?.name ?? c.equipment.armorId} (${c.equipment.armorCoverage})` : 'none'}</b>
+              Armor: <b>{worn ? `${q(c.equipment.armorQuality)}${worn.name}${(c.equipment.armorExtras ?? []).map((id) => `, ${data.armorExtras.find((x) => x.id === id)?.name.toLowerCase() ?? id}`).join('')} (Protection +${worn.prot})` : 'none'}</b>
             </div>
             <div>
               Weapons:{' '}
               <b>
                 {c.equipment.weapons.length
-                  ? c.equipment.weapons.map((w) => `${data.weapons.find((x) => x.id === w.weaponId)?.name ?? w.weaponId}${w.shieldId ? ` and ${data.weapons.find((x) => x.id === w.shieldId)?.name ?? 'a shield'}` : ''}`).join('; ')
+                  ? c.equipment.weapons.map((w) => `${q(w.quality)}${w.make ? `${w.make} ` : ''}${data.weaponById.get(w.weaponId)?.name ?? w.weaponId}${periodNote(data.weaponById.get(w.weaponId)?.lom?.avail)}${w.shieldId ? ` and ${q(w.shieldQuality)}${data.weaponById.get(w.shieldId)?.name ?? 'a shield'}` : ''}`).join('; ')
                   : 'none'}
               </b>
             </div>

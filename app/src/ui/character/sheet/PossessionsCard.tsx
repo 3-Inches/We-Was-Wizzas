@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { ITEM_KINDS, discardItem, giveItem, newPossession, ownedItems } from '../../../engine/possessions';
 import type { Possession } from '../../../engine/types';
 import { ITEM_QUALITY_MOD, type ItemQuality } from '../../../engine/workshop';
-import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
+import { useSaga, useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
+import { optionOn } from '../../../engine/optional';
 import { useStore } from '../../../store/store';
 import { uid } from '../../../util/id';
 import { Card, Field, signed } from '../../kit';
@@ -22,13 +23,14 @@ export function PossessionsCard({ ed }: { ed: CharEditor }) {
   const { c, data, update } = ed;
   const others = useSagaCharacters(c?.sagaId);
   const covs = useSagaCovenants(c?.sagaId);
+  const saga = useSaga(c?.sagaId);
   const putRecords = useStore((s) => s.putRecords);
   const [giveTo, setGiveTo] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<{ name: string; kind: string; quality: ItemQuality; wonder: string }>({ name: '', kind: 'tool', quality: 'standard', wonder: '' });
   const [msg, setMsg] = useState('');
   const edit = useEditable(c);
   if (!c) return null;
-  const items = ownedItems(c, data);
+  const items = ownedItems(c, data, { clash: optionOn(saga, 'clashOfWeapons') });
   const groups = groupPeople(others.filter((o) => o.id !== c.id && canPlay(o)), covs);
   const setP = (id: string, fn: (p: Possession) => void) => update((x) => void fn(x.possessions!.find((p) => p.uid === id)!));
 

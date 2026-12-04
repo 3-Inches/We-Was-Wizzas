@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { RECOVERY, SCUFFLE_EFFECTS, allCombatLines, distributeBlows, groupCombat, woundFromDamage, type GroupMember } from '../../../engine/combat';
 import { deriveCharacter } from '../../../engine/character/derive';
 import { useSagaCharacters, useSagaCovenants } from '../../../store/hooks';
-import { describeStress, stressDie } from '../../../engine/dice';
+import { describeStress, simpleDie, stressDie } from '../../../engine/dice';
+import { breakageEase, noHelmetDice, otherEndPenalty } from '../../../engine/arms';
+import { TYPE_NAMES } from '../../../data/arms';
 import { rollBotchDice } from '../../../engine/botchDice';
 import { ailmentsOf, condition, spanText } from '../../../engine/recovery';
 import { feedHunger } from '../../../engine/yearEnd';
@@ -228,6 +230,9 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   const saga = useSaga(c?.sagaId);
   const [exertOn, setExertOn] = useState<'none' | 'atk' | 'dfn'>('none');
   const [scuffle, setScuffle] = useState(false);
+  // Try Using the Other End (LoM line 5896): the damage type the weapon is used for
+  const [dmgType, setDmgType] = useState<'C' | 'P' | 'S' | undefined>(undefined);
+  const [improvised, setImprovised] = useState(false);
   // the last roll, for Confidence, Faith and All According to Plan after it
   const [lastRoll, setLastRoll] = useState<{ id: number; label: string; total: number; faces?: number[] } | null>(null);
   // Mythic Quickness (Initiative, Defense) or Dexterity (Attack): its specialty applies to these rolls
@@ -236,7 +241,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   const mount = mountOf(c);
   // a horse that has fallen, Incapacitated or dead, leaves its rider on foot (LoM line 5500)
   const riding = mounted && !mount?.wounds.down;
-  const lines = allCombatLines(d, data, { onFoot: atTable && !riding });
+  const lines = allCombatLines(d, data, { onFoot: atTable && !riding, mounted: atTable && riding });
   const pen = d.currentWoundPenalty + d.currentFatiguePenalty + d.currentDiseasePenalty;
   if (!atTable)
     return (
@@ -283,12 +288,21 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
   const sm = situationMods(sit, { melee: !missile, mounted: riding, charging: !!mr?.charging, large: !!baseLine && isLargeWeapon(baseLine) });
   // the charge forbids exertion that round (LoM line 5422)
   const exert = mr?.noExertion ? 'none' : exertOn;
+  const types = optionOn(saga, 'otherEnd') && baseLine?.types && baseLine.types.length > 1 ? baseLine.types : undefined;
+  const type = types && dmgType && types.includes(dmgType) ? dmgType : types?.[0];
+  const otherEnd = baseLine && type ? otherEndPenalty(data.weaponById.get(baseLine.weaponId)!, type) : 0;
   const line = baseLine && {
     ...baseLine,
-    atk: baseLine.atk === null || mr?.noAttack ? null : baseLine.atk + (mr?.atk ?? 0) + (exert === 'atk' ? baseLine.abilityScore : 0) + (scuffle && !unarmed ? -3 : 0) + sm.atk,
+    atk: baseLine.atk === null || mr?.noAttack ? null : baseLine.atk + (mr?.atk ?? 0) + (exert === 'atk' ? baseLine.abilityScore : 0) + (scuffle && !unarmed ? -3 : 0) + sm.atk + otherEnd,
     dfn: baseLine.dfn + (mr?.dfn ?? 0) + (exert === 'dfn' ? baseLine.abilityScore : 0) + sm.dfn,
   };
-  const dice = combatBotchDice(sm.botch);
+  // three more untrained (DE line 7212, not a crossbow), and one more on melee Defense without a helmet (LoM line 6132)
+  const untrained = baseLine?.untrainedDice ?? 0;
+  const bareHead = noHelmetDice(c.equipment, optionOn(saga, 'noHelmet'));
+  const dice = combatBotchDice(sm.botch + untrained);
+  const dfnDice = combatBotchDice(sm.botch + untrained + bareHead);
+  // the clash breaks a weapon: not a dodge, a fist or a kick, which have no damage levels (LoM line 5975)
+  const clash = optionOn(saga, 'clashOfWeapons') && !missile && baseLine && data.weaponById.get(baseLine.weaponId)?.lom?.damageLevels != null;
   const mods = partsLine([...(mr?.parts ?? []), ...sm.parts]);
   const push = (s: string) => setMsg((m) => [s, ...m].slice(0, 20));
   const qik = mythicBonus(d, mythic, 'Qik');
@@ -314,7 +328,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
           </select>
           <button onClick={() => roll(`${line.name} Initiative`, line.init + qik, qik)}>Initiative {signed(line.init + qik)}</button>
           {line.atk !== null && <button onClick={() => roll(`${line.name} Attack`, line.atk! + dex, dex, true, dice)}>Attack {signed(line.atk + dex)}</button>}
-          <button onClick={() => roll(`${line.name} Defense`, line.dfn + qik, qik, true, dice)}>Defense {signed(line.dfn + qik)}</button>
+          <button onClick={() => roll(`${line.name} Defense`, line.dfn + qik, qik, true, dfnDice)}>Defense {signed(line.dfn + qik)}</button>
           {mr?.dfnMissile ? (
             <button onClick={() => roll(`Against a missile: ${line.name} Defense`, line.dfn + qik + mr.dfnMissile, qik, true, dice)}>Defense against missiles {signed(line.dfn + qik + mr.dfnMissile)}</button>
           ) : null}
@@ -335,11 +349,44 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
           ))}
         </div>
       )}
-      {line && (mods || dice > 1) && (
+      {line && (mods || dfnDice > 1 || otherEnd) && (
         <p className="small" style={{ margin: '6px 0 0' }}>
-          In these totals: {mods || 'no modifier'}
-          {dice > 1 ? `; ${dice} botch dice to Attack and Defense` : ''}.
+          In these totals: {[mods, otherEnd ? `the other end ${otherEnd}` : ''].filter(Boolean).join('; ') || 'no modifier'}
+          {dice > 1 ? `; ${dice} botch dice to Attack and Defense` : ''}
+          {dfnDice > dice ? `; ${dfnDice} botch ${dfnDice === 1 ? 'die' : 'dice'} to Defense, fighting without a helmet` : ''}
+          {untrained ? ` (three for using ${line.ability} untrained)` : ''}.
         </p>
+      )}
+      {line && (types || clash) && (
+        <div className="row small" style={{ marginTop: 6 }}>
+          {types && (
+            <label className="inline" title="Try using the other end: −1 Attack for the damage type listed second (Lords of Men)">
+              Used for:
+              <select value={type} onChange={(e) => setDmgType(e.target.value as 'C' | 'P' | 'S')}>
+                {types.map((t, i) => (
+                  <option key={t} value={t}>
+                    {TYPE_NAMES[t]}
+                    {i ? ' (−1 Attack)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {clash && (
+            <>
+              <span title="The clash of weapons (Lords of Men): when the Attack Total exactly equals the Defense Total">Attack equals Defense:</span>
+              <button className="small" onClick={() => { const r = simpleDie(); push(`Clash: Strength + ${line.ability} ${signed(d.characteristics.Str.value + line.abilityScore)} + ${r.value} = ${d.characteristics.Str.value + line.abilityScore + r.value}. The lower checks for breakage.`); }}>
+                Clash {signed(d.characteristics.Str.value + line.abilityScore)}
+              </button>
+              <button className="small" onClick={() => roll(`Breakage (${breakageEase(improvised)} or more holds; a failure costs the weapon or shield a damage level, on Game Table › Possessions)`, line.abilityScore, 0, true, 1)}>
+                Breakage {signed(line.abilityScore)} vs {breakageEase(improvised)}
+              </button>
+              <label className="inline">
+                <input type="checkbox" checked={improvised} onChange={(e) => setImprovised(e.target.checked)} /> improvised weapon
+              </label>
+            </>
+          )}
+        </div>
       )}
       {line && (
         <div className="row small" style={{ marginTop: 6 }}>

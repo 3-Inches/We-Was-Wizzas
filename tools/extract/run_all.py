@@ -27,6 +27,7 @@ if __name__ == "__main__":
     extract_covlab.hooks_boons()
     extract_covlab.shape_material()
     extract_covlab.weapons()
+    extract_covlab.lom_arms()
     extract_diseases.main()
     extract_mysteries.main()
     extract_bestiary.main()

@@ -371,7 +371,28 @@ export interface WeaponDef {
   range?: number | null;
   cost: string;
   custom?: boolean;
+  /** Lords of Men's consolidated tables (LoM line 5902 on): the row, and the columns the core table lacks */
+  lom?: {
+    line: number;
+    /** C crushing, P piercing, S slashing; the first is the normal use (LoM line 5896) */
+    types: ('C' | 'P' | 'S')[];
+    /** for the Clash of Weapons option (LoM line 5965) */
+    damageLevels: number | null;
+    /** when it came into wide use (LoM line 5864) */
+    avail: ArmsPeriod;
+  };
+  /** only in Lords of Men: offered when the saga uses that book */
+  book?: 'LoM';
+  /** a crossbow: Strength does not add to Damage, and no extra botch dice untrained (LoM line 5981) */
+  crossbow?: boolean;
+  /** a shield that can be used only on foot (LoM line 6019) */
+  onFootOnly?: boolean;
 }
+
+export type ArmsPeriod = 'All' | 'Ancient' | 'Early' | 'High' | 'Late';
+
+/** an armor outfitting of Lords of Men's Expanded Armor Table (LoM line 6077) */
+export type ArmorOutfit = 'cuirass' | 'haubergeon' | 'hauberk' | 'full';
 
 export interface ArmorDef {
   id: string;
@@ -381,6 +402,25 @@ export interface ArmorDef {
   fullProt: number | null;
   fullLoad: number | null;
   cost: string;
+  /** a material of Lords of Men's Expanded Armor Table: Protection and Load by outfitting, fractions kept */
+  outfits?: Record<ArmorOutfit, { prot: number; load: number } | null>;
+  book?: 'LoM';
+  line?: number;
+  /** outfittings that came into wide use only later (LoM lines 6074-6075) */
+  lateOutfits?: ArmorOutfit[];
+}
+
+/** a surcoat or greaves of the Expanded Armor Table (LoM line 6096), worn over body armor */
+export interface ArmorExtraDef {
+  id: string;
+  name: string;
+  prot: number;
+  load: number;
+  cost: string;
+  /** greaves and jambes are already in full armor (LoM line 6106) */
+  greaves: boolean;
+  line: number;
+  avail: ArmsPeriod;
 }
 
 export interface BookInfo {
@@ -391,4 +431,25 @@ export interface BookInfo {
   /** 'earlier' (a Third or Fourth Edition book) and 'third-party' are for reading only: no rules are taken from them */
   category: 'core' | 'social' | 'covenant' | 'houses' | 'magic' | 'realms' | 'setting' | 'adventure' | 'tribunal' | 'earlier' | 'third-party';
   status: 'reviewed' | 'wip';
+}
+
+/** How a character's weapon is made (Lords of Men's Supplement: Arms & Armor), kept on its loadout. */
+export interface WeaponMakeChoice {
+  /** the weapon's quality (LoM line 5876): −1 shoddy, 0 or none standard, 1 superior, 2 or more excellent with that bonus */
+  quality?: number;
+  shieldQuality?: number;
+  /** a stone weapon, or one blunted for a tournament (LoM line 5890) */
+  make?: 'stone' | 'blunted';
+}
+
+/** The armor a character wears beyond the core book's choice of armor and coverage (Lords of Men). */
+export interface ArmorChoice {
+  /** the outfitting of a material of the Expanded Armor Table (LoM line 6118); full only when the coverage is full */
+  armorOutfit?: ArmorOutfit;
+  /** the surcoat and greaves worn with it (LoM line 6096), by id */
+  armorExtras?: string[];
+  /** the armor's quality, as a weapon's */
+  armorQuality?: number;
+  /** whether they wear a helmet (LoM line 6128); unset, they do when they wear armor */
+  helmet?: boolean;
 }

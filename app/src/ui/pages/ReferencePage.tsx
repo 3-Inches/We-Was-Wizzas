@@ -6,6 +6,10 @@ import { useGameData } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { BookBadge, Card, Markdown, SearchInput, Tabs } from '../kit';
 import { VFText } from '../VFText';
+import { OUTFIT_NAMES } from '../../data/arms';
+import type { ArmorOutfit } from '../../data';
+import { offeredArmor, offeredWeapons } from '../../engine/arms';
+import { periodNote } from '../character/ArmsFields';
 
 type TabId = 'vf' | 'abilities' | 'houses' | 'labvf' | 'hooks' | 'weapons' | 'books';
 
@@ -240,6 +244,13 @@ function SimpleList({ items }: { items: { id: string; name: string; tags: string
 }
 
 function WeaponRef({ data }: { data: Data }) {
+  const lom = data.isBookEnabled('LoM');
+  const weapons = offeredWeapons(data);
+  const armor = offeredArmor(data);
+  const core = armor.filter((a) => !a.outfits);
+  const expanded = armor.filter((a) => a.outfits);
+  const outfits = Object.keys(OUTFIT_NAMES) as ArmorOutfit[];
+  const pl = (x?: { prot: number; load: number } | null) => (x ? `${x.prot} / ${x.load}` : 'n/a');
   return (
     <div className="grid grid-2">
       <Card title="Weapons">
@@ -256,25 +267,38 @@ function WeaponRef({ data }: { data: Data }) {
                 <th className="num">Str</th>
                 <th className="num">Load</th>
                 <th>Cost</th>
+                {lom && <th title="Damage types: crushing, piercing, slashing">Type</th>}
+                {lom && <th className="num" title="Damage levels, for the Clash of Weapons">Lvls</th>}
               </tr>
             </thead>
             <tbody>
-              {data.weapons.map((w) => (
+              {weapons.map((w) => (
                 <tr key={w.id}>
-                  <td>{w.name}</td>
+                  <td>
+                    {w.name}
+                    {w.book === 'LoM' && <> <BookBadge book="LoM" line={w.lom?.line} /></>}
+                    {lom && periodNote(w.lom?.avail) && <span className="small muted">{periodNote(w.lom?.avail)}</span>}
+                  </td>
                   <td className="small">{w.ability}</td>
                   <td className="num">{w.init ?? '—'}</td>
                   <td className="num">{w.atk ?? '—'}</td>
                   <td className="num">{w.dfn ?? '—'}</td>
-                  <td className="num">{w.dam ?? '—'}</td>
+                  <td className="num">{w.dam ?? '—'}{w.crossbow ? '*' : ''}</td>
                   <td className="num">{w.str ?? '—'}</td>
                   <td className="num">{w.load ?? '—'}</td>
                   <td className="small">{w.cost}</td>
+                  {lom && <td className="small">{w.lom?.types.join('/') ?? ''}</td>}
+                  {lom && <td className="num">{w.lom?.damageLevels ?? '—'}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {lom && (
+          <p className="small muted">
+            * A crossbow’s user adds no Strength to its Damage. Types: C crushing, P piercing, S slashing. Where Lords of Men prints a core weapon otherwise, the core book’s numbers are kept. <BookBadge book="LoM" line={5858} />
+          </p>
+        )}
       </Card>
       <Card title="Armor">
         <table className="compact">
@@ -287,7 +311,7 @@ function WeaponRef({ data }: { data: Data }) {
             </tr>
           </thead>
           <tbody>
-            {data.armor.map((a) => (
+            {core.map((a) => (
               <tr key={a.id}>
                 <td>{a.name}</td>
                 <td className="num">
@@ -301,6 +325,56 @@ function WeaponRef({ data }: { data: Data }) {
             ))}
           </tbody>
         </table>
+        {expanded.length > 0 && (
+          <>
+            <h3 className="small" style={{ marginTop: 12 }}>
+              Lords of Men: by material and outfitting <BookBadge book="LoM" line={6077} />
+            </h3>
+            <div className="table-wrap">
+              <table className="compact">
+                <thead>
+                  <tr>
+                    <th>Material</th>
+                    {outfits.map((o) => (
+                      <th key={o} className="num">
+                        {OUTFIT_NAMES[o]}
+                      </th>
+                    ))}
+                    <th>Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expanded.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.name}</td>
+                      {outfits.map((o) => (
+                        <td key={o} className="num">
+                          {pl(a.outfits![o])}
+                          {a.lateOutfits?.includes(o) ? '†' : ''}
+                        </td>
+                      ))}
+                      <td className="small">{a.cost}</td>
+                    </tr>
+                  ))}
+                  {data.armorExtras.map((x) => (
+                    <tr key={x.id}>
+                      <td>{x.name}</td>
+                      <td className="num" colSpan={outfits.length}>
+                        + {pl(x)}
+                        {x.avail === 'Late' ? '†' : ''}
+                        {x.greaves ? ' (not with full armor)' : ''}
+                      </td>
+                      <td className="small">{x.cost}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted">
+              Protection / Load. Add the body armor and any surcoat or greaves, keep the fractions, then round up. † late medieval, not in wide use by 1220.
+            </p>
+          </>
+        )}
       </Card>
     </div>
   );

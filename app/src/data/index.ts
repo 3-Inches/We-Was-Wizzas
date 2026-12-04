@@ -10,8 +10,7 @@ import labVFJson from './generated/labVirtuesFlaws.json';
 import labFeaturesJson from './generated/labFeatures.json';
 import hooksBoonsJson from './generated/hooksBoons.json';
 import shapeMaterialJson from './generated/shapeMaterial.json';
-import weaponsJson from './generated/weapons.json';
-import armorJson from './generated/armor.json';
+import { ARMOR, ARMOR_EXTRAS, WEAPONS } from './arms';
 import vfRefsJson from './generated/vfRefs.json';
 import { MECHANICS, type Mechanics } from './mechanics';
 import { CROSS_REF_MECHANICS } from './crossRefs';
@@ -31,7 +30,7 @@ import { gruagachAbilityDefs } from './hedgeGruagach';
 import { vitkirAbilityDefs } from './hedgeVitkir';
 import { HP_LAB_FEATURES, HP_LAB_VF, HP_SHAPE_MATERIAL } from './hermeticProjects';
 import type {
-  AbilityDef, ArmorDef, GuidelineDef, HookBoonDef, LabFeatureDef, LabVFDef, ShapeMaterialDef,
+  AbilityDef, ArmorDef, ArmorExtraDef, GuidelineDef, HookBoonDef, LabFeatureDef, LabVFDef, ShapeMaterialDef,
   SpellDef, VirtueFlawDef, WeaponDef, Effect, AbilityType, RuleSection, VFRef,
 } from './types';
 
@@ -290,6 +289,8 @@ export interface GameData {
   weaponById: Map<string, WeaponDef>;
   armor: ArmorDef[];
   armorById: Map<string, ArmorDef>;
+  /** Lords of Men's surcoats and greaves (LoM line 6096) */
+  armorExtras: ArmorExtraDef[];
   isBookEnabled: (book: string) => boolean;
   /** whether the saga uses a book this is printed in: the one its text is quoted from, or another that carries it too */
   inBooks: (x: { source: { book: string }; alsoIn?: { book: string }[] }) => boolean;
@@ -357,8 +358,8 @@ export function buildGameData(opts: DataOptions = {}): GameData {
     ...h,
     requires: h.requires ?? (/shell keep|tower keep|curtain walls/i.test(h.name) ? 'Castle' : null),
   }));
-  const weapons = [...(weaponsJson as unknown as WeaponDef[]), ...custom.weapons];
-  const armor = armorJson as unknown as ArmorDef[];
+  const weapons = [...WEAPONS, ...custom.weapons];
+  const armor = ARMOR;
 
   const data: GameData = {
     virtuesFlaws: vfs,
@@ -380,6 +381,7 @@ export function buildGameData(opts: DataOptions = {}): GameData {
     weaponById: new Map(weapons.map((w) => [w.id, w])),
     armor,
     armorById: new Map(armor.map((a) => [a.id, a])),
+    armorExtras: ARMOR_EXTRAS,
     isBookEnabled,
     inBooks,
   };

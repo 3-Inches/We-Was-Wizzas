@@ -42,8 +42,8 @@ export function BlowCard({ x }: { x: Ctx }) {
   // a horse that has fallen, Incapacitated or dead, leaves its rider on foot (LoM line 5500)
   const aRiding = as.mounted && !aMount?.wounds.down;
   const dRiding = ds.mounted && !dMount?.wounds.down;
-  const al = A ? allCombatLines(A.d, x.data, { onFoot: !aRiding }).filter((l) => l.atk !== null) : [];
-  const dl = D ? allCombatLines(D.d, x.data, { onFoot: !dRiding }) : [];
+  const al = A ? allCombatLines(A.d, x.data, { onFoot: !aRiding, mounted: aRiding }).filter((l) => l.atk !== null) : [];
+  const dl = D ? allCombatLines(D.d, x.data, { onFoot: !dRiding, mounted: dRiding }) : [];
   const aLine = al[atkLine];
   const dLine = dl[dfnLine];
   const missile = aLine?.kind === 'missile';
