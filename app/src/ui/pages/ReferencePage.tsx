@@ -6,7 +6,7 @@ import { useGameData } from '../../store/hooks';
 import { useStore } from '../../store/store';
 import { BookBadge, Card, Markdown, SearchInput, Tabs } from '../kit';
 import { VFText } from '../VFText';
-import { OUTFIT_NAMES } from '../../data/arms';
+import { LOM_DIFFERS, OUTFIT_NAMES } from '../../data/arms';
 import type { ArmorOutfit } from '../../data';
 import { offeredArmor, offeredWeapons } from '../../engine/arms';
 import { periodNote } from '../character/ArmsFields';
@@ -296,7 +296,7 @@ function WeaponRef({ data }: { data: Data }) {
         </div>
         {lom && (
           <p className="small muted">
-            * A crossbow’s user adds no Strength to its Damage. Types: C crushing, P piercing, S slashing. Where Lords of Men prints a core weapon otherwise, the core book’s numbers are kept. <BookBadge book="LoM" line={5858} />
+            * A crossbow’s user adds no Strength to its Damage. Types: C crushing, P piercing, S slashing. Lords of Men prints {Object.keys(LOM_DIFFERS).length} core weapons otherwise ({Object.keys(LOM_DIFFERS).map((id) => data.weaponById.get(id)?.name ?? id).join('; ')}): the core book’s numbers are kept. <BookBadge book="LoM" line={5858} />
           </p>
         )}
       </Card>
@@ -350,7 +350,7 @@ function WeaponRef({ data }: { data: Data }) {
                       {outfits.map((o) => (
                         <td key={o} className="num">
                           {pl(a.outfits![o])}
-                          {a.lateOutfits?.includes(o) ? '†' : ''}
+                          {a.outfitPeriod?.[o] === 'Late' ? '†' : a.outfitPeriod?.[o] === 'Ancient' ? '‡' : ''}
                         </td>
                       ))}
                       <td className="small">{a.cost}</td>
@@ -371,7 +371,7 @@ function WeaponRef({ data }: { data: Data }) {
               </table>
             </div>
             <p className="small muted">
-              Protection / Load. Add the body armor and any surcoat or greaves, keep the fractions, then round up. † late medieval, not in wide use by 1220.
+              Protection / Load. Add the body armor and any surcoat or greaves, keep the fractions, then round up. A closed helm adds +0.5 / 0.5, our reading: the book’s Helmets table is missing. † late medieval, not in wide use by 1220. ‡ ancient, out of use by 1220.
             </p>
           </>
         )}

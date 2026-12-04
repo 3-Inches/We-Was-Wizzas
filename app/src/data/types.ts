@@ -393,6 +393,7 @@ export type ArmsPeriod = 'All' | 'Ancient' | 'Early' | 'High' | 'Late';
 
 /** an armor outfitting of Lords of Men's Expanded Armor Table (LoM line 6077) */
 export type ArmorOutfit = 'cuirass' | 'haubergeon' | 'hauberk' | 'full';
+export type HelmetKind = 'none' | 'open' | 'closed';
 
 export interface ArmorDef {
   id: string;
@@ -406,8 +407,8 @@ export interface ArmorDef {
   outfits?: Record<ArmorOutfit, { prot: number; load: number } | null>;
   book?: 'LoM';
   line?: number;
-  /** outfittings that came into wide use only later (LoM lines 6074-6075) */
-  lateOutfits?: ArmorOutfit[];
+  /** outfittings not in use in every period: ancient, or in wide use only later (LoM lines 6074-6075) */
+  outfitPeriod?: Partial<Record<ArmorOutfit, ArmsPeriod>>;
 }
 
 /** a surcoat or greaves of the Expanded Armor Table (LoM line 6096), worn over body armor */
@@ -450,6 +451,7 @@ export interface ArmorChoice {
   armorExtras?: string[];
   /** the armor's quality, as a weapon's */
   armorQuality?: number;
-  /** whether they wear a helmet (LoM line 6128); unset, they do when they wear armor */
-  helmet?: boolean;
+  /** the helmet (LoM lines 6120, 6128): none, an open helmet (a cap, coif or open helmet), or a closed helm; unset,
+   * a closed helm with full armor, an open helmet with other armor, none without armor (DE line 17028) */
+  helmet?: HelmetKind;
 }

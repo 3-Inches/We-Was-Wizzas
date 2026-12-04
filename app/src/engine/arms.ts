@@ -2,7 +2,7 @@
 // Quality, stone and blunted weapons, crossbows, untrained use, the expanded armor and its outfittings,
 // and the three options (the other end, the clash of weapons, fighting without a helmet).
 
-import type { ArmorOutfit, GameData, WeaponDef } from "../data";
+import type { ArmorOutfit, ArmsPeriod, GameData, HelmetKind, WeaponDef } from "../data";
 import { OUTFIT_NAMES } from "../data/arms";
 import type { Character } from "./types";
 import type { ItemQuality } from "./workshop";
@@ -27,10 +27,28 @@ export function weaponQuality(q?: number): { atk: number; dfn: number } {
   return q === 1 ? { atk: 1, dfn: 0 } : { atk: q, dfn: q };
 }
 export const shieldQuality = (q?: number): number => (!q || q < 0 ? 0 : q);
+
+/**
+ * Quality's bonus to Defense with a weapon and a shield. "Only one quality bonus applies to a single total"
+ * (City & Guild line 1943, of which Lords of Men's quality is the same rule): the larger of the weapon's and
+ * the shield's. A shield used as the weapon takes its own quality (LoM line 5882: superior shields "+1 to Defense").
+ */
+export function defenseQuality(weapon: WeaponDef, q?: number, shieldQ?: number, withShield = false): number {
+  const own = isShield(weapon) ? shieldQuality(q) : weaponQuality(q).dfn;
+  return withShield ? Math.max(own, shieldQuality(shieldQ)) : own;
+}
+/** Attack's quality bonus: a shield's quality is for Defense only (LoM line 5882). */
+export const attackQuality = (weapon: WeaponDef, q?: number): number =>
+  isShield(weapon) ? 0 : weaponQuality(q).atk;
+export const isShield = (w: WeaponDef) => /shield/i.test(w.name);
 /** "Superior armor grants +1 to Protection"; excellent, its bonus (LoM line 5882). */
 export const armorQuality = (q?: number): number => (!q || q < 0 ? 0 : q);
 
 // ---------------------------------------------------------------- damage
+
+/** Whether a stone make changes the weapon: a shield is not a stone weapon, and stone leaves a Damage modifier of
+ * +1 or less as it is (LoM line 5892). */
+export const canStone = (w: WeaponDef) => !isShield(w) && w.dam !== null && w.dam > 1;
 
 /** Whether a weapon can be blunted: "Slashing and piercing weapons may be blunted" (LoM line 5894). */
 export const canBlunt = (w: WeaponDef) =>
@@ -77,19 +95,63 @@ export const otherEndPenalty = (w: WeaponDef, type?: "C" | "P" | "S") =>
 export function untrainedDice(
   ability?: { effectiveXp: number; score: number },
   w?: WeaponDef,
+  jackOfAllTrades = false,
 ): number {
-  if (w?.crossbow) return 0;
+  // Jack-of-all-Trades "suffers no additional botch dice for attempting an Ability roll for an Ability that he has
+  // no score in" (DE line 4241)
+  if (w?.crossbow || jackOfAllTrades) return 0;
   return !ability || (ability.effectiveXp <= 0 && ability.score <= 0) ? 3 : 0;
 }
 
-/** Whether they wear a helmet: as chosen, else when they wear armor (the core book's armors include one, DE line 17028). */
-export const wearsHelmet = (eq: Equipment) =>
-  eq.helmet ?? (!!eq.armorId && eq.armorCoverage !== "none");
+/** The helmet worn: as chosen, else what the core book's armor includes (DE line 17028): partial armor "often an
+ * open-faced helmet", full armor "a closed helm that protects the face"; none without armor. */
+export const helmetOf = (eq: Equipment): HelmetKind =>
+  eq.helmet ??
+  (!eq.armorId || eq.armorCoverage === "none"
+    ? "none"
+    : eq.armorCoverage === "full"
+      ? "closed"
+      : "open");
+export const wearsHelmet = (eq: Equipment) => helmetOf(eq) !== "none";
+
+/**
+ * A closed helm's Protection and Load, worn with a material of the Expanded Armor Table. The book's Helmets table
+ * repeats the surcoat rows in our copy (LoM line 6108), but it says the components rebuild the core book's armors
+ * "provided one makes certain assumptions about the helmet and surcoat" (LoM line 6122), and that "iron caps and
+ * mail coifs don't add appreciably to Protection at all" (LoM line 6130). An open helmet adds nothing; a closed
+ * helm +0.5 and 0.5 is what makes each full suit come out at the core book's: full mail with a gambeson
+ * 7 + 1 + 0.5 = 8.5, rounded up 9, Load 3.5 + 1.5 + 0.5 = 5.5, rounded up 6, as full chain mail (DE Armor Table);
+ * full metal scale 6.5 and 6.5, 7 and 7. A reading of ours, until the table is restored.
+ */
+export const CLOSED_HELM = { prot: 0.5, load: 0.5 };
 
 /** The option (LoM line 6132): "add an extra botch die to melee Defense (and Evasion) rolls for any character so
  * foolish as to fight without head protection." */
 export const noHelmetDice = (eq: Equipment, on: boolean) =>
   on && !wearsHelmet(eq) ? 1 : 0;
+
+/**
+ * What the Melee and Missile Weapon Tables' footnotes and the crossbow descriptions add to a weapon, in our words:
+ * the net and whip (LoM line 5941), the halberd and pole arm (line 5945), spanning a crossbow (lines 5995-5999,
+ * an Extended Action of that many rounds, line 5989).
+ */
+export function weaponNotes(w: WeaponDef, str: number): string[] {
+  switch (w.id) {
+    case "net":
+    case "whip":
+      return ["May trip, grapple or disarm with Single Weapon + its Attack bonus in place of Brawl."];
+    case "halberd":
+    case "pole-arm":
+      return ["May be used to unseat a rider."];
+    case "crossbow-missile":
+      return [str >= 3 ? "Spanned by hand in 1 round (Str +3 or more)." : "Spanned in 3 rounds with a belt hook (2 with a late medieval goat's foot)."];
+    case "arbalest-missile":
+      return [`Spanned in 4 rounds with a windlass, or ${Math.max(6 - str, 1)} with block-and-tackle (6 − Str).`];
+    case "arbalest-heavy-missile":
+      return ["Spanned in 6 rounds with its cranequin."];
+  }
+  return [];
+}
 
 // ---------------------------------------------------------------- armor
 
@@ -103,8 +165,8 @@ export interface ArmorTotal {
   prot: number;
   load: number;
   parts: ArmorPart[];
-  /** an outfitting or piece not in wide use before the 14th century (LoM lines 6074-6075, 6116) */
-  late: boolean;
+  /** when the outfitting or a piece was in use, if not in every period: ancient, or late medieval (LoM lines 6074-6075, 6116) */
+  period?: ArmsPeriod;
   outfit?: ArmorOutfit;
 }
 
@@ -136,7 +198,7 @@ export function armorOf(eq: Equipment, data: GameData): ArmorTotal | null {
       : undefined;
   if (!a) return null;
   const parts: ArmorPart[] = [];
-  let late = false;
+  let period: ArmsPeriod | undefined;
   let outfit: ArmorOutfit | undefined;
   if (a.outfits) {
     outfit = outfitOf(eq, a.outfits);
@@ -146,13 +208,14 @@ export function armorOf(eq: Equipment, data: GameData): ArmorTotal | null {
       prot: o.prot,
       load: o.load,
     });
-    late = !!a.lateOutfits?.includes(outfit);
+    period = a.outfitPeriod?.[outfit];
     for (const id of eq.armorExtras ?? []) {
       const x = data.armorExtras.find((e) => e.id === id);
       if (!x || (x.greaves && outfit === "full")) continue;
       parts.push({ label: x.name, prot: x.prot, load: x.load });
-      if (x.avail === "Late") late = true;
+      if (x.avail === "Late") period = "Late";
     }
+    if (helmetOf(eq) === "closed") parts.push({ label: "Closed helm", ...CLOSED_HELM });
   } else {
     const full = eq.armorCoverage === "full" && a.fullProt !== null;
     parts.push({
@@ -173,7 +236,7 @@ export function armorOf(eq: Equipment, data: GameData): ArmorTotal | null {
   const name = a.outfits
     ? `${a.name} ${OUTFIT_NAMES[outfit!].toLowerCase()}`
     : `${a.name} (${eq.armorCoverage})`;
-  return { name, prot: sum("prot"), load: sum("load"), parts, late, outfit };
+  return { name, prot: sum("prot"), load: sum("load"), parts, period, outfit };
 }
 
 /** Pieces of the Expanded Armor Table worn with this armor: none with the core book's armors, whose partial and
@@ -204,14 +267,16 @@ export function clashLoser(
 }
 
 /** "Weapon Breakage: stress die + Weapon Ability vs. Ease Factor 9"; for improvised weapons "much higher: 15"
- * (LoM lines 5973, 5977). A failure costs a damage level. */
+ * (LoM lines 5973, 5977). A failure costs a damage level. The book adds nothing for quality: quality counts in the
+ * damage levels the weapon has (clashLevels). */
 export const breakageEase = (improvised: boolean) => (improvised ? 15 : 9);
 
 /**
  * A weapon's or shield's damage levels under the option: the table's (LoM line 5975: "Most weapons and shields
- * have two damage levels ... spears and lances ... only one"). Quality changes them as City & Guild's do (its
- * standard item has two levels, superior three, excellent four): a superior or excellent item gains the same
- * steps over the table's count. A shoddy item is "destroyed after failing a single stress check" (LoM line 5880).
+ * have two damage levels ... spears and lances ... only one"). Lords of Men gives quality no damage levels; we
+ * take City & Guild's steps (its standard item has two levels, superior three, excellent four), so a superior or
+ * excellent item gains one or two over the table's count. A reading of ours. A shoddy item is "destroyed after
+ * failing a single stress check" (LoM line 5880).
  */
 export function clashLevels(w: WeaponDef, q?: number): number | null {
   const base = w.lom?.damageLevels;

@@ -188,11 +188,12 @@ const MATERIAL_COST: Record<string, string> = {
   "Plate and Mail": "Exp.",
 };
 
-/** Outfittings not in wide use by 1220: full plate is "late-medieval, Gothic style plate (c. 1400)" (LoM
- * line 6074); plate worn with mail was "not common until about 1300" (LoM line 6075). */
-const LATE: Record<string, ArmorOutfit[]> = {
-  Plate: ["full"],
-  "Plate and Mail": ["cuirass", "haubergeon", "hauberk", "full"],
+/** Outfittings not in use in 1220 (LoM lines 6074-6075): the plate cuirass is ancient ("by the early Middle Ages,
+ * all-plate harness fell out of use"); full plate is "late-medieval, Gothic style plate (c. 1400)"; plate worn
+ * with mail was "not common until about 1300". */
+const OUTFIT_PERIOD: Record<string, Partial<Record<ArmorOutfit, ArmsPeriod>>> = {
+  Plate: { cuirass: "Ancient", full: "Late" },
+  "Plate and Mail": { cuirass: "Late", haubergeon: "Late", hauberk: "Late", full: "Late" },
 };
 
 const ceil = (x: number | undefined | null) =>
@@ -219,7 +220,7 @@ export const LOM_ARMOR: ArmorDef[] = LOM.bodyArmor.map((a) => {
     outfits,
     book: "LoM",
     line: a.line,
-    ...(LATE[a.name] ? { lateOutfits: LATE[a.name] } : {}),
+    ...(OUTFIT_PERIOD[a.name] ? { outfitPeriod: OUTFIT_PERIOD[a.name] } : {}),
   };
 });
 

@@ -138,7 +138,15 @@ function characterGearPoints(c: Character, data: GameData): number {
     if (w.shieldId) pts += GEAR_POINTS.weapon[data.weapons.find((x) => x.id === w.shieldId)?.cost ?? ''] ?? 0;
   }
   const armor = c.equipment?.armorId ? data.armor.find((a) => a.id === c.equipment.armorId) : undefined;
-  if (armor && c.equipment.armorCoverage !== 'none') pts += (c.equipment.armorCoverage === 'full' ? GEAR_POINTS.full : GEAR_POINTS.partial)[armor.cost] ?? 0;
+  if (armor && c.equipment.armorCoverage !== 'none') {
+    pts += (c.equipment.armorCoverage === 'full' ? GEAR_POINTS.full : GEAR_POINTS.partial)[armor.cost] ?? 0;
+    // Lords of Men's surcoats and greaves: the Covenants table has no row for them; each is counted as partial
+    // armor of its cost, the smallest armor it prices (a reading of ours, not the book's)
+    for (const id of c.equipment.armorExtras ?? []) {
+      const x = data.armorExtras.find((e) => e.id === id);
+      if (x) pts += GEAR_POINTS.partial[x.cost] ?? 0;
+    }
+  }
   return pts;
 }
 

@@ -126,10 +126,11 @@ function take(c: Character, key: string): ((to: Character) => string | undefined
   if (kind === 'armor') {
     if (!c.equipment.armorId) return undefined;
     const e = c.equipment;
-    const armor = { armorId: e.armorId, armorCoverage: e.armorCoverage, armorCondition: e.armorCondition, armorOutfit: e.armorOutfit, armorExtras: e.armorExtras, armorQuality: e.armorQuality };
+    const armor = { armorId: e.armorId, armorCoverage: e.armorCoverage, armorCondition: e.armorCondition, armorOutfit: e.armorOutfit, armorExtras: e.armorExtras, armorQuality: e.armorQuality, helmet: e.helmet };
     e.armorId = undefined;
     e.armorCoverage = 'none';
-    for (const k of ['armorCondition', 'armorOutfit', 'armorExtras', 'armorQuality'] as const) delete e[k];
+    // the helmet goes with the armor (LoM line 6120: a component of it)
+    for (const k of ['armorCondition', 'armorOutfit', 'armorExtras', 'armorQuality', 'helmet'] as const) delete e[k];
     return (to) => {
       if (to.equipment.armorId && to.equipment.armorCoverage !== 'none') return `${to.name || 'They'} already wear armor`;
       const into = to.equipment as unknown as Record<string, unknown>;

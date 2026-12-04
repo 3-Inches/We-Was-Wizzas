@@ -3,7 +3,7 @@
 import type { GameData, WeaponDef } from '../data';
 import type { DerivedCharacter } from './character/derive';
 import type { WeaponLoadout } from './types';
-import { damageTotal, otherEndPenalty, shieldQuality, untrainedDice, weaponQuality } from './arms';
+import { attackQuality, damageTotal, defenseQuality, otherEndPenalty, untrainedDice, weaponNotes } from './arms';
 
 export interface CombatLine {
   name: string;
@@ -45,17 +45,18 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
   const score = ab.total + (spec ? 1 : 0);
   const pen = d.currentWoundPenalty + d.currentFatiguePenalty + d.currentDiseasePenalty;
   const notes: string[] = [];
-  const q = weaponQuality(how.quality);
-  let dfn = qik + score + (w.dfn ?? 0) + pen + q.dfn;
+  // one quality bonus to a total: the weapon's or the shield's, whichever is larger (City & Guild line 1943)
+  let dfn = qik + score + (w.dfn ?? 0) + pen + defenseQuality(w, how.quality, how.shieldQuality, !!shield);
   if (shield) {
-    dfn += (shield.dfn ?? 0) + shieldQuality(how.shieldQuality);
+    dfn += shield.dfn ?? 0;
     notes.push(`with ${shield.name}`);
   }
   const otherEnd = otherEndPenalty(w, how.type);
   if (otherEnd) notes.push('Used for its other damage type: −1 Attack.');
-  const untrained = untrainedDice(ab.ability, w);
+  const untrained = untrainedDice(ab.ability, w, d.virtues.some((v) => v.cv.defId === 'jack-of-all-trades'));
   if (untrained) notes.push(`No experience in ${w.ability}: three extra botch dice.`);
   if (w.crossbow) notes.push('A crossbow: Strength does not add to Damage.');
+  notes.push(...weaponNotes(w, str));
   const strOk = w.str === null || str >= w.str;
   if (!strOk) notes.push(`Strength below ${w.str}`);
   const lightning = d.virtues.some((v) => v.cv.defId === 'lightning-reflexes');
@@ -68,7 +69,7 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
     abilityScore: score,
     specialty: spec,
     init: qik + (w.init ?? 0) + (shield?.init ?? 0) - d.encumbrance + pen,
-    atk: w.atk === null ? null : dex + score + w.atk + pen + q.atk + otherEnd,
+    atk: w.atk === null ? null : dex + score + w.atk + pen + attackQuality(w, how.quality) + otherEnd,
     dfn,
     dam: damageTotal(str, w, how.make),
     load: (w.load ?? 0) + (shield?.load ?? 0),

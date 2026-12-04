@@ -353,7 +353,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
         <p className="small" style={{ margin: '6px 0 0' }}>
           In these totals: {[mods, otherEnd ? `the other end ${otherEnd}` : ''].filter(Boolean).join('; ') || 'no modifier'}
           {dice > 1 ? `; ${dice} botch dice to Attack and Defense` : ''}
-          {dfnDice > dice ? `; ${dfnDice} botch ${dfnDice === 1 ? 'die' : 'dice'} to Defense, fighting without a helmet` : ''}
+          {dfnDice > dice ? `; ${dfnDice} botch ${dfnDice === 1 ? 'die' : 'dice'} to Defense against a melee attack, fighting without a helmet` : ''}
           {untrained ? ` (three for using ${line.ability} untrained)` : ''}.
         </p>
       )}
@@ -443,7 +443,7 @@ export function CombatRolls({ ed }: { ed: CharEditor }) {
           <SituationFields s={sit} onChange={setSit} />
         </div>
       </details>
-      <p className="small muted">Attack Advantage = Attack Total − Defense Total. Damage Total = Attack Advantage + weapon damage + Strength; subtract target Soak and look up the wound.</p>
+      <p className="small muted">Attack Advantage = Attack Total − Defense Total. Damage Total = Attack Advantage + weapon damage + Strength (not for a crossbow); subtract target Soak and look up the wound.</p>
       <RoundRules />
     </Card>
   );

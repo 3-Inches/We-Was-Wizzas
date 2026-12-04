@@ -6,6 +6,7 @@ import { allCombatLines, woundFromDamage } from '../../engine/combat';
 import { describeStress, stressDie } from '../../engine/dice';
 import { GAITS, NO_SITUATION, addHorseWound, combatBotchDice, horseWound, horseWoundEffect, horseWoundPenalty, isLargeWeapon, mountedRoll, shockOfCharge, situationMods, type Gait, type Situation } from '../../engine/mounted';
 import { bookOn, optionOn } from '../../engine/optional';
+import { noHelmetDice } from '../../engine/arms';
 import { actionPenalties, exchange, exchangeOutcome, type Exchange, type ExchangeOptions, type SideRoll, type WoundLevel } from '../../engine/rolls';
 import { useStore } from '../../store/store';
 import { AfterRoll } from '../AfterRoll';
@@ -65,6 +66,15 @@ export function BlowCard({ x }: { x: Ctx }) {
   const dfn = horse ? horseDfn + missileDfn : (D ? (dLine?.dfn ?? 0) : m.dfn) + (dmr?.dfn ?? 0) + missileDfn + dsm.dfn;
   const soak = horse ? horse.soak : D ? D.d.soak : m.soak;
   const size = horse ? horse.size : D ? D.d.size : m.size;
+  // botch dice: the battlefield's, three for a weapon used untrained (DE line 7212), and one on Defense against a melee
+  // attack for a defender without a helmet, under the option (LoM line 6132)
+  const aUntrained = A ? (aLine?.untrainedDice ?? 0) : 0;
+  const dUntrained = D && !horse ? (dLine?.untrainedDice ?? 0) : 0;
+  const bareHead = D && !horse && !missile ? noHelmetDice(D.c.equipment, optionOn(x.saga, 'noHelmet')) : 0;
+  const aDice = combatBotchDice(asm.botch + aUntrained);
+  const dDice = combatBotchDice(dsm.botch + dUntrained + bareHead);
+  // the Clash of Weapons: a melee Attack Total that equals the Defense Total (LoM line 5969), with a weapon that can break
+  const clashOn = optionOn(x.saga, 'clashOfWeapons') && !missile && x.data.weaponById.get(aLine?.weaponId ?? '')?.lom?.damageLevels != null;
   const aMods = partsLine([...(amr?.parts ?? []), ...asm.parts]);
   const dMods = horse ? `${dMount!.label}’s own Defense` : partsLine([...(dmr?.parts ?? []), ...(missileDfn ? [{ label: 'A moving horse, against a missile', dfn: missileDfn }] : []), ...dsm.parts]);
   const sideFields = (who: 'atk' | 'dfn') => {
@@ -180,6 +190,9 @@ export function BlowCard({ x }: { x: Ctx }) {
         Attack {signed(atk)}
         {aMods ? ` (${aMods})` : ''} against Defense {signed(dfn)}
         {dMods ? ` (${dMods})` : ''}; Damage {signed(dam)} against Soak {signed(soak)}.
+        {aUntrained ? ` The attacker uses ${aLine?.ability} untrained: three more botch dice.` : ''}
+        {dUntrained ? ` The defender uses ${dLine?.ability} untrained: three more botch dice.` : ''}
+        {bareHead ? ' The defender has no helmet: one more botch die on Defense.' : ''}
       </p>
       {[...(amr?.notes.slice(aMount?.wounds.down ? 0 : 1) ?? [])].map((n, i) => (
         <p key={i} className="small muted" style={{ margin: '2px 0 0' }}>
@@ -193,7 +206,7 @@ export function BlowCard({ x }: { x: Ctx }) {
         title={amr?.noAttack ? 'The rider of a panicked horse can’t attack, except to finish a charge' : undefined}
         onClick={() => {
           const o: ExchangeOptions = { atk, dam, dfn, soak, size, wound: horse ? (e) => horseWound(e, horse.size) : D ? (e) => woundFromDamage(D.d, e) : undefined };
-          const r = exchange(o, undefined, characterBotchDice(A?.c, combatBotchDice(asm.botch)), characterBotchDice(D?.c, combatBotchDice(dsm.botch)));
+          const r = exchange(o, undefined, characterBotchDice(A?.c, aDice), characterBotchDice(D?.c, dDice));
           const target = horse ? dMount!.label : (D?.c.name ?? 'the defender');
           const who = `${A?.c.name ?? 'The attacker'} strikes at ${target}.`;
           setRes({ id: Date.now(), text: `${who} ${r.text}`, wound: r.wound, to: D?.c.id, horse: !!horse, ex: r, o, who, charging: !!amr?.charging });
@@ -227,6 +240,11 @@ export function BlowCard({ x }: { x: Ctx }) {
             );
           })}
         </div>
+      )}
+      {res && clashOn && !res.horse && !res.ex.attack.botched && !res.ex.defense.botched && res.ex.attack.total === res.ex.defense.total && (
+        <p className="small" style={{ margin: '6px 0 0' }}>
+          The totals are equal: the weapons clash. Each rolls Strength + Weapon Ability + a simple die; the lower rolls a stress die + Weapon Ability against 9, or loses a damage level of the weapon. <BookBadge book="LoM" line={5969} />
+        </p>
       )}
       {res && (
         <div className="row small" style={{ marginTop: 6 }}>

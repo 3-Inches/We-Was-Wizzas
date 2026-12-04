@@ -1,14 +1,15 @@
 // The armor and weapon choices of Lords of Men's Supplement: Arms & Armor (LoM line 5858), for the
 // equipment editor: the expanded armor, its outfittings, surcoat and greaves, a helmet, and quality.
 
-import type { ArmorOutfit, GameData, WeaponDef } from "../../data";
+import type { ArmorOutfit, ArmsPeriod, GameData, HelmetKind, WeaponDef } from "../../data";
 import { OUTFIT_NAMES, PERIOD_NAMES } from "../../data/arms";
 import {
   armorOf,
   canBlunt,
+  canStone,
   extrasFor,
+  helmetOf,
   offeredArmor,
-  wearsHelmet,
 } from "../../engine/arms";
 import type { Character, WeaponLoadout } from "../../engine/types";
 import { Field, Total } from "../kit";
@@ -51,11 +52,14 @@ export function QualitySelect({
   );
 }
 
-/** "(late medieval)" and the like after a weapon or armor not in use in every period (LoM line 5864). */
+/** " — late medieval" after a weapon not yet in use in 1220. A weapon's Avail is the period "in which the weapon
+ * first came into widespread use" (LoM line 5864), so an ancient or early one is still in use. */
 export const periodNote = (avail?: string) =>
-  avail && avail !== "All" && avail !== "High"
-    ? ` — ${PERIOD_NAMES[avail as keyof typeof PERIOD_NAMES].replace(/ \(.*/, "")}`
-    : "";
+  avail === "Late" ? ` — ${outOfPeriod("Late")}` : "";
+
+/** An outfitting's period, when it is not in use in 1220: ancient (out of use since) or late medieval (LoM line 6074). */
+export const outOfPeriod = (p?: ArmsPeriod) =>
+  p === "Ancient" || p === "Late" ? PERIOD_NAMES[p].replace(/ \(.*/, "") : "";
 
 export const weaponLabel = (w: WeaponDef) =>
   `${w.name} (${w.ability})${periodNote(w.lom?.avail)}`;
@@ -111,7 +115,9 @@ export function WeaponMake({
         }
       >
         <option value="">metal</option>
-        <option value="stone">stone (−2 Damage)</option>
+        {(canStone(def) || w.make === "stone") && (
+          <option value="stone">stone (−2 Damage)</option>
+        )}
         {(canBlunt(def) || w.make === "blunted") && (
           <option value="blunted">blunted (−3 Damage)</option>
         )}
@@ -206,7 +212,8 @@ export function ArmorFields({
                 .map((o) => (
                   <option key={o} value={o}>
                     {OUTFIT_NAMES[o].toLowerCase()}
-                    {a.lateOutfits?.includes(o) ? " — late medieval" : ""}
+                    {outOfPeriod(a.outfitPeriod?.[o]) &&
+                      ` — ${outOfPeriod(a.outfitPeriod?.[o])}`}
                   </option>
                 ))}
             </select>
@@ -260,15 +267,22 @@ export function ArmorFields({
               {p.avail === "Late" ? ", late medieval" : ""})
             </label>
           ))}
-          <label title="A helmet adds no Protection: Lords of Men says helmets don't add appreciably to it (LoM line 6130).">
-            <input
-              type="checkbox"
-              checked={wearsHelmet(eq)}
+          <label title="Lords of Men: helmets “don't add much” to Protection, and “iron caps and mail coifs don't add appreciably to Protection at all” (LoM line 6130). A closed helm adds +0.5 and Load 0.5 to its armor, the toolkit's reading.">
+            Helmet{" "}
+            <select
+              aria-label="Helmet"
+              value={helmetOf(eq)}
               onChange={(e) =>
-                update((x) => void (x.equipment.helmet = e.target.checked))
+                update(
+                  (x) =>
+                    void (x.equipment.helmet = e.target.value as HelmetKind),
+                )
               }
-            />{" "}
-            Helmet
+            >
+              <option value="none">none</option>
+              <option value="open">open helmet, cap or coif</option>
+              <option value="closed">closed helm</option>
+            </select>
           </label>
         </div>
       )}
@@ -287,7 +301,9 @@ export function ArmorFields({
               .filter((p) => p.load)
               .map((p) => ({ label: p.label, value: p.load }))}
           />
-          {worn.late && <span className="warn-text"> — late medieval</span>}
+          {outOfPeriod(worn.period) && (
+            <span className="warn-text"> — {outOfPeriod(worn.period)}</span>
+          )}
         </div>
       )}
     </>
