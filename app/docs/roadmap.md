@@ -16,15 +16,19 @@ What is left to do, in order. Work the first open batch under **Now**.
 
 ## Now
 
-### Batch N. *Lords of Men*, part 4: battles
+### Batch N. *Lords of Men*, part 4: raising an army
 
-*Judgment.* L. One Game Table page for a battle (Next item 1's placement): the armies a noble can raise and what they cost (LoM line 4076: vassal forces by title, line 4102; the mercenary budget, line 4136; the price of troops, line 4183), Heroic Endeavors as the player characters' part in it (line 4209: the event's maneuver, size and enemy as its Ease Factor, line 4310), the battle's outcome, and Morale and Discipline (line 5767). Files: a new `src/engine/battle.ts`, `src/data/battle.ts` and a page in `src/ui/pages/`, its place in the Game Table's menu. Big files: none expected.
+*Judgment.* M. A new Game Table page for massed combat (Next item 1's placement), opening with the army: what a noble can raise and what it costs. Medieval Armies (LoM line 4076): the kinds of unit, the mixture a captain looks for, the baggage an army needs (line 4086: one unit for every ten, a −1 to Leadership totals for each missing); Raising an Army (line 4090): vassal forces by title (line 4094), allies (line 4110), Affinity (line 4114), the mercenary budget (line 4132) and the price of troops (line 4183). The army is a record of the saga, kept for the battle (Batch O), with its count of combat groups. The page's place in the Game Table's menu, a link from the lord's or covenant's Society card where one is kept, the tutorials' and tour's places. Files: a new `src/engine/battle.ts` with its test, `src/data/battle.ts`, a page in `src/ui/pages/`. Big files: none expected.
 
-### Batch O. *Lords of Men*, part 5: sieges
+### Batch O. *Lords of Men*, part 5: the battle
 
-*Judgment.* M. Siegecraft (LoM line 4488) on the battles page: the siege's seasons (a siege that lasts a season is a season's work for those in it, so it goes through `useSeasonWork` and the Resolve step), engines, mining, supply and starvation, assault. Files: N's, and the covenant's defenses where it is the one besieged (*Covenants* fortifications, `src/engine/covenant.ts`, a big file: split first).
+*Judgment.* M. On N's page. Heroic Endeavors (LoM line 4209) as the player characters' part in a battle: each leads a combat group; Territorial Advantage (line 4215, magic to seize it at line 4244), Weight of Numbers (line 4248), Battlefield Events (line 4262: the event's Maneuver, Size and Enemy as its Ease Factor, lines 4290 to 4320; wounds and attrition, line 4334; the book's example events, line 4344) and the Aftermath of Battle (line 4446). Morale and Discipline (line 5767: disordered and routed groups, rallying, groups with no leader) and Advanced Group Combat (line 5731: accelerated training, the leader's actions), with the core book's combat groups. A season on campaign (line 4082): −1 Living Conditions for each year with a season in a campaigning army, and a Disease Avoidance roll after a whole year (*Art & Academe*), in Resolve. Rolls at the Game Table (owner's point 1). Files: N's, and the season planner where a season on campaign is logged. Big files: none expected.
 
-### Batch P. *Lords of Men*, part 6: a lord's household
+### Batch P. *Lords of Men*, part 6: sieges
+
+*Judgment.* M. Siegecraft (LoM line 4488) on the massed-combat page: the siege's seasons (a siege that lasts a season is a season's work for those in it, so it goes through `useSeasonWork` and the Resolve step), engines, mining, supply and starvation, assault. Files: N's and O's, and the covenant's defenses where it is the one besieged (*Covenants* fortifications, `src/engine/covenant.ts`, a big file: split first).
+
+### Batch Q. *Lords of Men*, part 7: a lord's household
 
 *Judgment.* M. For a companion or covenant with a lord's standing: the Gratitude system (LoM line 520) and what Gratitude buys (the table at line 554), the retinue (line 576), offices (line 734) and vassals (line 893) as records on the character's Society card (`src/ui/character/sheet/SocietyCard.tsx`), the Prudhomme Reputation (line 1220) with the Reputations already kept. Wardship of heirs and widows (lines 961 and 981), the family and marriage (line 580) and agents (line 1071) with it. Pointers, from the reader or the Roleplay page, for what a troupe reads once: Public Power for Women (line 1301), the Comparison of Titles (line 1398), Interference (line 1644), the Hunt (line 2041), Hawking (line 2491), Running an Establishment (line 2535), Romance (line 2688), Patronage (line 2738), the Tournament and its melee (lines 2766 and 2856), the Manor Court (line 3346), the Church on the manor (line 3442), and the Peasantry (line 3584, and the Agricultural Year, line 3920). Big files: none.
 
@@ -49,7 +53,7 @@ In the owner's order. Before each, apply principle 11: build what a troupe will 
 
 Already built: *Hedge Magic*, *Realms of Power: Faerie*, *The Mysteries*, *The Church*, *Hermetic Projects*.
 
-1. ***Lords of Men*.** Split into Batches K to P (Batch K, done; L to P under Now): the manor, mounted combat, arms and armor, battles, sieges, a lord's household, and pointers for the rest.
+1. ***Lords of Men*.** Split into Batches K to Q (K to M done; N to Q under Now): the manor, mounted combat, arms and armor, raising an army, the battle, sieges, a lord's household, and pointers for the rest.
 2. ***Apprentices*.** *Judgment.* M. Gifted children: child characters in the builder (apprentices in play are built already), Turbulence as a roll, the stages of maturing, Cantations as a spell list, the schools.
 3. ***Ancient Magic*.** *Judgment.* L. Each lost tradition as a Breakthrough to research, with its book's Insight sources (original research is built); Defixio and Hyperborean hymns as magic to use. Point at the rest until a saga wants it.
 4. ***Realms of Power: The Infernal*.** *Judgment.* L. Copy the shape of the Faith page. The Maleficia (RoP_I line 5032), the three Goetic Arts not yet built (line 5807), infernal characters, Infernal Warping and its causes (line 566), possession and exorcism (Church line 1568, RoP_D line 4011).
