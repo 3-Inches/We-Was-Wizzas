@@ -1,0 +1,1117 @@
+{
+ "weapons": [
+  {
+   "name": "Unarmed",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": 0,
+   "atk": 0,
+   "dfn": 0,
+   "dam": 0,
+   "str": null,
+   "load": null,
+   "cost": "n/a",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": null,
+   "note": "",
+   "line": 5906
+  },
+  {
+   "name": "Kick",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": -1,
+   "atk": 0,
+   "dfn": -1,
+   "dam": 3,
+   "str": null,
+   "load": null,
+   "cost": "n/a",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": null,
+   "note": "",
+   "line": 5907
+  },
+  {
+   "name": "Gauntlet",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": 0,
+   "atk": 0,
+   "dfn": 1,
+   "dam": 2,
+   "str": -3,
+   "load": 0,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5908
+  },
+  {
+   "name": "Bludgeon",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": 0,
+   "atk": 2,
+   "dfn": 0,
+   "dam": 2,
+   "str": -2,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5909
+  },
+  {
+   "name": "Dagger",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": 0,
+   "atk": 2,
+   "dfn": 0,
+   "dam": 3,
+   "str": -3,
+   "load": 0,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P",
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5910
+  },
+  {
+   "name": "Knife",
+   "kind": "melee",
+   "ability": "Brawl",
+   "init": 0,
+   "atk": 1,
+   "dfn": 0,
+   "dam": 2,
+   "str": -6,
+   "load": 0,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P",
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5911
+  },
+  {
+   "name": "Axe",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 1,
+   "atk": 4,
+   "dfn": 0,
+   "dam": 6,
+   "str": 0,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5912
+  },
+  {
+   "name": "Club",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 1,
+   "atk": 2,
+   "dfn": 1,
+   "dam": 3,
+   "str": -2,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5913
+  },
+  {
+   "name": "Dueling Stick, Short",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 2,
+   "str": -2,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "Ancient",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "Ancient Magic, page 95",
+   "line": 5914
+  },
+  {
+   "name": "Falchion",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 1,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 4,
+   "str": 0,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "Late",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5915
+  },
+  {
+   "name": "Hatchet",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 0,
+   "atk": 3,
+   "dfn": 0,
+   "dam": 4,
+   "str": -2,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5916
+  },
+  {
+   "name": "Lance",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 4,
+   "dfn": 0,
+   "dam": 5,
+   "str": 0,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "High",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5917
+  },
+  {
+   "name": "Mace",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 1,
+   "atk": 3,
+   "dfn": 0,
+   "dam": 8,
+   "str": 0,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5918
+  },
+  {
+   "name": "Mace and Chain",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 3,
+   "dfn": 0,
+   "dam": 7,
+   "str": 0,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "Early",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5919
+  },
+  {
+   "name": "Net",
+   "kind": "melee",
+   "ability": "Single",
+   "init": -1,
+   "atk": 2,
+   "dfn": 2,
+   "dam": 0,
+   "str": -1,
+   "load": 3,
+   "cost": "Std.",
+   "avail": "Ancient",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "Guardians of the Forest, page 134",
+   "line": 5920
+  },
+  {
+   "name": "Spear",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 2,
+   "dfn": 0,
+   "dam": 5,
+   "str": -1,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5921
+  },
+  {
+   "name": "Sword, Short",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 1,
+   "atk": 3,
+   "dfn": 1,
+   "dam": 5,
+   "str": -1,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "P",
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5922
+  },
+  {
+   "name": "Sword, Long",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 6,
+   "str": 0,
+   "load": 1,
+   "cost": "Exp.",
+   "avail": "All",
+   "types": [
+    "S",
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5923
+  },
+  {
+   "name": "Shield, Buckler",
+   "kind": "melee",
+   "ability": "Single",
+   "init": null,
+   "atk": null,
+   "dfn": 1,
+   "dam": null,
+   "str": -2,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "High",
+   "types": [],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5924
+  },
+  {
+   "name": "Shield, Round",
+   "kind": "melee",
+   "ability": "Single",
+   "init": null,
+   "atk": null,
+   "dfn": 2,
+   "dam": null,
+   "str": -1,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5925
+  },
+  {
+   "name": "Shield, Heater",
+   "kind": "melee",
+   "ability": "Single",
+   "init": null,
+   "atk": null,
+   "dfn": 3,
+   "dam": null,
+   "str": 0,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "High",
+   "types": [],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5926
+  },
+  {
+   "name": "Shield, Infantry",
+   "kind": "melee",
+   "ability": "Single",
+   "init": null,
+   "atk": null,
+   "dfn": 4,
+   "dam": null,
+   "str": 0,
+   "load": 3,
+   "cost": "Std.",
+   "avail": "Ancient",
+   "types": [],
+   "damageLevels": 2,
+   "note": "New",
+   "line": 5927
+  },
+  {
+   "name": "Trident",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 3,
+   "atk": 3,
+   "dfn": 3,
+   "dam": 5,
+   "str": 1,
+   "load": 3,
+   "cost": "Exp.",
+   "avail": "Ancient",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "Guardians of the Forest, page 134",
+   "line": 5928
+  },
+  {
+   "name": "Whip",
+   "kind": "melee",
+   "ability": "Single",
+   "init": 2,
+   "atk": 1,
+   "dfn": 1,
+   "dam": -3,
+   "str": -2,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C",
+    "S"
+   ],
+   "damageLevels": 1,
+   "note": "New",
+   "line": 5929
+  },
+  {
+   "name": "Cudgel",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 1,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 2,
+   "str": 1,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5930
+  },
+  {
+   "name": "Farm Implement",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 1,
+   "atk": 3,
+   "dfn": 1,
+   "dam": 5,
+   "str": 0,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P",
+    "S"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5931
+  },
+  {
+   "name": "Flail",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 1,
+   "atk": 3,
+   "dfn": 1,
+   "dam": 8,
+   "str": 0,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5932
+  },
+  {
+   "name": "Halberd",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 2,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 10,
+   "str": 1,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "Late",
+   "types": [
+    "S",
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5933
+  },
+  {
+   "name": "Pole Arm",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 3,
+   "atk": 4,
+   "dfn": 1,
+   "dam": 8,
+   "str": 0,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "High",
+   "types": [
+    "S",
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5934
+  },
+  {
+   "name": "Pole Axe",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 1,
+   "atk": 5,
+   "dfn": 0,
+   "dam": 11,
+   "str": 1,
+   "load": 2,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5935
+  },
+  {
+   "name": "Spear, Long",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 3,
+   "atk": 3,
+   "dfn": 1,
+   "dam": 7,
+   "str": 0,
+   "load": 3,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 1,
+   "note": "Includes boar spear, Lion & Lily, page 120",
+   "line": 5936
+  },
+  {
+   "name": "Sword, Great",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 2,
+   "atk": 5,
+   "dfn": 2,
+   "dam": 9,
+   "str": 1,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "Late",
+   "types": [
+    "S",
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5937
+  },
+  {
+   "name": "Staff",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 2,
+   "atk": 3,
+   "dfn": 3,
+   "dam": 2,
+   "str": -1,
+   "load": 2,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5938
+  },
+  {
+   "name": "Warhammer",
+   "kind": "melee",
+   "ability": "Great",
+   "init": 0,
+   "atk": 6,
+   "dfn": 0,
+   "dam": 12,
+   "str": 2,
+   "load": 3,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5939
+  },
+  {
+   "name": "Axe, Throwing",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": 0,
+   "atk": 0,
+   "dfn": 2,
+   "dam": 6,
+   "noStrength": false,
+   "range": 5,
+   "str": 0,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "S"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5951
+  },
+  {
+   "name": "Javelin",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": 0,
+   "atk": 2,
+   "dfn": 0,
+   "dam": 5,
+   "noStrength": false,
+   "range": 10,
+   "str": 0,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5952
+  },
+  {
+   "name": "Knife",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": 0,
+   "atk": 1,
+   "dfn": 0,
+   "dam": 2,
+   "noStrength": false,
+   "range": 5,
+   "str": -2,
+   "load": 0,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5953
+  },
+  {
+   "name": "Sling",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": -3,
+   "atk": 1,
+   "dfn": 0,
+   "dam": 4,
+   "noStrength": false,
+   "range": 20,
+   "str": -3,
+   "load": 0,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 1,
+   "note": "",
+   "line": 5954
+  },
+  {
+   "name": "Rock, sharpened",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": 0,
+   "atk": 0,
+   "dfn": 1,
+   "dam": 3,
+   "noStrength": false,
+   "range": 5,
+   "str": -1,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "Ancient",
+   "types": [
+    "C",
+    "S"
+   ],
+   "damageLevels": 1,
+   "note": "Ancient Magic, page 17",
+   "line": 5955
+  },
+  {
+   "name": "Stone",
+   "kind": "missile",
+   "ability": "Thrown",
+   "init": 0,
+   "atk": 1,
+   "dfn": 0,
+   "dam": 2,
+   "noStrength": false,
+   "range": 5,
+   "str": -1,
+   "load": 1,
+   "cost": "Inexp.",
+   "avail": "All",
+   "types": [
+    "C"
+   ],
+   "damageLevels": null,
+   "note": "",
+   "line": 5956
+  },
+  {
+   "name": "Bow",
+   "kind": "missile",
+   "ability": "Bow",
+   "init": -1,
+   "atk": 3,
+   "dfn": 0,
+   "dam": 6,
+   "noStrength": false,
+   "range": 15,
+   "str": -1,
+   "load": 1,
+   "cost": "Std.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5957
+  },
+  {
+   "name": "Bow, Composite",
+   "kind": "missile",
+   "ability": "Bow",
+   "init": -2,
+   "atk": 4,
+   "dfn": 0,
+   "dam": 7,
+   "noStrength": false,
+   "range": 30,
+   "str": 2,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "Ancient Magic, page 17",
+   "line": 5958
+  },
+  {
+   "name": "Bow, Horse",
+   "kind": "missile",
+   "ability": "Bow",
+   "init": -2,
+   "atk": 5,
+   "dfn": 0,
+   "dam": 8,
+   "noStrength": false,
+   "range": 15,
+   "str": 2,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "All",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "Ancient Magic, page 17",
+   "line": 5959
+  },
+  {
+   "name": "Bow, Long",
+   "kind": "missile",
+   "ability": "Bow",
+   "init": -2,
+   "atk": 4,
+   "dfn": 0,
+   "dam": 8,
+   "noStrength": false,
+   "range": 30,
+   "str": 2,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "Late",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "",
+   "line": 5960
+  },
+  {
+   "name": "Crossbow",
+   "kind": "missile",
+   "ability": "Crossbow",
+   "init": 5,
+   "atk": 5,
+   "dfn": 0,
+   "dam": 8,
+   "noStrength": true,
+   "range": 25,
+   "str": 1,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "High",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "Replaces Covenants page 18",
+   "line": 5961
+  },
+  {
+   "name": "Arbalest",
+   "kind": "missile",
+   "ability": "Crossbow",
+   "init": 5,
+   "atk": 5,
+   "dfn": 0,
+   "dam": 10,
+   "noStrength": true,
+   "range": 30,
+   "str": -1,
+   "load": 3,
+   "cost": "Exp.",
+   "avail": "High",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "New",
+   "line": 5962
+  },
+  {
+   "name": "Arbalest, heavy",
+   "kind": "missile",
+   "ability": "Crossbow",
+   "init": 5,
+   "atk": 5,
+   "dfn": 0,
+   "dam": 12,
+   "noStrength": true,
+   "range": 35,
+   "str": 1,
+   "load": 2,
+   "cost": "Exp.",
+   "avail": "Late",
+   "types": [
+    "P"
+   ],
+   "damageLevels": 2,
+   "note": "New",
+   "line": 5963
+  }
+ ],
+ "bodyArmor": [
+  {
+   "name": "Padded",
+   "line": 6085,
+   "cuirass": {
+    "prot": 1,
+    "load": 1.5
+   },
+   "haubergeon": {
+    "prot": 1,
+    "load": 1.5
+   },
+   "hauberk": {
+    "prot": 1,
+    "load": 1.5
+   },
+   "full": {
+    "prot": 1,
+    "load": 1.5
+   }
+  },
+  {
+   "name": "Boiled Leather",
+   "line": 6086,
+   "cuirass": {
+    "prot": 2,
+    "load": 3
+   },
+   "haubergeon": null,
+   "hauberk": null,
+   "full": {
+    "prot": 3,
+    "load": 4.5
+   }
+  },
+  {
+   "name": "Reinforced",
+   "line": 6087,
+   "cuirass": {
+    "prot": 2,
+    "load": 2
+   },
+   "haubergeon": {
+    "prot": 2.5,
+    "load": 2.5
+   },
+   "hauberk": {
+    "prot": 3,
+    "load": 3
+   },
+   "full": {
+    "prot": 3.5,
+    "load": 3.5
+   }
+  },
+  {
+   "name": "Rigid Scale",
+   "line": 6088,
+   "cuirass": {
+    "prot": 2,
+    "load": 2
+   },
+   "haubergeon": {
+    "prot": 2.5,
+    "load": 2.5
+   },
+   "hauberk": {
+    "prot": 3.5,
+    "load": 3.5
+   },
+   "full": {
+    "prot": 4.5,
+    "load": 4.5
+   }
+  },
+  {
+   "name": "Metal Scale",
+   "line": 6089,
+   "cuirass": {
+    "prot": 3,
+    "load": 3
+   },
+   "haubergeon": {
+    "prot": 4,
+    "load": 4
+   },
+   "hauberk": {
+    "prot": 5,
+    "load": 5
+   },
+   "full": {
+    "prot": 6,
+    "load": 6
+   }
+  },
+  {
+   "name": "Mail",
+   "line": 6090,
+   "cuirass": {
+    "prot": 3,
+    "load": 1.5
+   },
+   "haubergeon": {
+    "prot": 4,
+    "load": 2
+   },
+   "hauberk": {
+    "prot": 5,
+    "load": 2.5
+   },
+   "full": {
+    "prot": 7,
+    "load": 3.5
+   }
+  },
+  {
+   "name": "Plate",
+   "line": 6091,
+   "cuirass": {
+    "prot": 3,
+    "load": 3
+   },
+   "haubergeon": null,
+   "hauberk": null,
+   "full": {
+    "prot": 12,
+    "load": 6
+   }
+  },
+  {
+   "name": "Plate and Mail",
+   "line": 6092,
+   "cuirass": {
+    "prot": 4,
+    "load": 2
+   },
+   "haubergeon": {
+    "prot": 6,
+    "load": 3
+   },
+   "hauberk": {
+    "prot": 8,
+    "load": 4
+   },
+   "full": {
+    "prot": 10,
+    "load": 5
+   }
+  }
+ ],
+ "extras": [
+  {
+   "name": "Gambeson",
+   "prot": 1,
+   "load": 1.5,
+   "cost": "Inexpensive",
+   "greaves": false,
+   "line": 6100
+  },
+  {
+   "name": "Coat of Plates",
+   "prot": 2,
+   "load": 2,
+   "cost": "Expensive",
+   "greaves": false,
+   "line": 6101
+  },
+  {
+   "name": "Boiled-leather greaves",
+   "prot": 1,
+   "load": 1,
+   "cost": "Inexpensive",
+   "greaves": true,
+   "line": 6102
+  },
+  {
+   "name": "Plate jambes",
+   "prot": 1,
+   "load": 1,
+   "cost": "Expensive",
+   "greaves": true,
+   "line": 6103
+  },
+  {
+   "name": "Plate-and-mail jambes",
+   "prot": 2,
+   "load": 0.5,
+   "cost": "Expensive",
+   "greaves": true,
+   "line": 6104
+  }
+ ]
+}

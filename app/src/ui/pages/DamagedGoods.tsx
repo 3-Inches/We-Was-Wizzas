@@ -11,6 +11,8 @@ import { ITEM_KINDS, discardItem, kindOf, ownedItems, setCondition, type OwnedIt
 import { DEFAULT_HOUSE_RULES, type Character, type HouseRules, type ItemCondition } from '../../engine/types';
 import { ITEM_CHECK_MODS, ITEM_QUALITY_MOD, LOCK_PICK_EASE, itemDamageLevels, itemStressCheck, repairNeeds, type ItemQuality } from '../../engine/workshop';
 import { useStore } from '../../store/store';
+import { useSaga } from '../../store/hooks';
+import { optionOn } from '../../engine/optional';
 import { uid } from '../../util/id';
 import { Card, Field, Stepper, signed } from '../kit';
 import { PeopleOptions, type PeopleGroup } from '../play';
@@ -29,8 +31,10 @@ export function ItemCheck({ x }: { x: { chars: Character[]; data: GameData; rule
   const [loose, setLoose] = useState({ name: '', quality: 'standard' as ItemQuality, size: -1, lock: false, ability: 0, magnitudes: 0, cond: { lost: 0 } as ItemCondition });
   const [history, setHistory] = useState<{ key: string; lines: string[] }>({ key: '', lines: [] });
   const c = x.chars.find((y) => y.id === owner);
+  // with the Clash of Weapons, a weapon or shield has Lords of Men's damage levels
+  const clash = optionOn(useSaga(x.chars[0]?.sagaId), 'clashOfWeapons');
   const d = c ? deriveCharacter(c, x.data, x.rules ?? DEFAULT_HOUSE_RULES) : undefined;
-  const owned = c ? ownedItems(c, x.data) : [];
+  const owned = c ? ownedItems(c, x.data, { clash }) : [];
   const mine: OwnedItem | undefined = owned.find((o) => o.key === pickKey);
   const k = mine ? kindOf(mine.kind) : (ITEM_KINDS.find((y) => `kind:${y.id}` === pickKey) ?? ITEM_KINDS[0]);
   const quality = mine?.quality ?? loose.quality;

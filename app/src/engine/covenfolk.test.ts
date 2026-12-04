@@ -10,6 +10,7 @@ import {
   covenfolkYearEnd, craftMagicFigures, guildShortfalls, newSoldierGroup, officerLoyalty, stressChance, suggestedGuildRank, weaponArmorEstimate, yearlyEventPounds,
 } from './covenfolk';
 import { fillCovenant } from './generate/covenant';
+import { newCharacter } from './character/factory';
 import { buildTestSaga } from './testing/sagaFixture';
 import { DEFAULT_HOUSE_RULES, type CraftMagicUse, type Specialist } from './types';
 import { TECHNIQUES } from '../data';
@@ -58,6 +59,13 @@ describe('soldiers, horses and the year', () => {
     expect(weaponArmorEstimate(c, [], data).total).toBe(10 * 32 + 5 * 32);
     c.finances.equipment = 'inexpensive';
     expect(weaponArmorEstimate(c, [], data).total).toBe(10 * 8 + 5 * 32);
+  });
+  it("counts a member's surcoat at partial armor of its cost", () => {
+    const c = newCovenant('s', 1220);
+    const g = newCharacter('grog', 's');
+    g.equipment = { weapons: [], armorId: 'lom-mail', armorCoverage: 'partial', armorExtras: ['gambeson', 'coat-of-plates'], other: '' };
+    // expensive partial armor 32, an inexpensive gambeson 2, an expensive coat of plates 32
+    expect(weaponArmorEstimate(c, [g], data).lines[0].points).toBe(32 + 2 + 32);
   });
   it('costs feasts by the hundred fed, and a cycle of four earns a Loyalty point each year', () => {
     expect(yearlyEventPounds({ id: 'feasts', count: 4 }, 200)).toBe(4);

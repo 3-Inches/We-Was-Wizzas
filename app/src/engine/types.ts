@@ -2,7 +2,7 @@
 // Everything here is plain JSON (it is saved to IndexedDB and exported to files).
 
 import type { HolyState } from './holy';
-import type { Art, Characteristic, CharType, Effect, Form, Technique, VFSize, SpellDef, LabCharacteristic, AbilityType, PowerKind } from '../data/types';
+import type { Art, Characteristic, CharType, Effect, Form, Technique, VFSize, SpellDef, LabCharacteristic, AbilityType, PowerKind, WeaponMakeChoice, ArmorChoice } from '../data/types';
 import type { CustomContent } from '../data';
 import type { Mechanics } from '../data/mechanics';
 import type { SeasonActivityKind, SeasonLogEntry, SeasonUndo } from './seasonLogTypes';
@@ -694,13 +694,12 @@ export interface Reputation {
   points?: number;
 }
 
-export interface WeaponLoadout {
+export interface WeaponLoadout extends WeaponMakeChoice {
   uid: string;
   weaponId: string;
   name?: string;
   /** optional second item (e.g. shield) */
   shieldId?: string;
-  quality?: number;
   /** the damage the weapon has taken, and the shield (City & Guild, Damaged Goods) */
   condition?: ItemCondition;
   shieldCondition?: ItemCondition;
@@ -1077,7 +1076,7 @@ export interface Character {
   /** the realm a non-magus's Warping Score 5 Virtue is attuned to: an aura of that realm no longer warps it */
   warpingAttuned?: 'Magic' | 'Faerie' | 'Divine' | 'Infernal';
   decrepitudePoints: number;
-  equipment: {
+  equipment: ArmorChoice & {
     weapons: WeaponLoadout[];
     armorId?: string;
     armorCoverage: 'none' | 'partial' | 'full';

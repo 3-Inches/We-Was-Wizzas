@@ -204,6 +204,7 @@ export const TOOLKIT_GUIDE: RpGuide = {
             '**Recover.** On the Overview, **Health & recovery** lists everyone wounded, tired or ill, the soonest recovery first. Choose who tends them, then pass time: every roll is made and the sheets change.',
           ],
         },
+        { p: 'With *Lords of Men*, **Possessions** chooses armor by its material and outfitting, and a weapon by its quality and make. The combat rolls take them in.' },
         { p: 'A **Personality Trait** can be rolled on Dice › Roll in place of a Characteristic and Ability.' },
       ],
     },

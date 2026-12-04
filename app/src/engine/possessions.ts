@@ -2,7 +2,8 @@
 // possessions (tools, a cart, a craftsman's wondrous item, goods bought). Each item keeps its own damage
 // (City & Guild, Damaged Goods), so it goes with the item when it is given to someone else.
 
-import type { GameData } from '../data';
+import type { GameData, WeaponDef } from '../data';
+import { armorOf, clashLevels, qualityName } from './arms';
 import type { Character, ItemCondition, Possession } from './types';
 import { SHIP_SIZES } from './greatProjects';
 import { itemDamageLevels, type ItemQuality } from './workshop';
@@ -27,7 +28,8 @@ export const ITEM_KINDS: { id: string; label: string; size: number; lock?: boole
 ];
 export const kindOf = (id: string) => ITEM_KINDS.find((k) => k.id === id) ?? ITEM_KINDS.find((k) => k.id === 'tool')!;
 
-export const qualityOf = (q?: number): ItemQuality => (q === undefined || q === 0 ? 'standard' : q < 0 ? 'shoddy' : q >= 3 ? 'excellent' : 'superior');
+/** A weapon's or armor's quality number as a quality (engine/arms: −1 shoddy, 1 superior, 2 or more excellent). */
+export const qualityOf = qualityName;
 
 export interface OwnedItem {
   /** w:<loadout> a weapon, s:<loadout> its shield, armor, i:<uid> an enchanted item, p:<uid> a possession */
@@ -52,21 +54,24 @@ const fresh = (): ItemCondition => ({ lost: 0 });
 export const abilityIdOf = (name: string) => name.toLowerCase().replace(/\s+/g, '-');
 
 /** Everything a character owns that can be put at risk. */
-export function ownedItems(c: Character, data: GameData): OwnedItem[] {
-  const item = (o: Omit<OwnedItem, 'size' | 'lock' | 'levels' | 'condition'> & { condition?: ItemCondition }): OwnedItem => {
+export function ownedItems(c: Character, data: GameData, opts: { clash?: boolean } = {}): OwnedItem[] {
+  const item = (o: Omit<OwnedItem, 'size' | 'lock' | 'levels' | 'condition'> & { condition?: ItemCondition }, def?: WeaponDef, q?: number): OwnedItem => {
     const k = kindOf(o.kind);
-    return { ...o, size: k.size, lock: !!k.lock, levels: itemDamageLevels(o.quality, k.size, !!k.lock), condition: o.condition ?? fresh() };
+    // with the Clash of Weapons, a weapon or shield has the table's damage levels (LoM line 5975)
+    const levels = (opts.clash && def ? clashLevels(def, q) : null) ?? itemDamageLevels(o.quality, k.size, !!k.lock);
+    return { ...o, size: k.size, lock: !!k.lock, levels, condition: o.condition ?? fresh() };
   };
   const out: OwnedItem[] = [];
   for (const w of c.equipment.weapons) {
     const def = data.weaponById.get(w.weaponId);
     const ab = def ? abilityIdOf(def.ability) : undefined;
-    if (def) out.push(item({ key: `w:${w.uid}`, what: /shield/i.test(def.name) ? 'shield' : 'weapon', name: w.name || def.name, kind: /shield/i.test(def.name) ? 'shield' : ab === 'great-weapon' ? 'great' : def.kind === 'missile' ? 'bow' : 'weapon', quality: qualityOf(w.quality), ability: ab, magnitudes: 0, condition: w.condition }));
+    if (def) out.push(item({ key: `w:${w.uid}`, what: /shield/i.test(def.name) ? 'shield' : 'weapon', name: w.name || def.name, kind: /shield/i.test(def.name) ? 'shield' : ab === 'great-weapon' ? 'great' : def.kind === 'missile' ? 'bow' : 'weapon', quality: qualityOf(w.quality), ability: ab, magnitudes: 0, condition: w.condition }, def, w.quality));
     const sh = w.shieldId ? data.weaponById.get(w.shieldId) : undefined;
-    if (sh) out.push(item({ key: `s:${w.uid}`, what: 'shield', name: sh.name, kind: 'shield', quality: 'standard', ability: ab, magnitudes: 0, condition: w.shieldCondition }));
+    if (sh) out.push(item({ key: `s:${w.uid}`, what: 'shield', name: sh.name, kind: 'shield', quality: qualityOf(w.shieldQuality), ability: ab, magnitudes: 0, condition: w.shieldCondition }, sh, w.shieldQuality));
   }
+  const worn = armorOf(c.equipment, data);
   if (c.equipment.armorId && c.equipment.armorCoverage !== 'none')
-    out.push(item({ key: 'armor', what: 'armor', name: `${data.armorById.get(c.equipment.armorId)?.name ?? 'Armor'} (${c.equipment.armorCoverage})`, kind: 'armor', quality: 'standard', magnitudes: 0, condition: c.equipment.armorCondition }));
+    out.push(item({ key: 'armor', what: 'armor', name: worn?.name ?? `Armor (${c.equipment.armorCoverage})`, kind: 'armor', quality: qualityOf(c.equipment.armorQuality), magnitudes: 0, condition: c.equipment.armorCondition }));
   for (const it of c.items)
     out.push(item({ key: `i:${it.uid}`, what: 'enchanted', name: it.name || 'Enchanted device', kind: 'tool', quality: 'standard', magnitudes: it.effects.reduce((t, e) => t + Math.ceil((e.modifiedLevel ?? 0) / 5), 0), condition: it.condition }));
   for (const p of c.possessions ?? [])
@@ -104,30 +109,35 @@ function take(c: Character, key: string): ((to: Character) => string | undefined
     if (i < 0) return undefined;
     const w = c.equipment.weapons[i];
     // the shield stays in the hand that holds it, as its own
-    if (w.shieldId) c.equipment.weapons[i] = { uid: w.uid, weaponId: w.shieldId, condition: w.shieldCondition };
+    if (w.shieldId) c.equipment.weapons[i] = { uid: w.uid, weaponId: w.shieldId, condition: w.shieldCondition, quality: w.shieldQuality };
     else c.equipment.weapons.splice(i, 1);
-    const moved = { ...w, shieldId: undefined, shieldCondition: undefined };
+    const moved = { ...w, shieldId: undefined, shieldCondition: undefined, shieldQuality: undefined };
     return (to) => void to.equipment.weapons.push({ ...moved, uid: `${moved.uid}-${to.id.slice(0, 4)}` });
   }
   if (kind === 's') {
     const w = c.equipment.weapons.find((x) => x.uid === id);
     if (!w?.shieldId) return undefined;
-    const shield = { uid: `${w.uid}-s`, weaponId: w.shieldId, condition: w.shieldCondition };
+    const shield = { uid: `${w.uid}-s`, weaponId: w.shieldId, condition: w.shieldCondition, quality: w.shieldQuality };
     delete w.shieldId;
     delete w.shieldCondition;
+    delete w.shieldQuality;
     return (to) => void to.equipment.weapons.push({ ...shield, uid: `${shield.uid}-${to.id.slice(0, 4)}` });
   }
   if (kind === 'armor') {
     if (!c.equipment.armorId) return undefined;
-    const armor = { id: c.equipment.armorId, coverage: c.equipment.armorCoverage, condition: c.equipment.armorCondition };
-    c.equipment.armorId = undefined;
-    c.equipment.armorCoverage = 'none';
-    delete c.equipment.armorCondition;
+    const e = c.equipment;
+    const armor = { armorId: e.armorId, armorCoverage: e.armorCoverage, armorCondition: e.armorCondition, armorOutfit: e.armorOutfit, armorExtras: e.armorExtras, armorQuality: e.armorQuality, helmet: e.helmet };
+    e.armorId = undefined;
+    e.armorCoverage = 'none';
+    // the helmet goes with the armor (LoM line 6120: a component of it)
+    for (const k of ['armorCondition', 'armorOutfit', 'armorExtras', 'armorQuality', 'helmet'] as const) delete e[k];
     return (to) => {
       if (to.equipment.armorId && to.equipment.armorCoverage !== 'none') return `${to.name || 'They'} already wear armor`;
-      to.equipment.armorId = armor.id;
-      to.equipment.armorCoverage = armor.coverage;
-      to.equipment.armorCondition = armor.condition;
+      const into = to.equipment as unknown as Record<string, unknown>;
+      for (const [k, v] of Object.entries(armor)) {
+        if (v === undefined) delete into[k];
+        else into[k] = v;
+      }
     };
   }
   if (kind === 'i') {

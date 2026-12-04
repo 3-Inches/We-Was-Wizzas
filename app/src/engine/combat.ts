@@ -2,6 +2,8 @@
 
 import type { GameData, WeaponDef } from '../data';
 import type { DerivedCharacter } from './character/derive';
+import type { WeaponLoadout } from './types';
+import { attackQuality, damageTotal, defenseQuality, otherEndPenalty, untrainedDice, weaponNotes } from './arms';
 
 export interface CombatLine {
   name: string;
@@ -18,16 +20,23 @@ export interface CombatLine {
   load: number;
   range?: number | null;
   strOk: boolean;
+  /** extra botch dice on Attack and Defense: three for a weapon used untrained (DE line 7212), not a crossbow */
+  untrainedDice: number;
+  /** the damage types it deals, the first its normal use (LoM line 5896) */
+  types?: ('C' | 'P' | 'S')[];
   notes: string[];
 }
 
-function abilityTotal(d: DerivedCharacter, abilityName: string): { total: number; specialty?: string } {
+function abilityTotal(d: DerivedCharacter, abilityName: string) {
   const id = abilityName.toLowerCase().replace(/\s+/g, '-');
   const a = d.abilities.find((x) => x.abilityId === id);
-  return { total: a?.total ?? 0, specialty: a?.specialty };
+  return { total: a?.total ?? 0, specialty: a?.specialty, ability: a };
 }
 
-export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef, label?: string): CombatLine {
+/** How the weapon is carried: its quality and make, its shield's quality, and (the Other End option) the damage type used. */
+export type CombatHow = Pick<WeaponLoadout, 'quality' | 'shieldQuality' | 'make'> & { type?: 'C' | 'P' | 'S' };
+
+export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef, label?: string, how: CombatHow = {}): CombatLine {
   const qik = d.characteristics.Qik.value;
   const dex = d.characteristics.Dex.value;
   const str = d.characteristics.Str.value;
@@ -36,11 +45,18 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
   const score = ab.total + (spec ? 1 : 0);
   const pen = d.currentWoundPenalty + d.currentFatiguePenalty + d.currentDiseasePenalty;
   const notes: string[] = [];
-  let dfn = qik + score + (w.dfn ?? 0) + pen;
+  // one quality bonus to a total: the weapon's or the shield's, whichever is larger (City & Guild line 1943)
+  let dfn = qik + score + (w.dfn ?? 0) + pen + defenseQuality(w, how.quality, how.shieldQuality, !!shield);
   if (shield) {
     dfn += shield.dfn ?? 0;
     notes.push(`with ${shield.name}`);
   }
+  const otherEnd = otherEndPenalty(w, how.type);
+  if (otherEnd) notes.push('Used for its other damage type: −1 Attack.');
+  const untrained = untrainedDice(ab.ability, w, d.virtues.some((v) => v.cv.defId === 'jack-of-all-trades'));
+  if (untrained) notes.push(`No experience in ${w.ability}: three extra botch dice.`);
+  if (w.crossbow) notes.push('A crossbow: Strength does not add to Damage.');
+  notes.push(...weaponNotes(w, str));
   const strOk = w.str === null || str >= w.str;
   if (!strOk) notes.push(`Strength below ${w.str}`);
   const lightning = d.virtues.some((v) => v.cv.defId === 'lightning-reflexes');
@@ -53,12 +69,14 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
     abilityScore: score,
     specialty: spec,
     init: qik + (w.init ?? 0) + (shield?.init ?? 0) - d.encumbrance + pen,
-    atk: w.atk === null ? null : dex + score + w.atk + pen,
+    atk: w.atk === null ? null : dex + score + w.atk + pen + attackQuality(w, how.quality) + otherEnd,
     dfn,
-    dam: w.dam === null ? null : str + w.dam,
+    dam: damageTotal(str, w, how.make),
     load: (w.load ?? 0) + (shield?.load ?? 0),
     range: w.range,
     strOk,
+    untrainedDice: untrained,
+    types: w.lom?.types,
     notes,
   };
 }
@@ -67,7 +85,7 @@ export function combatLine(d: DerivedCharacter, w: WeaponDef, shield?: WeaponDef
  * Each way the character can fight. On foot (`onFoot`), "a lance functions as a long spear" (LoM line
  * 5384; DE line 17080: the long spear "Includes the lance, if used dismounted"), two-handed, so without a shield.
  */
-export function allCombatLines(d: DerivedCharacter, data: GameData, opts: { onFoot?: boolean } = {}): CombatLine[] {
+export function allCombatLines(d: DerivedCharacter, data: GameData, opts: { onFoot?: boolean; mounted?: boolean } = {}): CombatLine[] {
   const lines: CombatLine[] = [];
   for (const id of ['dodge', 'fist', 'kick']) {
     const w = data.weaponById.get(id);
@@ -83,7 +101,10 @@ export function allCombatLines(d: DerivedCharacter, data: GameData, opts: { onFo
       continue;
     }
     const s = lo.shieldId ? data.weaponById.get(lo.shieldId) : undefined;
-    lines.push(combatLine(d, w, s, lo.name));
+    // "A large shield that can only be used on foot" (LoM line 6019)
+    const off = s?.onFootOnly && opts.mounted;
+    const l = combatLine(d, w, off ? undefined : s, lo.name ?? (off ? w.name : undefined), lo);
+    lines.push(off ? { ...l, notes: [`${s!.name} can be used only on foot.`, ...l.notes] } : l);
   }
   return lines;
 }

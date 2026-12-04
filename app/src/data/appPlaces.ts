@@ -75,7 +75,12 @@ export const APP_PLACES: Record<string, AppPlace[]> = {
   combat: [{ text: `${SHEET} → Combat & Health` }],
   'combat-options': [{ text: 'Game Table › Dice › Combat & perils → the combat rolls: mounted, charging, exerting, and the battlefield’s situation; the mount’s card', page: 'dice', tab: 'combat' }],
   'group-combat': [{ text: `${SHEET} → Combat & Health → Fighting as a group` }],
-  'arms-and-armor': [{ text: 'Character wizard → Personality & Gear' }],
+  'arms-and-armor': [
+    { text: 'Character wizard → Personality & Gear' },
+    { text: 'Game Table › Possessions → Weapons, armor & combat: with Lords of Men, armor by material and outfitting, a weapon’s quality and make', page: 'table', tab: 'items' },
+    { text: 'Game Table › Dice › Combat & perils → the combat rolls: the other end, the clash of weapons, a bare head', page: 'dice', tab: 'combat' },
+    { text: 'Rules reference → Weapons & armor' },
+  ],
   'wounds-and-recovery': [{ text: `${SHEET} → Combat & Health → Wounds (and the covenant's aura, if it heals or festers)` }],
   fatigue: [{ text: `${SHEET} → Combat & Health → Fatigue` }],
   'encumbrance-and-carrying': [{ text: 'Character wizard → Personality & Gear' }, { text: `${SHEET} → Combat & Health → Weapons, armor & combat` }],
