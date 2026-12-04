@@ -9,7 +9,10 @@ import type { GameData } from '../../data';
 import { addVirtue } from '../../engine/character/factory';
 import { describeStress, stressDie } from '../../engine/dice';
 import { dropSeasonRoll, isSeasonRoll, noteSeasonRoll, rollSeasonRoll, seasonRollBotchDice, seasonRollEntry, seasonRollText, solomonCopy } from '../../engine/seasonRolls';
-import { covenantOf } from '../../engine/context';
+import { characterContext, covenantOf } from '../../engine/context';
+import { rollFlux } from '../../engine/campaign';
+import { deriveCharacter } from '../../engine/character/derive';
+import { livingConditions } from '../../engine/yearEnd';
 import { owedInOrder, playersInOrder, settle, type PlanNote } from '../../engine/seasonPlan';
 import type { Character, Owed, Saga } from '../../engine/types';
 import { useStore } from '../../store/store';
@@ -91,7 +94,7 @@ export function PlayerOrder({ saga, chars }: { saga: Saga; chars: Character[] })
 
 /** The badge for each kind of thing owed. */
 const OWED_BADGE: Record<Owed['kind'], string> = {
-  warping: 'Warping', twilight: 'Twilight', 'witch-moon': 'Witch Moon', 'natt-thel': 'Nátt-thel', calling: 'Faerie Calling', curse: 'a curse', ring: 'Ars Notoria', search: 'a search', dying: 'dying',
+  warping: 'Warping', twilight: 'Twilight', 'witch-moon': 'Witch Moon', 'natt-thel': 'Nátt-thel', calling: 'Faerie Calling', curse: 'a curse', ring: 'Ars Notoria', search: 'a search', dying: 'dying', flux: 'the flux',
 };
 
 /** Where what follows Warping is rolled: its card, with the character chosen. */
@@ -134,6 +137,15 @@ function OwedRow({ saga, data, c, o }: { saga: Saga; data: GameData; c: Characte
       );
       out.push(`It is in ${cov.name || 'the covenant'}’s library, as ${c.name || 'the finder'}’s.`);
     }
+    setNotice(`${c.name || 'Unnamed'}: ${out.join(' ')}`);
+  };
+  // a whole year on campaign: Disease Avoidance against the bloody flux (LoM line 4082; engine/campaign.ts)
+  const rollTheFlux = () => {
+    let out: string[] = [];
+    done((x) => {
+      const d = deriveCharacter(x, data, saga.houseRules);
+      out = rollFlux(x, d, livingConditions(d, characterContext(x, Object.values(covenants), data), o.year), o);
+    });
     setNotice(`${c.name || 'Unnamed'}: ${out.join(' ')}`);
   };
   const want = o.want;
@@ -182,6 +194,11 @@ function OwedRow({ saga, data, c, o }: { saga: Saga; data: GameData; c: Characte
       {isSeasonRoll(o.kind) && (
         <button className="small primary" onClick={rollIt} disabled={!seasonRollText(c, o.kind)} title={seasonRollText(c, o.kind)}>
           {o.kind === 'curse' ? 'Roll the curse' : o.kind === 'ring' ? 'Roll the recitation' : 'Roll the search'}
+        </button>
+      )}
+      {o.kind === 'flux' && (
+        <button className="small primary" onClick={rollTheFlux} title="Stamina + Living Conditions + Corpus/5 + Wound Penalty + a stress die (Art & Academe)">
+          Roll Disease Avoidance
         </button>
       )}
       {o.kind === 'dying' && (

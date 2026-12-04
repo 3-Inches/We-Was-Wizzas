@@ -95,8 +95,8 @@ export const tableTour: Tour = {
     },
     {
       title: 'Massed combat',
-      body: 'When war comes, a lord or the covenant **raises an army** here: vassals by the lord’s rank, allies drawn by an **Affinity** roll, mercenaries from a budget or the treasury, and the baggage it needs. Each army is kept below, for the battle.',
-      at: table('battle'), needs: 'saga', target: ['battle-raise', 'battle-armies'],
+      body: 'When war comes, a lord or the covenant **raises an army** here: vassals by rank, allies from an **Affinity** roll, mercenaries and baggage. The **battle** is fought on the card below: each player character leads a group in one event after another. The armies are kept last.',
+      at: table('battle'), needs: 'saga', target: ['battle-raise', 'battle-battle', 'battle-armies'],
     },
   ],
 };

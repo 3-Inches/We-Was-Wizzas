@@ -7,11 +7,14 @@ import type { CustomContent } from '../data';
 import type { Mechanics } from '../data/mechanics';
 import type { SeasonActivityKind, SeasonLogEntry, SeasonUndo } from './seasonLogTypes';
 import type { IncomeSource } from './incomeTypes';
+import type { CovenantFounding, TribunalNews } from './tribunalTypes';
 
 // a season's log, kept in seasonLogTypes.ts
 export type { SeasonActivityKind, SeasonLogEntry, SeasonUndo };
 // a covenant's sources of income, kept in incomeTypes.ts
 export type { IncomeModification, IncomeSource, ManorRecord, KnightServiceWay } from './incomeTypes';
+// the Tribunal's records on the saga, kept in tribunalTypes.ts
+export type { CovenantFounding, FoundingSponsor, TribunalNews } from './tribunalTypes';
 
 export const SCHEMA_VERSION = 1;
 
@@ -122,6 +125,8 @@ export interface Saga {
   /** the order the players take their turns in as the seasons pass (the Seasons page): player names */
   playerOrder?: string[];
   /** the armies raised in the saga, kept for the battle (Game Table › Massed combat; engine/armyTypes.ts) */ armies?: import('./armyTypes').Army[];
+  /** the battles fought, each with its events and its aftermath (Game Table › Massed combat; engine/armyTypes.ts) */
+  battles?: import('./armyTypes').Battle[];
 }
 
 /** A choice a season left for the troupe to make, kept until it is made (the Seasons page's Resolve). */
@@ -130,57 +135,12 @@ export interface Owed {
   year: number;
   season: Season;
   /** a Virtue or Flaw a Warping Score brings, a death to confirm or undo; what follows Warping in each tradition (warping.ts); a roll a season's work leaves (seasonRolls.ts) */
-  kind: 'warping' | 'twilight' | 'witch-moon' | 'natt-thel' | 'calling' | 'dying' | 'curse' | 'ring' | 'search';
+  kind: 'warping' | 'twilight' | 'witch-moon' | 'natt-thel' | 'calling' | 'dying' | 'curse' | 'ring' | 'search' | 'flux';
   text: string;
   /** the Warping Points that brought it (Twilight, Nátt-thel, Faerie Calling): the roll needs them */
   points?: number;
   /** the Virtue or Flaw it calls for (Warping) */
   want?: { kind: 'virtue' | 'flaw'; size: VFSize; supernatural?: boolean };
-}
-
-/** A sponsor for the players' new covenant from one covenant of the Tribunal (GotF, On the Founding of Covenants). */
-export interface FoundingSponsor {
-  status: 'unasked' | 'sought' | 'promised' | 'refused';
-  /** the sponsoring magus: one of the covenant's living magi, or a name */
-  magusId?: string;
-  name?: string;
-  /** what the players promised in return */
-  terms?: string;
-  /** the sponsor's gift to the new covenant, and whether it has come */
-  gift?: string;
-  delivered?: boolean;
-}
-
-export interface CovenantFounding {
-  /** the players' covenant seeking recognition */
-  covenantId?: string;
-  /** a sponsor from each covenant, by its id in the Tribunal book */
-  sponsors: Record<string, FoundingSponsor>;
-  /** the gathering that recognized it */
-  recognizedYear?: number;
-}
-
-/** Something from the Tribunal for the storyguide: a living covenant's approach to the players, a death, a gathering. */
-export interface TribunalNews {
-  uid: string;
-  year: number;
-  season: Season;
-  /** the living covenant it is about */
-  covenantId?: string;
-  kind: 'approach' | 'death' | 'member' | 'gathering' | 'event' | 'vote' | 'certamen' | 'apprentice' | 'report';
-  /** a report: the agent who brought it (the principal is characterId) */
-  agent?: string;
-  text: string;
-  /** an approach: which one (BookApproach id), its kind, and where it is dealt with */
-  approach?: string;
-  approachKind?: 'trade' | 'request' | 'offer' | 'visit' | 'trouble' | 'invitation';
-  page?: 'market' | 'covenant' | 'seasons' | 'tribunal' | 'dice';
-  /** the character it is about */
-  characterId?: string;
-  /** dealt with, or set aside, by the storyguide */
-  done?: boolean;
-  /** an approach left unanswered for two years, set aside by the toolkit (it may come again) */
-  lapsed?: boolean;
 }
 
 /** A date the troupe puts on the saga's calendar, once or every so many years. */

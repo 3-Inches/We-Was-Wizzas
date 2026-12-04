@@ -71,6 +71,8 @@ export interface ChronicleFacts {
   reports?: string[];
   /** armies the troupe's side raised this season, each told in a sentence (engine/battle.ts, armyTold) */
   armies?: string[];
+  /** battles fought and ended this season, each told in a few sentences (engine/battlefield.ts, battleTold) */
+  battles?: string[];
 }
 
 const pick = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length) % xs.length];
@@ -133,6 +135,7 @@ const DID: Partial<Record<SeasonActivityKind, string[]>> = {
   trained: ['trained hard in the yard', 'drilled under a master’s eye'],
   practice: ['practiced, over and over, until it came without thought', 'spent the season in patient practice'],
   exposure: ['went about the season’s ordinary work', 'saw to the daily round of duties', 'was kept busy with the business of the covenant'],
+  campaign: ['marched and camped with the army', 'spent the season on campaign', 'followed the army through the season'],
   adventure: ['was out on the road, and came back with a tale', 'rode out on the covenant’s business'],
   teach: ['gave lessons', 'taught, patiently and at length'],
   'invent-spell': ['labored in the laboratory to shape a new spell', 'was shut in the laboratory, coaxing a new spell into being'],
@@ -333,6 +336,7 @@ export function writeChronicle(f: ChronicleFacts, rng: Rng): ChronicleSection[] 
   }
 
   if (f.armies?.length) out.push({ title: 'Under arms', text: f.armies.join(' ') });
+  if (f.battles?.length) out.push({ title: 'The battle', text: f.battles.join(' ') });
   if (f.reports?.length) out.push({ title: 'What the agents heard', text: f.reports.join(' ') });
 
   // the Tribunal's news, as a Redcap would bring it

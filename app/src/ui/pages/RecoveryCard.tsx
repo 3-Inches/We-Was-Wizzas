@@ -85,7 +85,7 @@ export function RecoveryCard({ saga, data, chars, covs }: { saga: Saga; data: Ga
       // the physician's Medicine helps a disease when their Prognosis beats its Severity (Art & Academe)
       const medicineFor = (ill: NonNullable<Character['illnesses']>[number]) => {
         if (!t || !medic.medicine) return 0;
-        const prog = prognosisTotal({ int: medic.int, medicine: medic.medicine, living: livingConditions(derive(c), ctx), apothecary: 0, chirurgy: medic.chirurgy });
+        const prog = prognosisTotal({ int: medic.int, medicine: medic.medicine, living: livingConditions(derive(c), ctx, saga.currentYear), apothecary: 0, chirurgy: medic.chirurgy });
         return prog > currentSeverity(ill) ? medic.medicine : 0;
       };
       const out = passTime(c, (x) => deriveCharacter(x, data, saga.houseRules), minutes, careOf(c), medicineFor);

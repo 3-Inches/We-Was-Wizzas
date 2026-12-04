@@ -51,7 +51,7 @@ const BIG_FILES: Record<string, number> = {
   'src/engine/covenant.ts': 1042,
   'src/engine/holy.ts': 877,
   'src/engine/projects.ts': 913,
-  'src/engine/types.ts': 1847,
+  'src/engine/types.ts': 1807,
   'src/ui/character/sheet/LabProjects.tsx': 828,
   'src/ui/character/sheet/MagicTab.tsx': 1031,
   'src/ui/covenant/FinancesTab.tsx': 1053,

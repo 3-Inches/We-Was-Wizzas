@@ -72,7 +72,7 @@ export const TOOLKIT_GUIDE: RpGuide = {
               ['Possessions', 'What each character owns: things, arms and armor, enchanted items, a talisman, a familiar.'],
               ['Market & Treasury', 'Buying at the book prices, and moving pounds and vis between the treasury and the purses.'],
               ['City & Guild', 'Craftsmen and merchants at work, going to market, travel and trade.'],
-              ['Massed combat', 'Raising an army for a lord or the covenant, and the saga’s armies, kept for the battle.'],
+              ['Massed combat', 'Raising an army for a lord or the covenant, the battle it fights, and the saga’s armies.'],
             ],
           },
         },
@@ -394,8 +394,8 @@ export const TOOLKIT_GUIDE: RpGuide = {
     },
     {
       id: 'army',
-      title: 'Raising an army',
-      summary: 'Massed combat (Lords of Men): vassals, allies and mercenaries, kept for the battle',
+      title: 'Raising an army, and the battle',
+      summary: 'Massed combat (Lords of Men): vassals, allies and mercenaries, and the battle they fight',
       blocks: [
         { p: 'When war comes to the saga, an army is raised on **Game Table › Massed combat**. A lord is a character with the Landed Noble Virtue, or a lord the storyguide plays. A covenant musters its own soldiers instead.' },
         {
@@ -407,7 +407,19 @@ export const TOOLKIT_GUIDE: RpGuide = {
             '**Raise the army.** It is kept under **The saga’s armies**, with the baggage it needs: one unit for every ten. A disbanded army’s record is kept for the lord’s debts.',
           ],
         },
-        { p: 'An army short of baggage costs its leaders −1 to Leadership for each unit missing. The battle itself is still to come.' },
+        { p: 'An army short of baggage costs its leaders −1 to Leadership for each unit missing. The battle card takes it off their totals.' },
+        { p: 'In a **battle**, each player character leads a group in one battlefield event after another, and the armies fight on around them:' },
+        {
+          ordered: true,
+          list: [
+            '**Begin a battle** once both sides have an army. Choose each side’s armies and commander, and tick the heroes.',
+            '**Deploy.** Each commander rolls Intelligence + Area Lore; the difference is the **Territorial Advantage**, added to every event. **Weight of Numbers** counts the combat groups, baggage left out.',
+            '**Fight the events.** A hero chooses a maneuver, how outnumbered they are and the enemy, and the card adds up the Event Total against the stage’s Ease Factor. The event is played on **Dice › Combat & perils**; mark it won or lost, and the losers’ army loses groups. Its commander rolls Morale, and a routed side has lost.',
+            '**End the battle.** On a victory, each hero gains a Confidence Point for every event won, and the commander a Reputation. The wounded are listed with what they can do after treatment.',
+          ],
+        },
+        { p: 'A group’s leader drills it under **Dice › Combat & perils › Fighting as a group**. With Morale and Discipline on, the leader rolls its Morale there and rallies it.' },
+        { p: 'A season marching with an army is planned as **On campaign**. It costs −1 to Living Conditions that year. With Illness on, a whole year of it owes a roll against the flux in **Resolve**.' },
       ],
     },
     {

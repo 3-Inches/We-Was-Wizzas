@@ -1,13 +1,13 @@
-// The turb's day on the Covenfolk page: watches, discipline, staying awake, and drilling a group (Grogs;
+// The turb's day on the Covenfolk page: watches, discipline, staying awake, and a link to drilling a group, rolled at Game Table › Dice (Grogs;
 // Lords of Men ch.9). Moved from CovenfolkCards.tsx when that file reached its size limit.
 
 import { ResultLog } from '../play';
 import { useMemo, useState } from 'react';
-import { pct, stressChance } from '../../engine/dice';
-import { characterBotchDice } from '../../engine/botchDice';
+import { Link } from 'react-router-dom';
+import { R } from '../routes';
 import { abilityTotal, deriveCharacter } from '../../engine/character/derive';
 import {
-  DISCIPLINE, GROUP_TRAINING, WATCHES, WATCH_SHARES, applyDiscipline, assignWatches, disciplineLoyalty, dutyAt, retire, rollDoubleDuty, rollGroupTraining, rollStayAwake, stayAwakeEase, type Patrol,
+  DISCIPLINE, WATCHES, WATCH_SHARES, applyDiscipline, assignWatches, disciplineLoyalty, dutyAt, retire, rollDoubleDuty, rollStayAwake, stayAwakeEase, type Patrol,
 } from '../../engine/turb';
 import type { Character } from '../../engine/types';
 import { useStore } from '../../store/store';
@@ -31,8 +31,6 @@ export function TurbCard({ cov, update, dc, data }: CovTabProps) {
   const [byMagus, setByMagus] = useState(false);
   const [unjust, setUnjust] = useState(false);
   const [note, setNote] = useState('');
-  const [leader, setLeader] = useState('');
-  const [time, setTime] = useState(GROUP_TRAINING[0].ease);
   const turb = cov.turb ?? { watches: {} };
   const double = !!turb.double;
   const year = saga?.currentYear ?? 1220;
@@ -54,7 +52,7 @@ export function TurbCard({ cov, update, dc, data }: CovTabProps) {
   const w = WATCHES[at];
   const target = folk.find((m) => m.id === who) ?? folk[0];
   const disc = DISCIPLINE.find((x) => x.id === what)!;
-  const lead = active.find((m) => m.id === leader) ?? [...active].sort((a, b) => score(b).lead - score(a).lead)[0];
+  const lead = [...active].sort((a, b) => score(b).lead - score(a).lead)[0];
   const ls = lead && score(lead);
   const say = (lines: string[]) => setMsg(lines);
   const awake = (m: Character) => {
@@ -165,30 +163,11 @@ export function TurbCard({ cov, update, dc, data }: CovTabProps) {
         Drill
       </b>
       <div className="row small">
-        <Field label="Leader">
-          <select value={lead?.id ?? ''} onChange={(e) => setLeader(e.target.value)}>
-            {active.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Training time">
-          <select value={time} onChange={(e) => setTime(Number(e.target.value))}>
-            {GROUP_TRAINING.map((g) => (
-              <option key={g.ease} value={g.ease}>
-                {g.label} (Ease {g.ease})
-              </option>
-            ))}
-          </select>
-        </Field>
-        {ls && (
-          <button className="small" onClick={() => say([`${lead.name}: ${rollGroupTraining(ls.com, ls.lead, time, undefined, characterBotchDice(lead, 1)).text}`])} title="A season together makes any group a trained group; a good leader can shorten it (Lords of Men ch.9)">
-            Roll to shorten it: Com + Leadership {ls.com + ls.lead} + stress die vs {time} ({pct(stressChance(ls.com + ls.lead, time, 1).chance)})
-          </button>
-        )}
-        {ls && <span className="muted">{ls.lead > 0 ? `Leads a trained group of up to ${ls.lead} (Leadership).` : 'Without Leadership, they can lead no trained group.'}</span>}
+        <span className="muted">
+          A season together makes a group a trained group; a good leader can shorten it. The roll is at the Game Table, with the group (Lords of Men ch.9).
+          {lead && ls && ` ${lead.name || 'The best leader'} has Leadership ${ls.lead}: ${ls.lead > 0 ? `leads a trained group of up to ${ls.lead}` : 'leads no trained group'}.`}
+        </span>
+        {lead && saga && <Link to={R.dice(saga.id, 'combat', lead.id)}>Drill a group: tick its members under Fighting as a group, on Dice › Combat &amp; perils →</Link>}
       </div>
       <b className="small" style={{ marginTop: 8 }}>
         Rewards and punishments

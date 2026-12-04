@@ -74,7 +74,7 @@ export const APP_PLACES: Record<string, AppPlace[]> = {
   // combat
   combat: [{ text: `${SHEET} → Combat & Health` }],
   'combat-options': [{ text: 'Game Table › Dice › Combat & perils → the combat rolls: mounted, charging, exerting, and the battlefield’s situation; the mount’s card', page: 'dice', tab: 'combat' }],
-  'group-combat': [{ text: `${SHEET} → Combat & Health → Fighting as a group` }],
+  'group-combat': [{ text: 'Game Table › Dice › Combat & perils → Fighting as a group, and the group’s orders: drilling, Morale and Discipline, rallying', page: 'dice', tab: 'combat' }],
   'arms-and-armor': [
     { text: 'Character wizard → Personality & Gear' },
     { text: 'Game Table › Possessions → Weapons, armor & combat: with Lords of Men, armor by material and outfitting, a weapon’s quality and make', page: 'table', tab: 'items' },
@@ -84,7 +84,7 @@ export const APP_PLACES: Record<string, AppPlace[]> = {
   'wounds-and-recovery': [{ text: `${SHEET} → Combat & Health → Wounds (and the covenant's aura, if it heals or festers)` }],
   fatigue: [{ text: `${SHEET} → Combat & Health → Fatigue` }],
   'encumbrance-and-carrying': [{ text: 'Character wizard → Personality & Gear' }, { text: `${SHEET} → Combat & Health → Weapons, armor & combat` }],
-  'mass-combat-and-sieges': [{ text: 'Game Table › Massed combat → Raise an army (vassals by rank, allies from an Affinity roll, mercenaries), and the saga’s armies', page: 'table', tab: 'battle' }, { text: 'Game Table › Dice › Combat & perils → the combat rolls: the battlefield’s situation (cover, concealment, higher ground)', page: 'dice', tab: 'combat' }],
+  'mass-combat-and-sieges': [{ text: 'Game Table › Massed combat → Raise an army (vassals by rank, allies from an Affinity roll, mercenaries), the battle (deployment, Weight of Numbers, battlefield events, the aftermath), and the saga’s armies', page: 'table', tab: 'battle' }, { text: 'Game Table › Dice › Combat & perils → Fighting as a group → the group’s orders: drilling, Morale and Discipline, rallying', page: 'dice', tab: 'combat' }, { text: 'Game Table › Seasons → Plan a season → On campaign with an army', page: 'seasons' }, { text: 'Game Table › Dice › Combat & perils → the combat rolls: the battlefield’s situation (cover, concealment, higher ground)', page: 'dice', tab: 'combat' }],
   'other-hazards': [{ text: 'Game Table › Dice › Combat & perils → Perils: falls, fire, poison, going without', page: 'dice', tab: 'combat' }],
   travel: [{ text: 'Game Table → City & Guild → Travel, trade and intrigue: a journey’s days and cost, cargo, Area Lore, ships in a fight', page: 'guild' }, { text: 'Game Table → Market & Treasury → Services and hospitality (travel and lodging)', page: 'market' }],
   'disease-and-poison': [{ text: `${SHEET} → Combat & Health → Illness (and disease in a town)` }, { text: `${SHEET} → Seasons & Aging → aging: bad-air trades, mines, leper colonies` }],

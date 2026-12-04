@@ -92,7 +92,7 @@ describe('a season done from a card, unlogged, leaves everyone as they were', ()
     expect(out.some((r) => r.untold.length), 'a plain season was logged, so the list is looked at').toBe(true);
     // the kinds of season it reached, by how each is logged, so a change that stops reaching one is noticed
     const reached = new Set(out.filter((r) => r.seasons.length).map((r) => r.seasons[0].replace(/[:(].*/, '').trim()));
-    for (const k of ['Lab', 'Taught Ansel, the apprentice', 'Read a summa', 'Practice', 'Exposure', 'Studied Creo vis', 'Worship', 'Wrote', 'Devotion', 'Building', 'Holy work', 'Elemental refining', 'Gruagach', 'Learned magic', 'Vitki', "Witch's kitchen"])
+    for (const k of ['Lab', 'Taught Ansel, the apprentice', 'Read a summa', 'Practice', 'Exposure', 'Studied Creo vis', 'Worship', 'On campaign with an army', 'Wrote', 'Devotion', 'Building', 'Holy work', 'Elemental refining', 'Gruagach', 'Learned magic', 'Vitki', "Witch's kitchen"])
       expect([...reached], k).toContain(k);
     expect([...reached].some((k) => /^Worked as/.test(k)), 'a season in the workshop').toBe(true);
     // and the seasons whose rolls wait for the season's end, or that change a tradition's own record
